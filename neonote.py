@@ -7345,7 +7345,7 @@ class CrashReportDialog(QDialog):
         bb = QDialogButtonBox()
         copy = bb.addButton(tr_("Bericht kopieren"), QDialogButtonBox.ActionRole)
         gh = bb.addButton(tr_("Auf GitHub melden"), QDialogButtonBox.ActionRole)
-        bb.addButton(QDialogButtonBox.Close).clicked.connect(self.reject)
+        bb.addButton(tr_("Schließen"), QDialogButtonBox.RejectRole).clicked.connect(self.reject)
 
         def do_copy():
             QApplication.clipboard().setText(report)
@@ -7384,7 +7384,7 @@ class LogDialog(QDialog):
         bb = QDialogButtonBox()
         self.copy = bb.addButton(tr_("Alles kopieren"), QDialogButtonBox.ActionRole)
         folder = bb.addButton(tr_("Ordner öffnen"), QDialogButtonBox.ActionRole)
-        bb.addButton(QDialogButtonBox.Close).clicked.connect(self.close)
+        bb.addButton(tr_("Schließen"), QDialogButtonBox.RejectRole).clicked.connect(self.close)
         self.copy.clicked.connect(self._copy)
         folder.clicked.connect(lambda: QDesktopServices.openUrl(QUrl.fromLocalFile(str(DATA_DIR))))
         lay.addWidget(bb)
@@ -11543,7 +11543,7 @@ class OrganizeDialog(QDialog):
         self.rm_empty.setChecked(True); v.addWidget(self.rm_empty)
         bb = QDialogButtonBox()
         self.go = bb.addButton(tr_("Umbenennen und einsortieren"), QDialogButtonBox.AcceptRole)
-        bb.addButton(QDialogButtonBox.Cancel)
+        bb.addButton(tr_("Abbrechen"), QDialogButtonBox.RejectRole)
         bb.accepted.connect(self._run); bb.rejected.connect(self.reject)
         v.addWidget(bb)
         self.pat.editTextChanged.connect(lambda _t: self._timer.start())
@@ -16600,7 +16600,7 @@ class MainWindow(QMainWindow):
         bb = QDialogButtonBox()
         cp = bb.addButton(tr_("Kopieren"), QDialogButtonBox.ActionRole)
         done_b = bb.addButton(tr_("Erledigt"), QDialogButtonBox.AcceptRole)
-        bb.addButton(QDialogButtonBox.Close).clicked.connect(d.reject)
+        bb.addButton(tr_("Schließen"), QDialogButtonBox.RejectRole).clicked.connect(d.reject)
         cp.clicked.connect(lambda: (QApplication.clipboard().setText("\n".join(cmds)), cp.setText(tr_("Kopiert ✓"))))
         done_b.clicked.connect(lambda: (self.settings.setValue(f"cast/fw_ok_{kind}", True), d.accept()))
         lay.addWidget(bb)
@@ -17973,7 +17973,7 @@ QToolButton#glassClose:pressed {{ background: #b50e1c; }}
 QDialog QLabel, QMessageBox QLabel {{ color: {css(T.fg)}; background: transparent; }}
 QLineEdit {{ background: {css(T.ov(0.06))}; border: 1px solid {css(T.ov(0.12))}; border-radius: 4px; padding: 5px; color: {css(T.fg)}; }}
 QLineEdit:focus {{ border-color: {css(T.accent)}; }}
-QLineEdit {{ selection-background-color: {css(T.accent)}; selection-color: #ffffff; }}
+QLineEdit, QPlainTextEdit, QTextEdit, QTextBrowser {{ selection-background-color: {css(T.accent)}; selection-color: #ffffff; }}
 QAbstractItemView QLineEdit {{ background: {css(T.solid)}; color: {css(T.fg)}; border: 1px solid {css(T.accent)};
              border-radius: 3px; padding: 0px 4px; margin: 0px; }}
 QTabWidget::pane {{ border: 1px solid {css(T.ov(0.10))}; border-radius: 4px; top: -1px; }}
