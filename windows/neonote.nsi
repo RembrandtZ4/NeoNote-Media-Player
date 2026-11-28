@@ -104,6 +104,8 @@ Section
   ; Arbeitsordner NICHT im Entpack-Ordner: sonst „steht“ das Setup (und das danach gestartete NeoNote) darin,
   ; und Windows lässt den Ordner am Ende nicht löschen (übrig blieb „NeoNote-Setup.tmp“)
   SetOutPath "$TEMP"
+  ; Das Setup-Fenster darf sich nach vorn holen (sonst öffnet es sich oft hinter anderen Fenstern)
+  System::Call 'user32::AllowSetForegroundWindow(i -1)'
   ExecWait '"$8\NeoNote.exe" --setup --version ${VERSION} $1' $0
   FindWindow $2 "NeoNoteSplash"
   ${If} $2 != 0

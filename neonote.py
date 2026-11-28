@@ -18778,6 +18778,33 @@ def _win_has_assoc():
         return False
 
 
+def win_force_front(w):
+    """Windows: ein frisch gestartetes Fenster (Installer) wirklich nach vorn holen – sonst landet es oft hinter
+    anderen Fenstern, weil Windows neuen Prozessen den Vordergrund verweigert."""
+    if not IS_WIN:
+        return
+    try:
+        import ctypes
+        u, k = ctypes.windll.user32, ctypes.windll.kernel32
+        hwnd = int(w.winId())
+        fg = u.GetForegroundWindow()
+        cur = k.GetCurrentThreadId()
+        other = u.GetWindowThreadProcessId(fg, None) if fg else 0
+        if other and other != cur:
+            u.AttachThreadInput(other, cur, True)
+        try:
+            flags = 0x0001 | 0x0002 | 0x0040                    # SWP_NOSIZE | SWP_NOMOVE | SWP_SHOWWINDOW
+            u.SetWindowPos(hwnd, -1, 0, 0, 0, 0, flags)          # kurz ganz nach oben …
+            u.SetWindowPos(hwnd, -2, 0, 0, 0, 0, flags)          # … und wieder normal (nicht „immer im Vordergrund“)
+            u.BringWindowToTop(hwnd)
+            u.SetForegroundWindow(hwnd)
+        finally:
+            if other and other != cur:
+                u.AttachThreadInput(other, cur, False)
+    except Exception:
+        pass
+
+
 def run_setup():
     """Einstieg für den Installer: NeoNote.exe --setup --version x.y.z"""
     args = sys.argv
@@ -18802,6 +18829,7 @@ def run_setup():
             uw = UpdateWindow(version)
             w.th.progress.connect(lambda v, t: uw.set_progress(v, t))
             uw.show()
+            QTimer.singleShot(0, lambda: win_force_front(uw))
 
         def finished(ok, _e):
             w.th.wait()
@@ -18813,6 +18841,8 @@ def run_setup():
         w.th.done.connect(finished)
     else:
         w.show()
+        QTimer.singleShot(0, lambda: win_force_front(w))
+        QTimer.singleShot(400, lambda: win_force_front(w))   # falls das Startfenster gerade erst zugeht
     return app.exec()
 
 
