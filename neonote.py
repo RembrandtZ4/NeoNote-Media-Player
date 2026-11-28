@@ -3052,6 +3052,10 @@ def mpv_hwdec(setting):
             "cuda": "nvdec,nvdec-copy", "vulkan": "vulkan,vulkan-copy"}.get(setting, "auto-safe")
 
 
+# libmpv-Instanzen nicht gleichzeitig anlegen und beenden – unter Windows kann das abstürzen (Songwechsel bei AirPlay)
+_MPV_LIFE = threading.RLock()
+
+
 # Eingebaute Lua-Skripte von mpv (Statistik, Konsole, Menüs …) – braucht NeoNote nicht. Neuere mpv-Versionen kennen
 # mehr dieser Schalter; ältere lehnen unbekannte Optionen ab, deshalb in Stufen versuchen.
 _MPV_NO_SCRIPTS = [
@@ -3104,7 +3108,8 @@ class MpvBackend(QObject):
         for attempt in range(2):
             for extra in _MPV_NO_SCRIPTS:
                 try:
-                    self.m = mpv.MPV(**opts, **extra)
+                    with _MPV_LIFE:
+                        self.m = mpv.MPV(**opts, **extra)
                     break
                 except Exception:
                     if not extra and attempt:
@@ -3545,7 +3550,8 @@ class MpvBackend(QObject):
 
     def shutdown(self):
         try:
-            self.m.terminate()
+            with _MPV_LIFE:
+                self.m.terminate()
         except Exception:
             pass
 
@@ -5202,9 +5208,24 @@ class _PcmDecoder:
         fd, self.path = tempfile.mkstemp(prefix="neonote-airplay-", suffix=".pcm")
         os.close(fd)
         self.done = False
-        self.m = mpv.MPV(ao="pcm", ao_pcm_file=self.path, ao_pcm_waveheader=False, audio_format="s16",
-                         audio_samplerate=_AP_RATE, audio_channels="stereo", vid="no", video=False,
-                         terminal=False, input_default_bindings=False, ytdl=False)
+        self.m = None
+        opts = dict(ao="pcm", ao_pcm_file=self.path, ao_pcm_waveheader=False, audio_format="s16",
+                    audio_samplerate=_AP_RATE, audio_channels="stereo", vid="no", video=False, terminal=False,
+                    input_default_bindings=False, ytdl=False, load_scripts="no", osc=False, config=False)
+        err = None
+        for extra in _MPV_NO_SCRIPTS:               # ohne mpvs eingebaute Skripte – die braucht das Dekodieren nicht
+            try:
+                with _MPV_LIFE:
+                    self.m = mpv.MPV(**opts, **extra)
+                break
+            except Exception as e:
+                err = e
+        if self.m is None:
+            try:
+                os.unlink(self.path)
+            except OSError:
+                pass
+            raise err or RuntimeError("mpv")
         if start_s > 0:
             self.m["start"] = f"{start_s:.3f}"
 
@@ -5233,7 +5254,8 @@ class _PcmDecoder:
 
     def close(self):
         try:
-            self.m.terminate()
+            with _MPV_LIFE:
+                self.m.terminate()
         except Exception:
             pass
         try:
@@ -5534,6 +5556,7 @@ class AirPlayBackend(_CastBase):
 
     def _start_stream(self, start_ms):
         """In einem eigenen Thread: dekodieren und in Echtzeit senden (erste 0,5 s schneller als Vorrat)."""
+        prev = self._stream_thread
         self._stop_stream()
         self._stream_stop = threading.Event()
         stop, gen, src = self._stream_stop, self._gen, self._src
@@ -5542,6 +5565,10 @@ class AirPlayBackend(_CastBase):
         def run():
             dec = None
             try:
+                if prev is not None and prev.is_alive():   # erst, wenn der alte Decoder ganz beendet ist
+                    prev.join(timeout=15)
+                if stop.is_set():
+                    return
                 dec = _PcmDecoder(src, start_ms / 1000.0)
                 sess = self.sess
                 if sess is None:
@@ -18842,7 +18869,7 @@ def setup_crash_log():
                         pass
                     globals()["_PREV_UNCLEAN"] = {"log": old, "fatal": bool(fatal), "startup": startlog,
                                                   "since": cur.stat().st_mtime}
-                if fatal:
+                if fatal or CLEAN_EXIT_MARK not in old:     # jedes unerwartete Ende aufheben, nicht nur „fatal“
                     cur.replace(last)
             except OSError:
                 pass
