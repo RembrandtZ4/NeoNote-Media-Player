@@ -10,6 +10,7 @@
 - **Bildqualität** (Einstellungen ▸ Video): „Hoch“ nutzt schärfere Skalierfilter, glättet Streifen in Farbverläufen und rechnet HDR genauer um – für Videos über mpv, wirkt sofort. Voreingestellt bleibt „Standard“, weil „Hoch“ eine stärkere Grafikkarte braucht.
 
 ### 🐞 Behobene Fehler
+- **Arch: `makepkg -si` direkt im entpackten Ordner schlug fehl** („en.json nicht gefunden“), nur `./install.sh` klappte. Jetzt geht beides.
 - **Windows: Der Installer öffnete sich manchmal hinter anderen Fenstern.** Jetzt kommt er nach vorn.
 - **Windows: NeoNote konnte beim Songwechsel während AirPlay abstürzen.** Der Decoder für den neuen Titel startet erst, wenn der alte ganz beendet ist. Außerdem bleibt das Protokoll jedes unerwarteten Endes jetzt als crash.log erhalten.
 - Markierter Text im Protokoll-Fenster und anderen Textfeldern war unter Windows kaum lesbar (hell auf hell), und einige Knöpfe waren englisch beschriftet („Close“, „Cancel“). Behoben.

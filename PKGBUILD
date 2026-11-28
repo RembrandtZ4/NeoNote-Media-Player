@@ -23,16 +23,17 @@ depends=(
 optdepends=(
   'xdg-utils: Ordner öffnen, falls kein Dateimanager über D-Bus erreichbar ist'
 )
-source=('neonote.py' 'neonote.sh' 'neonote.desktop' 'neonote.png' 'README.md' 'en.json' 'es.json' 'fr.json' 'it.json' 'nl.json' 'pl.json' 'pt.json' 'ru.json' 'tr.json' 'LICENSE' 'THIRD_PARTY_NOTICES.md')
-sha256sums=('SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP')
+source=('neonote.py' 'neonote.sh' 'neonote.desktop' 'neonote.png' 'README.md' 'LICENSE' 'THIRD_PARTY_NOTICES.md')
+sha256sums=('SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP')
 
 package() {
   install -Dm644 neonote.py      "$pkgdir/usr/share/neonote/neonote.py"
   install -Dm755 neonote.sh      "$pkgdir/usr/bin/neonote"
   install -Dm644 neonote.desktop "$pkgdir/usr/share/applications/neonote.desktop"
   install -Dm644 neonote.png     "$pkgdir/usr/share/icons/hicolor/256x256/apps/neonote.png"
-  for f in en.json es.json fr.json it.json nl.json pl.json pt.json ru.json tr.json; do
-    install -Dm644 "$f" "$pkgdir/usr/share/neonote/i18n/$f"
+  # Übersetzungen direkt aus dem Unterordner i18n (so klappt auch „makepkg -si“ ohne install.sh)
+  for f in "$startdir"/i18n/*.json; do
+    install -Dm644 "$f" "$pkgdir/usr/share/neonote/i18n/${f##*/}"
   done
   install -Dm644 LICENSE "$pkgdir/usr/share/licenses/neonote/LICENSE"
   install -Dm644 THIRD_PARTY_NOTICES.md "$pkgdir/usr/share/licenses/neonote/THIRD_PARTY_NOTICES.md"

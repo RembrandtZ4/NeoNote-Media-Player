@@ -10,6 +10,7 @@
 - **Picture quality** (Settings ▸ Video): “High” uses sharper scaling filters, smooths banding in color gradients and converts HDR more accurately – for videos played with mpv, takes effect immediately. Default stays “Default”, as it needs a stronger graphics card.
 
 ### 🐞 Bug fixes
+- **Arch: `makepkg -si` directly in the unpacked folder failed** (“en.json not found”); only `./install.sh` worked. Both work now.
 - **Windows: the installer sometimes opened behind other windows.** It now comes to the front.
 - **Windows: NeoNote could crash when switching tracks while casting via AirPlay.** The decoder for the new track no longer starts before the old one has fully stopped. Also, the log of any unexpected exit is now kept as crash.log.
 - Selected text in the log window and other text boxes was hard to read on Windows (light on light), and some buttons were labeled in English (“Close”, “Cancel”). Fixed.
