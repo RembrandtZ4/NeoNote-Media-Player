@@ -10933,8 +10933,8 @@ class TrackModel(QAbstractItemModel):
 
     # ItemNeverHasChildren: QTreeView fragt dann beim Layout nicht jede Zeile nach Kindern (große Bibliotheken)
     _F_ON = Qt.ItemIsEnabled | Qt.ItemNeverHasChildren
-    _F_SEL = Qt.ItemIsEnabled | Qt.ItemIsSelectable | Qt.ItemNeverHasChildren
-    _F_EDIT = Qt.ItemIsEnabled | Qt.ItemIsSelectable | Qt.ItemIsEditable | Qt.ItemNeverHasChildren
+    _F_SEL = Qt.ItemIsEnabled | Qt.ItemIsSelectable | Qt.ItemIsDragEnabled | Qt.ItemNeverHasChildren
+    _F_EDIT = Qt.ItemIsEnabled | Qt.ItemIsSelectable | Qt.ItemIsEditable | Qt.ItemIsDragEnabled | Qt.ItemNeverHasChildren
     _EDIT_COLS = frozenset(i for i, c in enumerate(COLUMNS) if c[0] in {"title", "artist", "albumartist", "album", "composer", "year", "genre", "track", "disc"})
 
     def flags(self, idx):
