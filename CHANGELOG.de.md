@@ -5,6 +5,7 @@
 ## Nächste Version (in Arbeit)
 
 ### ⚡ Verbesserungen
+- **Titel auf Wiedergabelisten ziehen:** Titel (oder Alben und Interpreten aus der Kachelansicht) per Drag & Drop links auf eine Wiedergabeliste ziehen fügt sie hinzu, auf „Wiedergabelisten“ legt eine neue Liste an, auf „Wiedergabeliste“ ganz unten reiht sie in die laufende Wiedergabe ein.
 - **Funktionen-Seite** (Einstellungen ▸ Funktionen): Schalte aus, was du nicht brauchst – Jellyfin, Internetradio, Streamen, Songtexte, Infos zum Interpreten. Was aus ist, verschwindet ganz (Knöpfe, Einträge in der Navigation, Reiter in den Einstellungen); Einschalten bringt alles zurück, deine Einstellungen bleiben erhalten.
 - **Jellyfin: Anmeldezeichen im Passwortspeicher des Systems** (KWallet, GNOME-Schlüsselbund, Windows-Anmeldeinformationsverwaltung) statt in den Einstellungen von NeoNote – ein vorhandenes zieht automatisch dorthin um. Ohne Passwortspeicher bleibt es wie bisher in den Einstellungen, und der Jellyfin-Reiter sagt das. Wer sich über unverschlüsseltes `http://` an einer Adresse außerhalb des Heimnetzes anmeldet, bekommt vorher eine Warnung.
 - **Protokoll anzeigen** (Organisieren ▸ Protokoll anzeigen…): zeigt live, was NeoNote beim Abspielen und Streamen mitschreibt – mit „Alles kopieren“ für Fehlerberichte. Kein Terminal mehr nötig.

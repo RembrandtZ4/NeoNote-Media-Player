@@ -10322,7 +10322,12 @@ class NavDelegate(QStyledItemDelegate):
         sel = bool(opt.state & QStyle.State_Selected) and kind != "header"
         hov = bool(opt.state & QStyle.State_MouseOver) and kind != "header"
         box = QRectF(r).adjusted(6, 2, -6, -2)
-        if sel:
+        win = self.parent().window() if self.parent() is not None else None
+        drop = getattr(win, "_nav_drop", None)
+        if drop is not None and drop.data(0, Qt.UserRole) == idx.data(Qt.UserRole):   # Titel werden hierher gezogen
+            p.setPen(QPen(T.accent, 1.5)); p.setBrush(T.acc(0.22))
+            p.drawRoundedRect(box, 6, 6)
+        elif sel:
             p.setPen(Qt.NoPen)
             p.setBrush(T.acc(0.30) if T.navsel == 1 else T.ov(0.11))
             p.drawRoundedRect(box, 6, 6)
@@ -10578,29 +10583,65 @@ class PlayButton(QAbstractButton):
 #  Kachelansicht (Interpret / Album / Genre)
 # ════════════════════════════════════════════════════════════════════════════
 ARTIST_MIME = "application/x-neonote-artists"
+TRACKS_MIME = "application/x-neonote-tracks"     # Titel ziehen (auf Wiedergabelisten links) – die Titel selbst liegen in
+_DRAG_TRACKS = []                                # _DRAG_TRACKS, solange gezogen wird (nur innerhalb von NeoNote)
+
+
+def start_track_drag(view, tracks, extra=None, pixmap=None):
+    """Titel ziehen: auf eine Wiedergabeliste oder „Wiedergabeliste“ (Warteschlange) in der Navigation."""
+    global _DRAG_TRACKS
+    if not tracks and not extra:
+        return
+    md = QMimeData()
+    if tracks:
+        md.setData(TRACKS_MIME, str(len(tracks)).encode())
+    for k, v in (extra or {}).items():
+        md.setData(k, v)
+    drag = QDrag(view); drag.setMimeData(md)
+    if pixmap is None and tracks:
+        t = tracks[0]
+        text = (t.get("title") or Path(str(t.get("path", ""))).stem) if len(tracks) == 1 else \
+            tr_("{0} Titel").format(len(tracks))
+        f = QFont(view.font()); fm = QFontMetrics(f)
+        text = fm.elidedText("♪  " + text, Qt.ElideRight, 320)
+        pixmap = QPixmap(fm.horizontalAdvance(text) + 20, fm.height() + 12)
+        pixmap.fill(Qt.transparent)
+        p = QPainter(pixmap); p.setRenderHint(QPainter.Antialiasing)
+        p.setPen(Qt.NoPen); p.setBrush(T.accent); p.drawRoundedRect(QRectF(pixmap.rect()), 6, 6)
+        p.setFont(f); p.setPen(QColor("#ffffff")); p.drawText(pixmap.rect(), Qt.AlignCenter, text); p.end()
+    if pixmap is not None:
+        drag.setPixmap(pixmap); drag.setHotSpot(QPoint(-12, -8) if tracks and extra is None else
+                                                 QPoint(pixmap.width() // 2, pixmap.height() // 2))
+    _DRAG_TRACKS = list(tracks)
+    try:
+        drag.exec(Qt.CopyAction | Qt.MoveAction, Qt.CopyAction)
+    finally:
+        _DRAG_TRACKS = []
 
 
 class GridView(QListView):
     """Kachelansicht. Tippen springt wie im WMP12 zum Eintrag und zeigt ihn oben statt am unteren Rand."""
 
     can_drag = None          # Funktion: dürfen gerade Interpreten gezogen werden?
+    tracks_of = None         # Funktion: Titel der markierten Kacheln (zum Ziehen auf Wiedergabelisten)
 
     def startDrag(self, actions):
-        if not (self.can_drag and self.can_drag()):
+        extra = None
+        if self.can_drag and self.can_drag():
+            keys = [i.data(ROLE_KEY) for i in self.selectedIndexes()
+                    if i.data(ROLE_KIND) == "artist" and i.data(ROLE_KEY) != VARIOUS]
+            if keys:
+                extra = {ARTIST_MIME: json.dumps(keys).encode("utf-8")}
+        tracks = self.tracks_of() if self.tracks_of else []
+        if not tracks and not extra:
             return
-        keys = [i.data(ROLE_KEY) for i in self.selectedIndexes()
-                if i.data(ROLE_KIND) == "artist" and i.data(ROLE_KEY) != VARIOUS]
-        if not keys:
-            return
-        md = QMimeData(); md.setData(ARTIST_MIME, json.dumps(keys).encode("utf-8"))
-        drag = QDrag(self); drag.setMimeData(md)
+        pm = None
         idx = self.currentIndex()
         if idx.isValid():
             r = self.visualRect(idx)
             pm = self.viewport().grab(r)
             pm = pm.scaledToWidth(max(60, int(r.width() * 0.6)), Qt.SmoothTransformation)
-            drag.setPixmap(pm); drag.setHotSpot(QPoint(pm.width() // 2, pm.height() // 2))
-        drag.exec(Qt.MoveAction)
+        start_track_drag(self, tracks, extra or {}, pm)
 
     def keyboardSearch(self, text):
         before = self.currentIndex()
@@ -11174,7 +11215,11 @@ class TrackView(QTreeView):
         self.setAcceptDrops(True)
         self.viewport().setAcceptDrops(True)
         self.setDropIndicatorShown(False)
+        self.setDragEnabled(True)              # Titel auf Wiedergabelisten links ziehen
         self._drop_row = -1
+
+    def startDrag(self, actions):
+        start_track_drag(self, self.selected_tracks())
 
     # ── Cover per Drag & Drop ändern (wie im WMP12) ───────────────────────
     def _album_at(self, pos):
@@ -14131,6 +14176,45 @@ class MainWindow(QMainWindow):
         self.flash(tr_("Wiedergabeliste „{0}“ gespeichert.").format(name))
         return name
 
+    def _nav_drop_target(self, it):
+        """Wohin dürfen gezogene Titel? Eigene Wiedergabelisten, „Wiedergabelisten“ (= neue Liste) und die
+        Warteschlange („Wiedergabeliste“)."""
+        st = it.data(0, Qt.UserRole) if it is not None else None
+        return st if st and (st.startswith("playlist:") or st in ("queue", "playlists")) else None
+
+    def _nav_drag_event(self, ev):
+        def mark(it):
+            if it is not self._nav_drop:
+                self._nav_drop = it
+                self.nav.viewport().update()
+        if ev.type() == QEvent.DragLeave:
+            mark(None)
+            return True
+        if not ev.mimeData().hasFormat(TRACKS_MIME):
+            return False
+        if ev.type() == QEvent.DragEnter:
+            ev.acceptProposedAction()
+            return True
+        it = self.nav.itemAt(ev.position().toPoint())
+        target = self._nav_drop_target(it)
+        if not target or not _DRAG_TRACKS:
+            mark(None); ev.ignore()
+            return True
+        ev.setDropAction(Qt.CopyAction); ev.accept()
+        if ev.type() == QEvent.DragMove:
+            mark(it)
+            return True
+        mark(None)
+        tracks = list(_DRAG_TRACKS)
+        if target == "playlists":
+            QTimer.singleShot(0, lambda: self.new_playlist(tracks) and self.refresh_playlists_nav())
+        elif target == "queue":
+            QTimer.singleShot(0, lambda: (self.add_tracks(tracks),
+                                          self.flash(tr_("{0} Titel zur Wiedergabeliste hinzugefügt.").format(len(tracks)))))
+        else:
+            QTimer.singleShot(0, lambda n=target[9:]: self.add_to_playlist(n, tracks))
+        return True
+
     def add_to_playlist(self, name, tracks):
         cur = self.playlist_tracks(name)
         self.save_playlist(name, cur + list(tracks))
@@ -14720,6 +14804,9 @@ class MainWindow(QMainWindow):
             else:
                 ev.ignore()
             return True
+        if getattr(self, "nav", None) is not None and obj is self.nav.viewport() and ev.type() in (
+                QEvent.DragEnter, QEvent.DragMove, QEvent.Drop, QEvent.DragLeave):
+            return self._nav_drag_event(ev)
         if getattr(self, "nav", None) is not None and obj is self.nav.viewport() and ev.type() == QEvent.MouseButtonPress:
             it = self.nav.itemAt(ev.position().toPoint())
             if it is not None and it.data(0, Qt.UserRole) == "playlists" and \
@@ -15210,6 +15297,8 @@ class MainWindow(QMainWindow):
         self.nav_items = {}
         self.build_nav()
         self.nav.viewport().installEventFilter(self)
+        self.nav.viewport().setAcceptDrops(True)
+        self._nav_drop = None                  # Navigationseintrag, über dem gerade Titel gezogen werden
         self.nav.setContextMenuPolicy(Qt.CustomContextMenu)
         self.nav.customContextMenuRequested.connect(self._nav_menu)
         self.nav.itemClicked.connect(self._nav_clicked)
@@ -15231,6 +15320,8 @@ class MainWindow(QMainWindow):
         self.grid.setContextMenuPolicy(Qt.CustomContextMenu)
         self.grid.setAcceptDrops(True); self.grid.viewport().setAcceptDrops(True)
         self.grid.setDragEnabled(True); self.grid.can_drag = self.can_merge_artists
+        self.grid.tracks_of = lambda: [t for i in sorted(self.grid.selectionModel().selectedIndexes(), key=lambda i: i.row())
+                                       for t in self.tracks_for_item(i.data(ROLE_KIND), i.data(ROLE_KEY))]
         self.grid.viewport().installEventFilter(self)
         self.grid.customContextMenuRequested.connect(self._grid_menu)
         self.stack.addWidget(self.grid)

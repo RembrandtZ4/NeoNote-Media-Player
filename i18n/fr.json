@@ -922,5 +922,7 @@
  "{0}  (unter „Funktionen“ ausgeschaltet)": "{0}  (désactivé sous « Fonctions »)",
  "⚠ Kein Passwortspeicher gefunden – das Anmeldezeichen liegt in den Einstellungen von NeoNote. Unter Linux hilft z. B. KWallet oder der GNOME-Schlüsselbund.": "⚠ Aucun gestionnaire de mots de passe trouvé : le jeton de connexion est conservé dans les paramètres de NeoNote. Sous Linux, KWallet ou le trousseau GNOME conviennent.",
  "„{0}“ liegt nicht in deinem Heimnetz, und die Adresse beginnt mit http:// – Benutzername, Passwort und Musik gehen dann unverschlüsselt durchs Internet und lassen sich unterwegs mitlesen.\n\nBesser: https:// verwenden (z. B. über einen Reverse-Proxy wie Caddy) oder über ein VPN wie WireGuard ins Heimnetz verbinden.": "« {0} » ne se trouve pas dans ton réseau domestique et l'adresse commence par http:// : nom d'utilisateur, mot de passe et musique circuleraient alors en clair sur Internet et pourraient être lus en chemin.\n\nMieux : utilise https:// (p. ex. via un proxy inverse comme Caddy) ou connecte-toi au réseau domestique par un VPN comme WireGuard.",
- "🔒 Das Anmeldezeichen liegt sicher in: {0}": "🔒 Le jeton de connexion est conservé en sécurité dans : {0}"
+ "🔒 Das Anmeldezeichen liegt sicher in: {0}": "🔒 Le jeton de connexion est conservé en sécurité dans : {0}",
+ "{0} Titel": "{0} titres",
+ "{0} Titel zur Wiedergabeliste hinzugefügt.": "{0} titres ajoutés à la liste de lecture."
 }

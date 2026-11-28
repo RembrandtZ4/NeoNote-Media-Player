@@ -5,6 +5,7 @@
 ## Next version (in progress)
 
 ### ⚡ Improvements
+- **Drag tracks onto playlists:** drag tracks (or albums and artists from the tiles) onto a playlist on the left to add them, onto “Playlists” to create a new one, or onto “Playlist” at the bottom (the play queue) to queue them.
 - **Features page** (Settings ▸ Features): turn off what you don't need – Jellyfin, internet radio, casting, lyrics, artist info. What's off disappears completely (buttons, navigation entries, settings tab); turning it back on restores everything, your settings stay.
 - **Jellyfin: sign-in token in the system's password store** (KWallet, GNOME Keyring, Windows Credential Manager) instead of NeoNote's settings – an existing token moves there automatically. Without a password store it stays in the settings as before, and the Jellyfin tab says so. Signing in over unencrypted `http://` to an address outside your home network now shows a warning first.
 - **Log viewer** (Organize ▸ Show log…): shows live what NeoNote records during playback and casting – with “Copy all” for bug reports. No terminal needed anymore.

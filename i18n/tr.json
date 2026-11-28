@@ -922,5 +922,7 @@
  "{0}  (unter „Funktionen“ ausgeschaltet)": "{0}  (“Özellikler” altında kapatıldı)",
  "⚠ Kein Passwortspeicher gefunden – das Anmeldezeichen liegt in den Einstellungen von NeoNote. Unter Linux hilft z. B. KWallet oder der GNOME-Schlüsselbund.": "⚠ Parola deposu bulunamadı – oturum anahtarı NeoNote ayarlarında duruyor. Linux'ta ör. KWallet veya GNOME Anahtarlığı işe yarar.",
  "„{0}“ liegt nicht in deinem Heimnetz, und die Adresse beginnt mit http:// – Benutzername, Passwort und Musik gehen dann unverschlüsselt durchs Internet und lassen sich unterwegs mitlesen.\n\nBesser: https:// verwenden (z. B. über einen Reverse-Proxy wie Caddy) oder über ein VPN wie WireGuard ins Heimnetz verbinden.": "“{0}” ev ağında değil ve adres http:// ile başlıyor – kullanıcı adı, parola ve müzik internette şifrelenmeden gider ve yolda okunabilir.\n\nDaha iyisi: https:// kullan (ör. Caddy gibi bir ters vekil sunucuyla) ya da WireGuard gibi bir VPN ile ev ağına bağlan.",
- "🔒 Das Anmeldezeichen liegt sicher in: {0}": "🔒 Oturum anahtarı güvenle şurada saklanıyor: {0}"
+ "🔒 Das Anmeldezeichen liegt sicher in: {0}": "🔒 Oturum anahtarı güvenle şurada saklanıyor: {0}",
+ "{0} Titel": "{0} parça",
+ "{0} Titel zur Wiedergabeliste hinzugefügt.": "{0} parça çalma listesine eklendi."
 }

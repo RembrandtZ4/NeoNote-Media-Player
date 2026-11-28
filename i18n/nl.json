@@ -922,5 +922,7 @@
  "{0}  (unter „Funktionen“ ausgeschaltet)": "{0}  (uitgezet onder ‘Functies’)",
  "⚠ Kein Passwortspeicher gefunden – das Anmeldezeichen liegt in den Einstellungen von NeoNote. Unter Linux hilft z. B. KWallet oder der GNOME-Schlüsselbund.": "⚠ Geen wachtwoordopslag gevonden – het aanmeldtoken staat in de instellingen van NeoNote. Op Linux helpen bijv. KWallet of GNOME-sleutelbos.",
  "„{0}“ liegt nicht in deinem Heimnetz, und die Adresse beginnt mit http:// – Benutzername, Passwort und Musik gehen dann unverschlüsselt durchs Internet und lassen sich unterwegs mitlesen.\n\nBesser: https:// verwenden (z. B. über einen Reverse-Proxy wie Caddy) oder über ein VPN wie WireGuard ins Heimnetz verbinden.": "‘{0}’ ligt niet in je thuisnetwerk en het adres begint met http:// – gebruikersnaam, wachtwoord en muziek gaan dan onversleuteld over internet en kunnen onderweg worden meegelezen.\n\nBeter: gebruik https:// (bijv. via een reverse proxy zoals Caddy) of verbind via een VPN zoals WireGuard met je thuisnetwerk.",
- "🔒 Das Anmeldezeichen liegt sicher in: {0}": "🔒 Het aanmeldtoken staat veilig in: {0}"
+ "🔒 Das Anmeldezeichen liegt sicher in: {0}": "🔒 Het aanmeldtoken staat veilig in: {0}",
+ "{0} Titel": "{0} nummers",
+ "{0} Titel zur Wiedergabeliste hinzugefügt.": "{0} nummers toegevoegd aan de afspeellijst."
 }
