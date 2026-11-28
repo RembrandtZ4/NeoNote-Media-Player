@@ -37,7 +37,7 @@ Planned ideas for upcoming versions. The focus is on **Linux** (KDE Plasma). The
 - [x] **8 new languages:** French, Spanish, Italian, Dutch, Polish, Portuguese (Brazil), Russian, Turkish
 
 ## Next
-- [ ] **Jellyfin security:** store the access token in the system's password store (Windows Credential Manager, KWallet) and warn before signing in over unencrypted `http://` outside the home network
+- [x] **Jellyfin security:** store the access token in the system's password store (Windows Credential Manager, KWallet) and warn before signing in over unencrypted `http://` outside the home network
 - [ ] **AUR package** – install with `yay -S neonote` (ready; waiting for AUR registration to reopen)
 - [ ] **Native Wayland** with KDE's own blur (sharper with fractional scaling)
 - [ ] **Flathub** listing
@@ -49,7 +49,7 @@ Planned ideas for upcoming versions. The focus is on **Linux** (KDE Plasma). The
 ## Ideas
 *Most of these will be optional and stay out of the way until you turn them on – NeoNote should keep its tidy WMP12 look.*
 
-- [ ] **Features page** in the settings – turn whole features on or off (Jellyfin, radio, casting, lyrics, visualization …); what's off disappears completely
+- [x] **Features page** in the settings – turn whole features on or off (Jellyfin, radio, casting, lyrics, visualization …); what's off disappears completely
 - [ ] **Podcasts** – subscribe, download new episodes automatically, resume where you left off
 - [ ] **Rip CDs** like in WMP12, with track names from MusicBrainz
 - [ ] **Listening stats** – top artists, listening time per week, a small year in review
@@ -113,7 +113,7 @@ Geplante Ideen für kommende Versionen. Der Schwerpunkt liegt auf **Linux** (KDE
 - [x] **8 neue Sprachen:** Französisch, Spanisch, Italienisch, Niederländisch, Polnisch, Portugiesisch (Brasilien), Russisch, Türkisch
 
 ## Als Nächstes
-- [ ] **Jellyfin-Sicherheit:** den Zugangsschlüssel im Passwortspeicher des Systems ablegen (Windows-Anmeldeinformationsverwaltung, KWallet) und vor einer Anmeldung über unverschlüsseltes `http://` außerhalb des Heimnetzes warnen
+- [x] **Jellyfin-Sicherheit:** den Zugangsschlüssel im Passwortspeicher des Systems ablegen (Windows-Anmeldeinformationsverwaltung, KWallet) und vor einer Anmeldung über unverschlüsseltes `http://` außerhalb des Heimnetzes warnen
 - [ ] **AUR-Paket** – Installation mit `yay -S neonote` (fertig vorbereitet; wartet darauf, dass das AUR die Registrierung wieder öffnet)
 - [ ] **Natives Wayland** mit dem Weichzeichner von KDE (schärfer bei krummer Skalierung)
 - [ ] **Aufnahme in Flathub**

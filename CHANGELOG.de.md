@@ -5,6 +5,8 @@
 ## Nächste Version (in Arbeit)
 
 ### ⚡ Verbesserungen
+- **Funktionen-Seite** (Einstellungen ▸ Funktionen): Schalte aus, was du nicht brauchst – Jellyfin, Internetradio, Streamen, Songtexte, Infos zum Interpreten. Was aus ist, verschwindet ganz (Knöpfe, Einträge in der Navigation, Reiter in den Einstellungen); Einschalten bringt alles zurück, deine Einstellungen bleiben erhalten.
+- **Jellyfin: Anmeldezeichen im Passwortspeicher des Systems** (KWallet, GNOME-Schlüsselbund, Windows-Anmeldeinformationsverwaltung) statt in den Einstellungen von NeoNote – ein vorhandenes zieht automatisch dorthin um. Ohne Passwortspeicher bleibt es wie bisher in den Einstellungen, und der Jellyfin-Reiter sagt das. Wer sich über unverschlüsseltes `http://` an einer Adresse außerhalb des Heimnetzes anmeldet, bekommt vorher eine Warnung.
 - **Protokoll anzeigen** (Organisieren ▸ Protokoll anzeigen…): zeigt live, was NeoNote beim Abspielen und Streamen mitschreibt – mit „Alles kopieren“ für Fehlerberichte. Kein Terminal mehr nötig.
 - **Bessere Suche:** In den Ansichten Interpret, Album, Genre und Ordner findet die Suche jetzt auch Songs (vorher nur Namen von Interpreten und Alben). Mehrere Wörter lassen sich über Felder hinweg kombinieren („queen bohemian“), Akzente und Satzzeichen spielen keine Rolle mehr („beyonce“ findet Beyoncé, „acdc“ findet AC/DC, „sweet child o mine“ findet „Sweet Child o' Mine“), und statt einer leeren Ansicht erscheint „Keine Treffer“.
 - **Bildqualität** (Einstellungen ▸ Video): „Hoch“ nutzt schärfere Skalierfilter, glättet Streifen in Farbverläufen und rechnet HDR genauer um – für Videos über mpv, wirkt sofort. Voreingestellt bleibt „Standard“, weil „Hoch“ eine stärkere Grafikkarte braucht.

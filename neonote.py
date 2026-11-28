@@ -6413,6 +6413,208 @@ class JellyfinError(OnlineError):
     pass
 
 
+def url_is_public(url):
+    """Zeigt die Adresse ins Internet (nicht Heimnetz, VPN oder dieser Rechner)? Löst den Namen dafür auf."""
+    import ipaddress
+    import socket
+    host = (urllib.parse.urlsplit(url).hostname or "").strip("[]").lower()
+    if not host or "." not in host and ":" not in host:          # „raspberrypi“, „localhost“: Heimnetz
+        return False
+    if host.endswith((".local", ".lan", ".home", ".internal", ".home.arpa", ".fritz.box", ".localdomain", ".box")):
+        return False
+    try:
+        addrs = [ipaddress.ip_address(host)]
+    except ValueError:
+        try:
+            addrs = [ipaddress.ip_address(a[4][0].split("%")[0]) for a in socket.getaddrinfo(host, None)]
+        except (OSError, ValueError):
+            return False                                          # nicht auflösbar: Verbinden scheitert ohnehin
+    return any(a.is_global for a in addrs)
+
+
+# ── Passwortspeicher des Systems ──────────────────────────────────────────
+class SecretStore:
+    """Zugangsdaten im Passwortspeicher des Systems ablegen statt in den Einstellungen: unter Windows in der
+    Anmeldeinformationsverwaltung, unter Linux über die Secret-Service-Schnittstelle (KWallet, GNOME-Schlüsselbund,
+    KeePassXC …). Alle Methoden blockieren (evtl. fragt das System nach dem Passwort) – nur im Hintergrund aufrufen.
+    Ist kein Passwortspeicher da, werfen sie SecretStore.Unavailable."""
+
+    class Unavailable(Exception):
+        pass
+
+    APP = "neonote"
+    _lock = threading.Lock()
+
+    @classmethod
+    def get(cls, key):
+        with cls._lock:
+            return cls._win_get(key) if IS_WIN else cls._ss("get", key)
+
+    @classmethod
+    def set(cls, key, value, label=""):
+        with cls._lock:
+            return cls._win_set(key, value, label) if IS_WIN else cls._ss("set", key, value, label)
+
+    @classmethod
+    def delete(cls, key):
+        with cls._lock:
+            return cls._win_delete(key) if IS_WIN else cls._ss("delete", key)
+
+    # ── Windows: Anmeldeinformationsverwaltung ─────────────────────────────
+    @staticmethod
+    def _win_api():
+        import ctypes
+        from ctypes import wintypes
+
+        class CRED(ctypes.Structure):
+            _fields_ = [("Flags", wintypes.DWORD), ("Type", wintypes.DWORD), ("TargetName", wintypes.LPWSTR),
+                        ("Comment", wintypes.LPWSTR), ("LastWritten", wintypes.FILETIME),
+                        ("CredentialBlobSize", wintypes.DWORD), ("CredentialBlob", ctypes.POINTER(ctypes.c_ubyte)),
+                        ("Persist", wintypes.DWORD), ("AttributeCount", wintypes.DWORD),
+                        ("Attributes", ctypes.c_void_p), ("TargetAlias", wintypes.LPWSTR),
+                        ("UserName", wintypes.LPWSTR)]
+        adv = ctypes.WinDLL("advapi32", use_last_error=True)
+        adv.CredWriteW.argtypes = [ctypes.POINTER(CRED), wintypes.DWORD]
+        adv.CredReadW.argtypes = [wintypes.LPCWSTR, wintypes.DWORD, wintypes.DWORD,
+                                  ctypes.POINTER(ctypes.POINTER(CRED))]
+        adv.CredDeleteW.argtypes = [wintypes.LPCWSTR, wintypes.DWORD, wintypes.DWORD]
+        adv.CredFree.argtypes = [ctypes.c_void_p]
+        return ctypes, CRED, adv
+
+    @classmethod
+    def _win_target(cls, key):
+        return f"{APP_NAME}/{key}"
+
+    @classmethod
+    def _win_set(cls, key, value, label):
+        ctypes, CRED, adv = cls._win_api()
+        data = value.encode("utf-8")
+        buf = (ctypes.c_ubyte * len(data)).from_buffer_copy(data)
+        c = CRED()
+        c.Type = 1                                    # CRED_TYPE_GENERIC
+        c.TargetName = cls._win_target(key)
+        c.Comment = label or APP_NAME
+        c.CredentialBlobSize = len(data)
+        c.CredentialBlob = ctypes.cast(buf, ctypes.POINTER(ctypes.c_ubyte))
+        c.Persist = 2                                 # CRED_PERSIST_LOCAL_MACHINE: nur für diesen Benutzer, bleibt
+        c.UserName = APP_NAME
+        if not adv.CredWriteW(ctypes.byref(c), 0):
+            raise SecretStore.Unavailable(f"CredWrite: {ctypes.get_last_error()}")
+        return True
+
+    @classmethod
+    def _win_get(cls, key):
+        ctypes, CRED, adv = cls._win_api()
+        p = ctypes.POINTER(CRED)()
+        if not adv.CredReadW(cls._win_target(key), 1, 0, ctypes.byref(p)):
+            if ctypes.get_last_error() == 1168:       # ERROR_NOT_FOUND
+                return None
+            raise SecretStore.Unavailable(f"CredRead: {ctypes.get_last_error()}")
+        try:
+            n = p.contents.CredentialBlobSize
+            return ctypes.string_at(p.contents.CredentialBlob, n).decode("utf-8") if n else ""
+        finally:
+            adv.CredFree(p)
+
+    @classmethod
+    def _win_delete(cls, key):
+        ctypes, _CRED, adv = cls._win_api()
+        if not adv.CredDeleteW(cls._win_target(key), 1, 0) and ctypes.get_last_error() != 1168:
+            raise SecretStore.Unavailable(f"CredDelete: {ctypes.get_last_error()}")
+        return True
+
+    # ── Linux: Secret Service über D-Bus ───────────────────────────────────
+    @classmethod
+    def _ss(cls, op, key, value=None, label=""):
+        try:
+            from jeepney import DBusAddress, MatchRule, MessageType, new_method_call
+            from jeepney.bus_messages import message_bus
+            from jeepney.io.blocking import open_dbus_connection
+        except ImportError as e:
+            raise SecretStore.Unavailable(str(e))
+        BUS = "org.freedesktop.secrets"
+        try:
+            conn = open_dbus_connection(bus="SESSION")
+        except Exception as e:
+            raise SecretStore.Unavailable(str(e))
+
+        def call(path, iface, method, sig=None, body=(), timeout=10):
+            msg = new_method_call(DBusAddress(path, bus_name=BUS, interface=iface), method, sig, body)
+            r = conn.send_and_get_reply(msg, timeout=timeout)
+            if r.header.message_type == MessageType.error:
+                raise SecretStore.Unavailable(str(r.body[0]) if r.body else "D-Bus")
+            return r.body
+
+        def prompt(path):
+            """Fragt der Passwortspeicher nach (z. B. KWallet entsperren), auf die Antwort warten."""
+            if path == "/":
+                return None
+            rule = MatchRule(type="signal", interface="org.freedesktop.Secret.Prompt", member="Completed", path=path)
+            conn.send_and_get_reply(message_bus.AddMatch(rule), timeout=5)
+            with conn.filter(rule) as q:
+                call(path, "org.freedesktop.Secret.Prompt", "Prompt", "s", ("",))
+                sig = conn.recv_until_filtered(q, timeout=120)
+            dismissed, result = sig.body
+            if dismissed:
+                raise SecretStore.Unavailable("abgelehnt")
+            return result[1] if isinstance(result, tuple) else result
+
+        SVC, ITEM = "org.freedesktop.Secret.Service", "org.freedesktop.Secret.Item"
+        attrs = {"application": cls.APP, "key": key}
+        session = None
+        try:
+            try:
+                _out, session = call("/org/freedesktop/secrets", SVC, "OpenSession", "sv", ("plain", ("s", "")))
+            except (SecretStore.Unavailable, TimeoutError) as e:
+                raise SecretStore.Unavailable(f"kein Passwortspeicher ({e})")
+            unlocked, locked = call("/org/freedesktop/secrets", SVC, "SearchItems", "a{ss}", (attrs,))
+            items = list(unlocked) + list(locked)
+            if op == "get":
+                if not items:
+                    return None
+                if locked:
+                    done, p = call("/org/freedesktop/secrets", SVC, "Unlock", "ao", (list(locked),))
+                    prompt(p)
+                sec = call(items[0], ITEM, "GetSecret", "o", (session,))[0]
+                return bytes(sec[2]).decode("utf-8")
+            if op == "delete":
+                for it in items:
+                    prompt(call(it, ITEM, "Delete")[0])
+                return True
+            # set: in die Standard-Sammlung (bei KDE: das KWallet „kdewallet“)
+            coll = call("/org/freedesktop/secrets", SVC, "ReadAlias", "s", ("default",))[0]
+            if coll == "/":
+                coll = "/org/freedesktop/secrets/aliases/default"
+            done, p = call("/org/freedesktop/secrets", SVC, "Unlock", "ao", ([coll],))
+            prompt(p)
+            props = {"org.freedesktop.Secret.Item.Label": ("s", label or f"{APP_NAME} – {key}"),
+                     "org.freedesktop.Secret.Item.Attributes": ("a{ss}", attrs)}
+            item, p = call(coll, "org.freedesktop.Secret.Collection", "CreateItem", "a{sv}(oayays)b",
+                           (props, (session, b"", value.encode("utf-8"), "text/plain"), True))
+            if item == "/":
+                prompt(p)
+            return True
+        except TimeoutError as e:
+            raise SecretStore.Unavailable(f"keine Antwort ({e})")
+        finally:
+            if session:
+                try:
+                    call(session, "org.freedesktop.Secret.Session", "Close", timeout=3)
+                except Exception:
+                    pass
+            try:
+                conn.close()
+            except Exception:
+                pass
+
+    @staticmethod
+    def system_name():
+        if IS_WIN:
+            return tr_("Windows-Anmeldeinformationsverwaltung")
+        de = (os.environ.get("XDG_CURRENT_DESKTOP", "") + os.environ.get("DESKTOP_SESSION", "")).lower()
+        return "KWallet" if "kde" in de or "plasma" in de else tr_("Schlüsselbund des Systems")
+
+
 class Jellyfin:
     """Schlanker Jellyfin-Client (nur das, was NeoNote braucht). Läuft in Hintergrund-Threads."""
     QUALITIES = [("orig", tr_("Original (verlustfrei, für zu Hause)")), ("320", tr_("320 kbit/s")),
@@ -10069,6 +10271,20 @@ DEFAULT_NAV = ["auto:recent", "artists", "albums", "genres", "songs", "folders",
                "auto:new", "sep", "playlists", "sep", "jellyfin", "sep", "radio", "playing", "check", "sep", "queue"]
 
 
+# Funktionen, die sich unter Einstellungen ▸ Funktionen ganz ausschalten lassen: (Schlüssel, Name, Beschreibung)
+FEATURES = [
+    ("jellyfin", tr_("Jellyfin"), tr_("Musik von deinem Jellyfin-Server – Eintrag in der Navigation und eigener Reiter "
+                                     "in den Einstellungen.")),
+    ("radio", tr_("Internetradio"), tr_("Radiosender hören – Eintrag in der Navigation.")),
+    ("cast", tr_("Streamen"), tr_("Knopf neben der Lautstärke: Musik und Videos auf Fernseher, AV-Receiver und "
+                                 "Lautsprecher im Heimnetz abspielen (DLNA, Chromecast, AirPlay).")),
+    ("lyrics", tr_("Songtexte"), tr_("Knopf „Songtext“ (Strg+T) und mitlaufende Texte, auch in „Wird gespielt“.")),
+    ("artistinfo", tr_("Infos zum Interpreten"), tr_("Knopf „Infos zum Interpreten“ (Strg+I) mit Biografie und "
+                                                    "ähnlichen Künstlern.")),
+]
+NAV_FEATURE = {"jellyfin": "jellyfin", "radio": "radio"}     # Navigationseintrag → Funktion
+
+
 def default_nav_layout():
     return [{"id": i, "show": True} for i in DEFAULT_NAV]
 
@@ -11793,7 +12009,7 @@ def active_hwdec_text():
 
 
 class SettingsDialog(QDialog):
-    TAB_LIBRARY, TAB_LOOK, TAB_ONLINE, TAB_SYSTEM, TAB_VIDEO, TAB_NAV, TAB_JF, TAB_ABOUT = range(8)
+    TAB_LIBRARY, TAB_LOOK, TAB_FEATURES, TAB_ONLINE, TAB_SYSTEM, TAB_VIDEO, TAB_NAV, TAB_JF, TAB_ABOUT = range(9)
 
     # ── Reiter Navigation ─────────────────────────────────────────────────
     def _fill_navlist(self, layout):
@@ -11812,8 +12028,14 @@ class SettingsDialog(QDialog):
         else:
             name, icon, _k = NAV_DEF[i]
             it = QListWidgetItem(make_icon(icon, 16), e.get("label") or name)
-            it.setFlags(Qt.ItemIsEnabled | Qt.ItemIsSelectable | Qt.ItemIsDragEnabled | Qt.ItemIsUserCheckable)
-            it.setCheckState(Qt.Checked if e.get("show", True) else Qt.Unchecked)
+            if not self._feat_on(NAV_FEATURE.get(i, "")):          # unter „Funktionen“ ausgeschaltet
+                it.setText(tr_("{0}  (unter „Funktionen“ ausgeschaltet)").format(e.get("label") or name))
+                it.setFlags(Qt.ItemIsEnabled | Qt.ItemIsSelectable | Qt.ItemIsDragEnabled)
+                it.setForeground(T.dim)
+                it.setData(Qt.UserRole + 1, True)
+            else:
+                it.setFlags(Qt.ItemIsEnabled | Qt.ItemIsSelectable | Qt.ItemIsDragEnabled | Qt.ItemIsUserCheckable)
+                it.setCheckState(Qt.Checked if e.get("show", True) else Qt.Unchecked)
             if e.get("label"):
                 it.setToolTip(tr_("Ursprünglicher Name: {0}").format(name))
         it.setData(Qt.UserRole, json.dumps(e))
@@ -11824,7 +12046,7 @@ class SettingsDialog(QDialog):
         for r in range(self.navlist.count()):
             it = self.navlist.item(r)
             e = json.loads(it.data(Qt.UserRole))
-            if e["id"] != "sep":
+            if e["id"] != "sep" and not it.data(Qt.UserRole + 1):    # ausgeschaltete Funktion: Häkchen bleibt
                 e["show"] = it.checkState() == Qt.Checked
             out.append(e)
         return out
@@ -11951,6 +12173,7 @@ class SettingsDialog(QDialog):
         tha = QScrollArea(); tha.setWidgetResizable(True); tha.setFrameShape(QFrame.NoFrame)   # bei kleinem Fenster scrollen
         tha.setWidget(self.theme); tha.viewport().setAutoFillBackground(False); self.theme.setAutoFillBackground(False)
         self.tabs.addTab(tha, tr_("Darstellung"))
+        self._build_features_tab(win)
 
         # Online
         on = QWidget(); ov = QVBoxLayout(on); ov.setContentsMargins(16, 16, 16, 16); ov.setSpacing(10)
@@ -12374,6 +12597,7 @@ class SettingsDialog(QDialog):
         self.navlist.model().rowsMoved.connect(lambda *_: self._nav_preview())
         self.navlist.itemDoubleClicked.connect(lambda _it: self._nav_rename())
         self._build_jf_tab(win)
+        self.tabs.setTabVisible(self.TAB_JF, win.feat("jellyfin"))
         ab = QScrollArea(); ab.setWidgetResizable(True); ab.setFrameShape(QFrame.NoFrame)
         ap = AboutPage(win); ab.setWidget(ap);
         ap.beta.toggled.connect(lambda v: self.s_ubeta.isChecked() != v and self.s_ubeta.setChecked(v))
@@ -12627,13 +12851,45 @@ class SettingsDialog(QDialog):
         self.tabs.addTab(w, tr_("Video"))
 
     # ── Reiter Jellyfin ───────────────────────────────────────────────────
+    # ── Reiter Funktionen ─────────────────────────────────────────────────
+    def _feat_on(self, key):
+        cb = getattr(self, "feat_cb", {}).get(key)
+        return cb.isChecked() if cb is not None else self.win.feat(key)
+
+    def _build_features_tab(self, win):
+        w = QWidget(); v = QVBoxLayout(w); v.setContentsMargins(16, 16, 16, 16); v.setSpacing(4)
+        h = QLabel(tr_("Schalte aus, was du nicht brauchst – es verschwindet dann ganz aus NeoNote: Knöpfe, Einträge "
+                   "in der Navigation und Reiter in den Einstellungen. Einschalten bringt alles zurück, deine "
+                   "Einstellungen und Daten bleiben dabei erhalten."))
+        h.setObjectName("hint"); h.setWordWrap(True); v.addWidget(h); v.addSpacing(8)
+        self.feat_cb = {}
+        for key, name, desc in FEATURES:
+            cb = QCheckBox(name); cb.setChecked(win.feat(key))
+            cb.toggled.connect(self._feat_preview)
+            d = QLabel(desc); d.setObjectName("hint"); d.setWordWrap(True)
+            d.setContentsMargins(26, 0, 0, 6)
+            v.addWidget(cb); v.addWidget(d)
+            self.feat_cb[key] = cb
+        v.addStretch()
+        sa = QScrollArea(); sa.setWidgetResizable(True); sa.setFrameShape(QFrame.NoFrame)
+        sa.setWidget(w); sa.viewport().setAutoFillBackground(False); w.setAutoFillBackground(False)
+        self.tabs.addTab(sa, tr_("Funktionen"))
+
+    def _feat_preview(self):
+        """Im Dialog gleich zeigen, was sich ändert (Jellyfin-Reiter, Navigationsliste) – wirksam erst beim Übernehmen."""
+        self.tabs.setTabVisible(self.TAB_JF, self._feat_on("jellyfin"))
+        if hasattr(self, "navlist"):
+            row = self.navlist.currentRow()
+            self._fill_navlist(self._layout_from_list())
+            self.navlist.setCurrentRow(row)
+
     def _build_jf_tab(self, win):
         st = win.settings
         w = QWidget(); v = QVBoxLayout(w); v.setContentsMargins(16, 16, 16, 16); v.setSpacing(10)
         v.addWidget(QLabel(tr_("<b>Jellyfin-Server</b>")))
         h = QLabel(tr_("Musik von deinem Jellyfin-Server (z. B. auf dem Raspberry Pi) erscheint links unter "
                    "„Jellyfin“ – mit denselben Ansichten wie deine eigene Bibliothek. NeoNote speichert dabei "
-                   "nur ein Anmeldezeichen, nicht dein Passwort."))
+                   "nur ein Anmeldezeichen, nicht dein Passwort – und zwar im Passwortspeicher des Systems."))
         h.setObjectName("hint"); h.setWordWrap(True); v.addWidget(h)
         form = QFormLayout(); form.setSpacing(8)
         self.jf_url = QLineEdit(st.value("jf/url", "")); self.jf_url.setPlaceholderText("http://raspberrypi:8096")
@@ -12669,19 +12925,33 @@ class SettingsDialog(QDialog):
         self.tabs.addTab(w, tr_("Jellyfin"))
         self._jf_update()
 
+    def _jf_update_safe(self):
+        try:
+            self._jf_update()
+        except RuntimeError:                   # Einstellungen inzwischen geschlossen
+            pass
+
     def _jf_update(self, msg=None):
         win = self.win
         on = win.jf is not None
-        self.jf_out.setEnabled(on); self.jf_reload.setEnabled(on)
+        self.jf_out.setEnabled(on or bool(win.settings.value("jf/user_id", "")))
+        self.jf_reload.setEnabled(on)
         self.jf_btn.setText(tr_("Neu verbinden") if on else tr_("Verbinden"))
         if msg is not None:
             self.jf_status.setText(msg)
         elif on:
             n = len(win.jf_lib.tracks)
-            self.jf_status.setText(tr_("✓ Verbunden als {0} mit {1} · {2} Titel").format(
-                win.settings.value('jf/user', ''), win.settings.value('jf/server', 'Jellyfin'), fmt_int(n)))
+            txt = tr_("✓ Verbunden als {0} mit {1} · {2} Titel").format(
+                win.settings.value('jf/user', ''), win.settings.value('jf/server', 'Jellyfin'), fmt_int(n))
+            where = win.settings.value("jf/token_store", "")
+            if where == "system":
+                txt += "\n" + tr_("🔒 Das Anmeldezeichen liegt sicher in: {0}").format(SecretStore.system_name())
+            elif where == "settings" or win.settings.value("jf/token", ""):
+                txt += "\n" + tr_("⚠ Kein Passwortspeicher gefunden – das Anmeldezeichen liegt in den Einstellungen "
+                                  "von NeoNote. Unter Linux hilft z. B. KWallet oder der GNOME-Schlüsselbund.")
+            self.jf_status.setText(txt)
         else:
-            self.jf_status.setText(tr_("Nicht verbunden."))
+            self.jf_status.setText(win._jf_token_err or tr_("Nicht verbunden."))
 
     def _jf_connect(self):
         win = self.win
@@ -12695,11 +12965,28 @@ class SettingsDialog(QDialog):
         cli = Jellyfin(url, "", "", win.settings.value("jf/device_id", "") or "neonote", self.jf_q.currentData())
         self.jf_btn.setEnabled(False); self._jf_update(tr_("Verbinde …"))
 
+        def go(public):
+            if public:
+                q = QMessageBox(QMessageBox.Warning, tr_("Unverschlüsselte Verbindung"), tr_(
+                    "„{0}“ liegt nicht in deinem Heimnetz, und die Adresse beginnt mit http:// – Benutzername, Passwort "
+                    "und Musik gehen dann unverschlüsselt durchs Internet und lassen sich unterwegs mitlesen.\n\n"
+                    "Besser: https:// verwenden (z. B. über einen Reverse-Proxy wie Caddy) oder über ein VPN wie "
+                    "WireGuard ins Heimnetz verbinden.").format(urllib.parse.urlsplit(url).hostname or url), parent=self)
+                go_on = q.addButton(tr_("Trotzdem verbinden"), QMessageBox.AcceptRole)
+                q.addButton(tr_("Abbrechen"), QMessageBox.RejectRole)
+                q.exec()
+                if q.clickedButton() is not go_on:
+                    self.jf_btn.setEnabled(True)
+                    self._jf_update(tr_("Nicht verbunden."))
+                    return
+            win.run_job(lambda: cli.login(user, pw), ok, fail)
+
         def ok(info):
             self.jf_btn.setEnabled(True)
             st = win.settings
-            st.setValue("jf/url", url); st.setValue("jf/user", info["user"]); st.setValue("jf/token", cli.token)
+            st.setValue("jf/url", url); st.setValue("jf/user", info["user"])
             st.setValue("jf/user_id", cli.user_id); st.setValue("jf/server", info["server"])
+            win._jf_store_token(cli.token, after=self._jf_update_safe)
             st.setValue("jf/quality", self.jf_q.currentData())
             self.jf_pw.clear()
             win._jf_setup()
@@ -12709,15 +12996,18 @@ class SettingsDialog(QDialog):
         def fail(msg):
             self.jf_btn.setEnabled(True)
             self._jf_update(f"✗ {msg}")
-        win.run_job(lambda: cli.login(user, pw), ok, fail)
+        if url.lower().startswith("http://"):
+            win.run_job(lambda: url_is_public(url), go, lambda _m: go(False))
+        else:
+            go(False)
 
     def _jf_disconnect(self):
         win = self.win
         if win.jf:
             cli = win.jf
             win.run_job(cli.logout, lambda _r: None, lambda _m: None)
-        for k in ("jf/token", "jf/user_id"):
-            win.settings.remove(k)
+        win._jf_forget_token()
+        win.settings.remove("jf/user_id")
         win._jf_setup()
         win.jf_lib.clear()
         if win.state.startswith("jf:"):
@@ -12730,6 +13020,13 @@ class SettingsDialog(QDialog):
     def apply(self, close=False):
         """Übernehmen: speichern und anwenden. Ohne close bleibt das Fenster offen, Abbrechen nimmt danach
         nur noch spätere Änderungen zurück."""
+        if getattr(self, "feat_cb", None):
+            changed = False
+            for key, cb in self.feat_cb.items():
+                if cb.isChecked() != self.win.feat(key):
+                    self.win.settings.setValue(f"features/{key}", cb.isChecked()); changed = True
+            if changed:
+                self.win.apply_features()
         if win_q := getattr(self, "jf_q", None):
             q = win_q.currentData()
             if q != self.win.settings.value("jf/quality", "orig"):
@@ -12985,6 +13282,8 @@ class MainWindow(QMainWindow):
         self.lyrics_on = self.settings.value("ui/lyrics", False, type=bool)
         self.vis_style = self.settings.value("ui/vis_style", "off") or "off"
         self.info_on = self.settings.value("ui/artistinfo", False, type=bool) and not self.lyrics_on
+        self.lyrics_on = self.lyrics_on and self.feat("lyrics")
+        self.info_on = self.info_on and self.feat("artistinfo")
         self.artist_info, self.artist_info_state, self._info_name, self._info_tok = None, "", None, 0
         self.lyrics, self.lyrics_state, self._lyrics_path, self._lyrics_tok = None, "", None, 0
         self.sort_col, self.sort_desc = None, False
@@ -13042,7 +13341,10 @@ class MainWindow(QMainWindow):
         splash_step(tr_("Lade die Bibliothek …"), 55)
         self.local_lib.load()
         self.jf_lib.load()
+        self._jf_token, self._jf_token_err = None, ""
+        self._jf_pending = self.feat("jellyfin") and self.settings.value("jf/token_store", "") == "system"
         self._jf_setup()
+        self._jf_load_token()
         splash_step(tr_("Bibliothek geladen: {0} Titel").format(fmt_int(len(self.local_lib.tracks))), 66)
         self._rating_timer = QTimer(self, singleShot=True, interval=2500)
         self._rating_timer.timeout.connect(self._flush_ratings)
@@ -13246,8 +13548,8 @@ class MainWindow(QMainWindow):
 
     def _has_video_changed(self, v):
         self.video.set_has_video(v)
-        self.btn_lyrics.setVisible(not v)
-        self.btn_info.setVisible(not v)
+        self.btn_lyrics.setVisible(not v and self.feat("lyrics"))
+        self.btn_info.setVisible(not v and self.feat("artistinfo"))
         self._update_np_vis()
         self._update_lyrics_panel()
         if v:
@@ -13590,8 +13892,10 @@ class MainWindow(QMainWindow):
         if not dev:
             import uuid
             dev = uuid.uuid4().hex; st.setValue("jf/device_id", dev)
-        url, tok, uid = st.value("jf/url", ""), st.value("jf/token", ""), st.value("jf/user_id", "")
-        self.jf = Jellyfin(url, tok, uid, dev, st.value("jf/quality", "orig")) if url and tok and uid else None
+        url, uid = st.value("jf/url", ""), st.value("jf/user_id", "")
+        tok = getattr(self, "_jf_token", None) or st.value("jf/token", "")     # Passwortspeicher, sonst (alt) Einstellungen
+        on = self.feat("jellyfin")
+        self.jf = Jellyfin(url, tok, uid, dev, st.value("jf/quality", "orig")) if on and url and tok and uid else None
         if not hasattr(self, "_jf_fetcher"):
             self._jf_fetcher = JfCoverFetcher(self)
             self._jf_fetcher.loaded.connect(self._jf_cover_loaded)
@@ -13599,6 +13903,77 @@ class MainWindow(QMainWindow):
         JF_FETCHER = self._jf_fetcher if self.jf else None
         if hasattr(self, "nav"):
             self.refresh_jellyfin_nav()
+
+    JF_SECRET = "jellyfin-token"
+
+    def _jf_load_token(self):
+        """Anmeldezeichen aus dem Passwortspeicher holen – bzw. ein altes aus den Einstellungen dorthin umziehen."""
+        st = self.settings
+        if not self.feat("jellyfin") or not st.value("jf/url", "") or not st.value("jf/user_id", ""):
+            self._jf_pending = False
+            return
+        legacy = st.value("jf/token", "")
+        if not legacy and st.value("jf/token_store", "") != "system":
+            self._jf_pending = False
+            return
+
+        def work():
+            if legacy:
+                SecretStore.set(self.JF_SECRET, legacy, f"{APP_NAME} – Jellyfin")
+                return "moved", legacy
+            return "read", SecretStore.get(self.JF_SECRET)
+
+        def ok(res):
+            kind, tok = res
+            self._jf_pending = False
+            if kind == "moved":
+                if st.value("jf/token", "") == legacy:            # nicht inzwischen neu verbunden
+                    st.setValue("jf/token_store", "system"); st.remove("jf/token")
+                    self._jf_token = legacy
+                    crash_note("Jellyfin: Anmeldezeichen in den Passwortspeicher des Systems verschoben")
+            elif tok:
+                self._jf_token = tok
+                self._jf_setup()
+                self.jf_refresh()
+            else:
+                self._jf_token_err = tr_("Das Anmeldezeichen ist nicht mehr im Passwortspeicher – bitte neu verbinden.")
+                crash_note("Jellyfin: Anmeldezeichen im Passwortspeicher nicht gefunden")
+                self.refresh_jellyfin_nav()
+
+        def fail(msg):
+            self._jf_pending = False
+            crash_note(f"Jellyfin: Passwortspeicher: {msg}")
+            if not legacy:                                         # sonst bleibt es einfach in den Einstellungen
+                self._jf_token_err = tr_("Der Passwortspeicher des Systems ist nicht erreichbar – Jellyfin bleibt "
+                                         "getrennt, bis er wieder bereit ist (nächster Start oder neu verbinden).")
+                self.refresh_jellyfin_nav()
+        self.run_job(work, ok, fail)
+
+    def _jf_store_token(self, tok, after=None):
+        """Nach dem Verbinden: Anmeldezeichen in den Passwortspeicher – geht das nicht, in die Einstellungen."""
+        st = self.settings
+        self._jf_token, self._jf_token_err = tok, ""
+        st.remove("jf/token"); st.remove("jf/token_store")
+
+        def ok(_r):
+            if self._jf_token == tok:
+                st.setValue("jf/token_store", "system")
+            after and after()
+
+        def fail(msg):
+            crash_note(f"Jellyfin: Passwortspeicher: {msg} – Anmeldezeichen bleibt in den Einstellungen")
+            if self._jf_token == tok:
+                st.setValue("jf/token", tok); st.setValue("jf/token_store", "settings")
+            after and after()
+        self.run_job(lambda: SecretStore.set(self.JF_SECRET, tok, f"{APP_NAME} – Jellyfin"), ok, fail)
+
+    def _jf_forget_token(self):
+        st = self.settings
+        was = st.value("jf/token_store", "") == "system"
+        self._jf_token, self._jf_token_err = None, ""
+        st.remove("jf/token"); st.remove("jf/token_store")
+        if was:
+            self.run_job(lambda: SecretStore.delete(self.JF_SECRET), lambda _r: None, lambda _m: None)
 
     def _jf_cover_loaded(self, key):
         self.covers.forget(key)
@@ -13818,6 +14193,35 @@ class MainWindow(QMainWindow):
         self.new_playlist([e["t"] for e in self.queue])
 
     # ── Navigationsleiste aus der Konfiguration aufbauen ───────────────────
+    def feat(self, key):
+        """Ist die Funktion eingeschaltet (Einstellungen ▸ Funktionen)? Unbekannte/leere Schlüssel: immer an."""
+        return not key or self.settings.value(f"features/{key}", True, type=bool)
+
+    def apply_features(self):
+        """Nach Änderungen unter Einstellungen ▸ Funktionen: Knöpfe, Navigation und Jellyfin anpassen."""
+        if not self.feat("cast") and getattr(self, "_cast_dev", None) is not None:
+            self._stop_cast()
+        self.btn_cast.setVisible(self.feat("cast"))
+        if not self.feat("lyrics") and self.lyrics_on:
+            self.lyrics_on = False; self.btn_lyrics.setChecked(False)
+        if not self.feat("artistinfo") and self.info_on:
+            self.info_on = False; self.btn_info.setChecked(False)
+        vid = self.video.has_video
+        self.btn_lyrics.setVisible(self.feat("lyrics") and not vid)
+        self.btn_info.setVisible(self.feat("artistinfo") and not vid)
+        self._update_lyrics_panel()
+        had = self.jf is not None
+        self._jf_setup()
+        if self.jf is None and self.feat("jellyfin") and self.settings.value("jf/token_store", "") == "system":
+            self._jf_pending = True
+            self._jf_load_token()
+        elif self.jf is not None and not had:
+            self.jf_refresh()
+        st = self.state
+        if (st.startswith("jf:") and not self.feat("jellyfin")) or (st == "radio" and not self.feat("radio")):
+            self.navigate("artists")
+        self.build_nav()
+
     def nav_layout(self):
         try:
             lay = json.loads(self.settings.value("nav/layout", "") or "null")
@@ -13845,7 +14249,7 @@ class MainWindow(QMainWindow):
         self.nav.clear()
         self.nav_items = {}
         # nur sichtbare Einträge, ohne doppelte/randständige Trennlinien
-        vis = [e for e in layout if e["id"] == "sep" or e.get("show", True)]
+        vis = [e for e in layout if e["id"] == "sep" or (e.get("show", True) and self.feat(NAV_FEATURE.get(e["id"], "")))]
         clean = []
         for e in vis:
             if e["id"] == "sep" and (not clean or clean[-1]["id"] == "sep"):
@@ -13911,7 +14315,7 @@ class MainWindow(QMainWindow):
             it = QTreeWidgetItem([text]); it.setData(0, Qt.UserRole, state); it.setData(0, NAV_KIND, "child")
             root.addChild(it); self.nav_items[state] = it
 
-        if not self.jf:
+        if not self.jf and not getattr(self, "_jf_pending", False):
             child(tr_("Server verbinden …"), "jf:connect")
         else:
             for st, label in (("jf:artists", tr_("Interpreten")), ("jf:albums", tr_("Alben")), ("jf:genres", tr_("Genres")),
@@ -15024,6 +15428,8 @@ class MainWindow(QMainWindow):
         self.vol.valueChanged.connect(self._set_volume)
         self.btn_cast = self._icon_btn("cast", 20, tr_("Auf einem Gerät im Heimnetz abspielen (Fernseher, "
                                                       "AV-Receiver, Lautsprecher)"), self._cast_menu, obj="ctl")
+        if not self.feat("cast"):
+            self.btn_cast.hide()
         # Zeitanzeige wie im WMP12: „33:44 / 58:35“ – Klick wechselt auf Restzeit
         self.lbl_time = QToolButton(); self.lbl_time.setObjectName("timeBtn")
         self.lbl_time.setToolTip(tr_("Klicken: verstrichene Zeit / Restzeit / nur Restzeit"))
@@ -15061,6 +15467,10 @@ class MainWindow(QMainWindow):
         self.btn_lyrics.setChecked(self.lyrics_on)
         self.btn_info = self._icon_btn("artistinfo", 18, tr_("Infos zum Interpreten (Strg+I)"), self.toggle_info, True, "ctl")
         self.btn_info.setChecked(self.info_on)
+        if not self.feat("lyrics"):
+            self.btn_lyrics.hide()
+        if not self.feat("artistinfo"):
+            self.btn_info.hide()
         self.btn_sleep = QToolButton(); self.btn_sleep.setObjectName("ctl")
         self.btn_sleep.setIcon(make_icon("moon", 16)); self.btn_sleep.setIconSize(QSize(16, 16))
         self.btn_sleep.setToolButtonStyle(Qt.ToolButtonTextBesideIcon)
@@ -16526,6 +16936,8 @@ class MainWindow(QMainWindow):
 
     # ── Casting ───────────────────────────────────────────────────────────
     def _cast_menu(self):
+        if not self.feat("cast"):
+            return
         if getattr(self, "_fw", None) is None:          # einmal pro Sitzung: blockiert eine Firewall?
             QApplication.setOverrideCursor(Qt.WaitCursor)
             try:
@@ -16830,7 +17242,7 @@ class MainWindow(QMainWindow):
             self.toggle_lyrics()
 
     def toggle_info(self):
-        if self.video.has_video:
+        if self.video.has_video or not self.feat("artistinfo"):
             return
         self.info_on = not self.info_on
         self.settings.setValue("ui/artistinfo", self.info_on)
@@ -16875,7 +17287,7 @@ class MainWindow(QMainWindow):
             v.show_info(self.artist_info, self.artist_info_state)
 
     def toggle_lyrics(self):
-        if self.video.has_video:
+        if self.video.has_video or not self.feat("lyrics"):
             return
         self.lyrics_on = not self.lyrics_on
         if self.lyrics_on and self.info_on:
