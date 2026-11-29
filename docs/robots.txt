@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://rembrandtz4.github.io/NeoNote-Media-Player/sitemap.xml
