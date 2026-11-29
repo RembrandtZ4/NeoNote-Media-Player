@@ -15,7 +15,7 @@
   <a href="https://github.com/RembrandtZ4/NeoNote-Media-Player/releases/latest"><img alt="Download for Linux (Flatpak)" src="https://img.shields.io/badge/Download%20for%20Linux%20(Flatpak)-1d99f3?style=for-the-badge&logo=linux&logoColor=white"></a>
 </p>
 
-A music and video player for Linux and Windows inspired by Windows Media Player 12: a flat design with transparency, customizable colors, the WMP12 track list with album art, a “Now playing” mode, playlists, internet radio, Jellyfin support and system media controls. The interface is available in 10 languages.
+A music and video player for Linux and Windows inspired by Windows Media Player 12: a flat design with transparency, customizable colors, the WMP12 track list with album art, a “Now playing” mode, playlists, internet radio, Jellyfin support and system media controls. The interface is available in 10 languages. NeoNote is developed with the help of AI – see [How NeoNote is made](#how-neonote-is-made).
 
 ![Track list with album art](docs/screenshots/songs.png)
 
@@ -235,7 +235,7 @@ Under **Settings ▸ Jellyfin** you connect NeoNote to your Jellyfin server (add
 
 ## Language
 
-Under **Settings ▸ Appearance ▸ Language**: English, German, French, Spanish, Italian, Dutch, Polish, Portuguese (Brazil), Russian, Turkish or automatic (system language). The change takes effect after a restart (“Restart now”). Translations are JSON files in the `i18n` folder next to the program – adding a new language only takes one more file. The translations other than German and English were made with AI – corrections from native speakers are very welcome.
+Under **Settings ▸ Appearance ▸ Language**: English, German, French, Spanish, Italian, Dutch, Polish, Portuguese (Brazil), Russian, Turkish or automatic (system language). The change takes effect after a restart (“Restart now”). Translations are JSON files in the `i18n` folder next to the program – adding a new language only takes one more file. All translations (every language except German) were made with AI – corrections from native speakers are very welcome.
 
 ## Mini player and system tray
 
@@ -362,6 +362,12 @@ A track counts as played after 30 seconds or half its length.
 - Jellyfin cache and offline copies: `~/.local/share/neonote/jellyfin*`
 - Settings, radio stations, last session: `~/.config/NeoNote/NeoNote.conf`
 - On Windows: data in `%APPDATA%\NeoNote`, covers in `%LOCALAPPDATA%\NeoNote`, settings in the registry (`HKEY_CURRENT_USER\Software\NeoNote`)
+
+## How NeoNote is made
+
+NeoNote is developed with extensive use of generative AI: the source code is largely written by an AI model (Claude by Anthropic) under my direction. The translations of the interface are AI-generated as well.
+
+I design the features, the interface and the behavior, decide what goes in, and test every version myself before release – daily on KDE Plasma (CachyOS) and on Windows 11, including casting to real devices such as a Yamaha AV receiver via DLNA and AirPlay. Bugs found by me or reported by users are reproduced, fixed and re-tested before each release, and every change is documented in the [changelog](CHANGELOG.md).
 
 ## Bugs and ideas
 
