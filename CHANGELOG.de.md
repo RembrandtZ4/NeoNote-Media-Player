@@ -17,6 +17,7 @@
 - **Bildqualität** (Einstellungen ▸ Video): „Hoch“ nutzt schärfere Skalierfilter, glättet Streifen in Farbverläufen und rechnet HDR genauer um – für Videos über mpv, wirkt sofort. Voreingestellt bleibt „Standard“, weil „Hoch“ eine stärkere Grafikkarte braucht.
 
 ### 🐞 Behobene Fehler
+- **Streamen, robuster:** AirPlay nutzt jetzt immer mindestens 2 s Puffer (der Yamaha meldet nur 0,1 s, kleine WLAN-Hänger brachten ihn zum Stehen), verbindet sich bis zu ~35 s lang neu, falls der Receiver neu startet, und trennt tote Verbindungen schneller. DLNA wiederholt „Play“, wenn ein Gerät direkt nach dem Laden noch nicht bereit ist („501 Action Failed“), nimmt die Titellänge aus der Datei und setzt nach 10 s statt erst nach einer Minute fort, wenn das Gerät mitten im Titel aufhört.
 - **Streamen:** Wer ein Gerät auswählte, während nichts lief, startete den Titel dort sofort (DLNA-Geräte überhören das gleich folgende „Pause“). Jetzt startet er erst beim Klick auf Abspielen.
 - **Windows: NeoNote startete manchmal hinter anderen Fenstern.** Jetzt kommt es beim Start und beim erneuten Öffnen nach vorn.
 - **Versehentliches Beenden:** Ein Klick auf das ✕ eines sich schließenden Dialogs (z. B. der Einstellungen) konnte auf dem ✕ von NeoNote darunter landen und den Player beenden. Solche Klicks direkt nach dem Schließen eines Dialogs werden jetzt ignoriert.

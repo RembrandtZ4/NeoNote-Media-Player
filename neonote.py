@@ -3226,6 +3226,8 @@ class MpvBackend(QObject):
     # ── QMediaPlayer-Schnittstelle ────────────────────────────────────────
     def setSource(self, url):
         src = url.toLocalFile() if url.isLocalFile() else url.toString()
+        if self._mpv_gone():
+            return
         self._next = None
         self._started = False
         self._pos = 0; self._dur = 0; self._meta = {}
@@ -3387,8 +3389,17 @@ class MpvBackend(QObject):
             src = None
         self._next = src or None
 
+    def _mpv_gone(self):
+        try:
+            self.m.check_core_alive()
+            return False
+        except Exception:                                 # mpv wird gerade beendet (NeoNote schließt)
+            return True
+
     def set_volume(self, gain, muted):
         self._gain, self._muted = gain, muted
+        if self._mpv_gone():
+            return
         amp = max(0.0, gain) * getattr(self, "_fade", 1.0)      # mpv-Lautstärke ist kubisch: Amplitude = (v/100)³
         self.m.volume = 100.0 * amp ** (1 / 3)
         self.m.mute = bool(muted)
@@ -4387,8 +4398,32 @@ class CastBackend(_CastBase):
     def _reload(self, uri, didl, pos_ms):
         """Nach einem Hänger: Titel neu ans Gerät geben und weiterspielen (die Stelle setzt die Statusabfrage)."""
         self._load(uri, didl)
-        self._av("Play", [("Speed", "1")])
+        self._play_ready(self._gen)
         return pos_ms
+
+    def _play_ready(self, gen):
+        """Play – mit etwas Geduld: Manche Geräte (z. B. Yamaha-Receiver) sind direkt nach dem Laden
+        eines neuen Titels noch nicht bereit und lehnen Play mit „501 Action Failed“ ab."""
+        for _ in range(8):                           # bis zu 2 s warten, bis der neue Titel angenommen ist
+            if gen != self._gen:
+                return None
+            try:
+                st = (self._av("GetTransportInfo").get("CurrentTransportState") or "").upper()
+            except Exception:
+                break
+            if st and st != "TRANSITIONING":
+                break
+            time.sleep(0.25)
+        for attempt in range(3):
+            if gen != self._gen:                     # inzwischen anderer Titel gewählt
+                return None
+            try:
+                return self._av("Play", [("Speed", "1")])
+            except Exception as e:
+                if attempt == 2 or not re.search(r"\b(501|701|705|714|716)\b|Action Failed|Transition", str(e)):
+                    raise
+                crash_note(f"Streamen ({self.dev.name}): Play abgelehnt ({e}) – neuer Versuch in 1,5 s")
+                time.sleep(1.5)
 
     def _recover(self, reason):
         """Gerät hat mitten im Titel aufgehört: neu laden und an derselben Stelle weiterspielen –
@@ -4460,8 +4495,9 @@ class CastBackend(_CastBase):
             self._set_status(QMediaPlayer.InvalidMedia)
             self.errorOccurred.emit(QMediaPlayer.ResourceError, str(e))
             return
-        if meta.get("duration"):
-            self._dur = int(meta["duration"])
+        self._file_dur = int(meta.get("duration") or 0)    # Dauer laut Datei – verlässlicher als die Angabe des Geräts
+        if self._file_dur:
+            self._dur = self._file_dur
             self.durationChanged.emit(self._dur)
         self._cur = (uri, didl)
         self._recover_n = 0
@@ -4478,7 +4514,7 @@ class CastBackend(_CastBase):
         self._started, self._paused = True, False
         self._pos_t = time.monotonic()
         self._update_state()
-        self._call("play", self._av, "Play", [("Speed", "1")])
+        self._call("play", self._play_ready, self._gen)
 
     def pause(self):
         if not self._started:
@@ -4559,7 +4595,7 @@ class CastBackend(_CastBase):
             else:
                 self._trans_t = None
             dur = _hms_ms(pi.get("TrackDuration", ""))
-            if dur > 0 and abs(dur - self._dur) > 1000:
+            if dur > 0 and not getattr(self, "_file_dur", 0) and abs(dur - self._dur) > 1000:
                 self._dur = dur
                 self.durationChanged.emit(dur)
             if state == "PLAYING":
@@ -4590,11 +4626,17 @@ class CastBackend(_CastBase):
                 self._paused = True; self._update_state()     # am Gerät pausiert
             elif (state in ("STOPPED", "NO_MEDIA_PRESENT") and self._started and not self._paused
                   and self._seen_playing):
+                played = now - self._play_t if self._play_t else 0
                 self._play_t = None
-                if steady and self._dur and self._pos < self._dur - 10000:
+                last = int(self._rel_last if self._rel_last > 0 else self._pos)   # zuletzt am Gerät gehörte Stelle
+                crash_note(f"Streamen ({self.dev.name}): Gerät stoppt bei {fmt_time(last / 1000)} von "
+                           f"{fmt_time(self._dur / 1000) if self._dur else '?'}")
+                # Mitten im Titel von selbst aufgehört (z. B. Yamaha): an derselben Stelle weiterspielen –
+                # schon nach 10 s Laufzeit, nicht erst nach einer Minute. _recover gibt nach 2 Versuchen auf.
+                if played >= 10 and self._dur and last < self._dur - 10000:
                     self._recover(f"{self.dev.name} hat mitten im Titel aufgehört")
                 else:
-                    self._finished()                          # Titel zu Ende (oder am Gerät beendet) – wie bisher
+                    self._finished()                          # Titel zu Ende (oder am Gerät beendet)
 
     def shutdown(self, stop_device=True):
         if stop_device and not self._closed:
@@ -5371,16 +5413,21 @@ class _RaopSession:
         _c, h, _b = r.request("RECORD", headers={"Range": "npt=0-",
                                                  "RTP-Info": f"seq={self.seq};rtptime={self.rtptime}"})
         try:
-            self.latency = int(h.get("audio-latency") or _AP_LATENCY) or _AP_LATENCY
+            dev_lat = int(h.get("audio-latency") or 0)
         except ValueError:
-            pass
+            dev_lat = 0
+        # „Audio-Latency“ ist die Eigenverzögerung des Geräts, nicht der Puffer – den legt der Sender fest.
+        # Mit nur 0,1 s (Yamaha) laufen Lücken sofort leer und der Receiver hängt sich auf.
+        self.latency = max(_AP_LATENCY, dev_lat)
+        self.dev_latency = dev_lat
         self.first = True
         self.broken = None                      # Fehler, falls das Gerät die Verbindung geschlossen hat
         ka = threading.Thread(target=self._keepalive_loop, name="NeoNote-AirPlay-Keepalive", daemon=True)
         self._threads.append(ka)
         ka.start()
         crash_note(f"Streamen (AirPlay {host}): verbunden, Ports {self.control.getsockname()[1]}/"
-                   f"{self.timing.getsockname()[1]}, Puffer {self.latency / _AP_RATE:.1f} s")
+                   f"{self.timing.getsockname()[1]}, Puffer {self.latency / _AP_RATE:.1f} s"
+                   f"{f' (Gerät meldet {self.dev_latency / _AP_RATE:.2f} s)' if self.dev_latency else ''}")
 
     progress_cb = None                          # liefert (Anfang, jetzt, Ende) in RTP-Zeit, solange ein Titel läuft
 
@@ -5497,10 +5544,12 @@ class _RaopSession:
 
     def close(self):
         self.closed.set()
-        try:
-            self.rtsp.request("TEARDOWN")
-        except Exception:
-            pass
+        if self.broken is None:                       # tote Verbindung: nicht 8 s auf eine Antwort warten
+            try:
+                self.rtsp.sock.settimeout(1.5)
+                self.rtsp.request("TEARDOWN")
+            except Exception:
+                pass
         self.rtsp.close()
         for t in getattr(self, "_threads", []):     # erst warten, bis niemand mehr auf den Ports lauscht …
             if t is not threading.current_thread():
@@ -5512,6 +5561,8 @@ class _RaopSession:
                 pass
 
     first_sync = True
+    broken = None
+    dev_latency = 0
 
 
 class AirPlayBackend(_CastBase):
@@ -5666,7 +5717,24 @@ class AirPlayBackend(_CastBase):
                 old.close()
             except Exception:
                 pass
-        self._connect()
+        gen, last = self._gen, None
+        for i, wait in enumerate((0, 3, 6, 10, 15)):    # Receiver startet evtl. gerade neu (bis ~35 s)
+            if wait:
+                crash_note(f"Streamen ({self.dev.name}, AirPlay): keine Antwort ({last}) – "
+                           f"neuer Versuch in {wait} s")
+                time.sleep(wait)
+            if gen != self._gen or self._closed:
+                return None
+            try:
+                self._connect()
+                break
+            except OSError as e:
+                last = f"{type(e).__name__}: {e}"
+                self.sess = None
+        else:
+            raise ConnectionError(tr_("{0} antwortet nicht mehr – bitte das Gerät prüfen").format(self.dev.name))
+        if i:
+            crash_note(f"Streamen ({self.dev.name}, AirPlay): wieder verbunden nach {i + 1}. Versuch")
         self._needs_flush = False
         self._start_stream(pos)
         return True
@@ -5713,8 +5781,9 @@ class AirPlayBackend(_CastBase):
         self._call("play", self._flush_and_start, start)
 
     def _flush_and_start(self, start_ms):
-        if self.sess is None:
-            raise RuntimeError(tr_("Keine Verbindung zum Gerät"))
+        if self.sess is None:                             # letzter Verbindungsversuch scheiterte → neu
+            crash_note(f"Streamen ({self.dev.name}, AirPlay): keine Verbindung → neu verbinden")
+            return self._reconnect_and_start(start_ms)
         if self.sess.broken is not None:                  # Gerät hat inzwischen aufgelegt (z. B. lange Pause)
             crash_note(f"Streamen ({self.dev.name}, AirPlay): Verbindung war weg → neu verbinden")
             return self._reconnect_and_start(start_ms)
