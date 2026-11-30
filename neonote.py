@@ -17855,12 +17855,24 @@ class MainWindow(QMainWindow):
     def toggle_mute(self):
         m = not self.audio.isMuted()
         self.audio.setMuted(m)
+        # Regler zeigt es mit (wie im WMP12): stumm → 0, wieder an → vorherige Lautstärke
+        self.vol.blockSignals(True)
+        if m:
+            self._vol_before_mute = self.vol.value()
+            self.vol.setValue(0)
+        else:
+            self.vol.setValue(getattr(self, "_vol_before_mute", None) or self.settings.value("volume", 70, type=int) or 70)
+        self.vol.blockSignals(False)
         self._vol_icon_name = None
         self._update_vol_icon()
 
     def _set_volume(self, v):
+        if self.audio.isMuted() and v > 0:            # Regler gezogen, während stumm: Ton wieder an
+            self.audio.setMuted(False)
+            self._vol_icon_name = None
         self.audio.setVolume((v / 100.0) ** 2)
-        self.settings.setValue("volume", v)
+        if not self.audio.isMuted():
+            self.settings.setValue("volume", v)
         self._update_vol_icon()
         self._mpris_update()
 
