@@ -12176,7 +12176,8 @@ class SettingsDialog(QDialog):
         self._after_show = []                  # Langsames (Geräte, Registry) erst nach dem Öffnen laden
         self.win = win
         self.setWindowTitle(tr_("Einstellungen"))
-        self.setMinimumSize(760, 600)
+        self.setMinimumSize(480, 360)
+        self.resize(820, 640)                  # Startgröße – kleiner ziehen geht (Reiter scrollen dann)
         self.orig_theme = dict(win.theme_dict)
         lay = QVBoxLayout(self)
         lay.setContentsMargins(12, 12, 12, 12)
@@ -12230,7 +12231,7 @@ class SettingsDialog(QDialog):
         bscan.setToolTip(tr_("Liest alle Dateien neu ein, auch unveränderte"))
         srow.addWidget(self.lib_info); srow.addStretch(); srow.addWidget(bscan)
         lv.addLayout(srow)
-        self.tabs.addTab(lib, tr_("Bibliothek"))
+        self.tabs.addTab(self._scrolled(lib), tr_("Bibliothek"))
 
         # Darstellung
         self.theme = ThemePage(win, win.theme_dict)
@@ -12654,7 +12655,7 @@ class SettingsDialog(QDialog):
         nb.addStretch()
         row.addLayout(nb)
         nv.addLayout(row, 1)
-        self.tabs.addTab(navw, tr_("Navigation"))
+        self.tabs.addTab(self._scrolled(navw), tr_("Navigation"))
         self.orig_nav = win.nav_layout()
         self._fill_navlist(self.orig_nav)
         self.navlist.itemChanged.connect(lambda _it: self._nav_preview())
@@ -12679,13 +12680,20 @@ class SettingsDialog(QDialog):
         lay.addWidget(bb)
         self.tabs.setCurrentIndex(tab)
 
+    @staticmethod
+    def _scrolled(w):
+        """Reiterinhalt in eine Bildlaufleiste packen – so lässt sich das Fenster beliebig klein ziehen."""
+        sa = QScrollArea(); sa.setWidgetResizable(True); sa.setFrameShape(QFrame.NoFrame)
+        sa.setWidget(w); sa.viewport().setAutoFillBackground(False); w.setAutoFillBackground(False)
+        return sa
+
     def _fit_tabs(self):
         """Beim Öffnen breit genug, dass alle Reiter (bis „Über“) ohne Pfeile sichtbar sind – kleiner ziehen
         bleibt möglich (dann erscheinen Pfeile an der Reiterleiste, lange Reiter scrollen)."""
         if getattr(self, "_fitted", False):
             return
         self._fitted = True
-        self.setMinimumSize(760, 600)
+        self.setMinimumSize(480, 360)
         m = self.layout().contentsMargins()
         need = self.tabs.tabBar().sizeHint().width() + m.left() + m.right() + 24
         scr = self.screen().availableGeometry() if self.screen() else None
@@ -12912,7 +12920,7 @@ class SettingsDialog(QDialog):
                         "jederzeit über den Knopf in der Steuerleiste wechseln."))
         sh.setObjectName("hint"); sh.setWordWrap(True); v.addWidget(sh)
         v.addStretch()
-        self.tabs.addTab(w, tr_("Video"))
+        self.tabs.addTab(self._scrolled(w), tr_("Video"))
 
     # ── Reiter Jellyfin ───────────────────────────────────────────────────
     # ── Reiter Funktionen ─────────────────────────────────────────────────
@@ -12986,7 +12994,7 @@ class SettingsDialog(QDialog):
         self.jf_off.clicked.connect(lambda: (win.jf_drop_offline(win.jf_lib.tracks), self.jf_off.setEnabled(False)))
         v.addWidget(self.jf_off, 0, Qt.AlignLeft)
         v.addStretch()
-        self.tabs.addTab(w, tr_("Jellyfin"))
+        self.tabs.addTab(self._scrolled(w), tr_("Jellyfin"))
         self._jf_update()
 
     def _jf_update_safe(self):
@@ -14999,11 +15007,24 @@ class MainWindow(QMainWindow):
 
     def open_settings(self, tab=0):
         t0 = time.perf_counter()
+        old = getattr(self, "_settings_dlg", None)
+        if old is not None:                            # schon offen: nach vorn holen und den Reiter zeigen
+            try:
+                if old.isVisible():
+                    old.tabs.setCurrentIndex(tab); old.raise_(); old.activateWindow()
+                    return
+            except RuntimeError:
+                pass
         d = SettingsDialog(self, tab)
         ms = (time.perf_counter() - t0) * 1000
         if ms > 250:                                   # zum Nachsehen, falls sich das Öffnen träge anfühlt
             crash_note(f"Einstellungen aufgebaut in {ms:.0f} ms")
-        d.exec()
+        # nicht modal: der Player bleibt bedienbar, während die Einstellungen offen sind
+        d.setWindowModality(Qt.NonModal)
+        d.setAttribute(Qt.WA_DeleteOnClose)
+        self._settings_dlg = d
+        d.finished.connect(lambda _r: setattr(self, "_settings_dlg", None))
+        d.show()
 
     # ── Online-Informationen ──────────────────────────────────────────────
     def online_opts(self):
