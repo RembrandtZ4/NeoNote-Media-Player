@@ -161,7 +161,7 @@ Wie bei WMP12 gibt es neben der Bibliothek einen eigenen Wiedergabemodus. Bei Mu
 - **Am Ende der Wiedergabe** erscheint die Auswahl „Erneut wiedergeben“ oder „Zur Bibliothek wechseln“.
 - **Vollbild:** Doppelklick aufs Bild oder `F11`, `Esc` beendet es.
 - Bei Videos blenden sich Steuerleiste und Mauszeiger nach 2,5 Sekunden ohne Mausbewegung aus.
-- **Songtexte:** Der Songtext-Knopf in der Steuerleiste (`Strg+T`) zeigt den Text neben dem Cover, in der Bibliothek erscheint er unter der Wiedergabeliste. Ein Klick auf eine Zeile springt dorthin, mit dem Mausrad lässt sich blättern.
+- **Songtexte:** Der Songtext-Button in der Steuerleiste (`Strg+T`) zeigt den Text neben dem Cover, in der Bibliothek erscheint er unter der Wiedergabeliste. Ein Klick auf eine Zeile springt dorthin, mit dem Mausrad lässt sich blättern.
 - **Tonspur und Untertitel:** Der Button „Spuren“ in der Steuerleiste zeigt die Tonspuren und Untertitel im Video. Eine `.srt`-Datei mit demselben Namen wie das Video wird automatisch geladen, weitere über „Untertiteldatei laden…“.
 
 ## Kein Standby während der Wiedergabe

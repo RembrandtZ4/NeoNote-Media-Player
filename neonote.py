@@ -10330,10 +10330,10 @@ FEATURES = [
     ("jellyfin", tr_("Jellyfin"), tr_("Musik von deinem Jellyfin-Server – Eintrag in der Navigation und eigener Reiter "
                                      "in den Einstellungen.")),
     ("radio", tr_("Internetradio"), tr_("Radiosender hören – Eintrag in der Navigation.")),
-    ("cast", tr_("Streamen"), tr_("Knopf neben der Lautstärke: Musik und Videos auf Fernseher, AV-Receiver und "
+    ("cast", tr_("Streamen"), tr_("Button neben der Lautstärke: Musik und Videos auf Fernseher, AV-Receiver und "
                                  "Lautsprecher im Heimnetz abspielen (DLNA, Chromecast, AirPlay).")),
-    ("lyrics", tr_("Songtexte"), tr_("Knopf „Songtext“ (Strg+T) und mitlaufende Texte, auch in „Wird gespielt“.")),
-    ("artistinfo", tr_("Infos zum Interpreten"), tr_("Knopf „Infos zum Interpreten“ (Strg+I) mit Biografie und "
+    ("lyrics", tr_("Songtexte"), tr_("Button „Songtext“ (Strg+T) und mitlaufende Texte, auch in „Wird gespielt“.")),
+    ("artistinfo", tr_("Infos zum Interpreten"), tr_("Button „Infos zum Interpreten“ (Strg+I) mit Biografie und "
                                                     "ähnlichen Künstlern.")),
 ]
 NAV_FEATURE = {"jellyfin": "jellyfin", "radio": "radio"}     # Navigationseintrag → Funktion
@@ -11593,7 +11593,7 @@ class ThemePage(QWidget):
         self.np_size.toggled.connect(lambda v: win.settings.setValue("ui/np_own_size", v))
         form.addRow(tr_("„Wird gespielt“"), self.np_hide)
         form.addRow("", self.np_size)
-        self.tips = QCheckBox(tr_("Kurzinfos über Knöpfen und Symbolen anzeigen"))
+        self.tips = QCheckBox(tr_("Kurzinfos über Buttons und Symbolen anzeigen"))
         self.tips.setChecked(win.settings.value("ui/tips_buttons", True, type=bool))
         self.tips.toggled.connect(lambda v: win.settings.setValue("ui/tips_buttons", v))
         form.addRow("", self.tips)
@@ -12966,7 +12966,7 @@ class SettingsDialog(QDialog):
         v.addWidget(self.v_resume)
         v.addWidget(self.v_restore)
         sh = QLabel(tr_("Gilt für jedes neu geöffnete Video. Während der Wiedergabe kannst du Tonspur und Untertitel "
-                        "jederzeit über den Knopf in der Steuerleiste wechseln."))
+                        "jederzeit über den Button in der Steuerleiste wechseln."))
         sh.setObjectName("hint"); sh.setWordWrap(True); v.addWidget(sh)
         v.addStretch()
         self.tabs.addTab(self._scrolled(w), tr_("Video"))
@@ -12979,7 +12979,7 @@ class SettingsDialog(QDialog):
 
     def _build_features_tab(self, win):
         w = QWidget(); v = QVBoxLayout(w); v.setContentsMargins(16, 16, 16, 16); v.setSpacing(4)
-        h = QLabel(tr_("Schalte aus, was du nicht brauchst – es verschwindet dann ganz aus NeoNote: Knöpfe, Einträge "
+        h = QLabel(tr_("Schalte aus, was du nicht brauchst – es verschwindet dann ganz aus NeoNote: Buttons, Einträge "
                    "in der Navigation und Reiter in den Einstellungen. Einschalten bringt alles zurück, deine "
                    "Einstellungen und Daten bleiben dabei erhalten."))
         h.setObjectName("hint"); h.setWordWrap(True); v.addWidget(h); v.addSpacing(8)
