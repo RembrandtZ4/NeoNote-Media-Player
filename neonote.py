@@ -17936,6 +17936,7 @@ class MainWindow(QMainWindow):
         if self.isHidden() or self.isMinimized():
             self.showMaximized() if self._mini_was_max else self.showNormal()
         self.raise_(); self.activateWindow()
+        QTimer.singleShot(0, lambda: win_force_front(self))
         info = getattr(self, "_pending_whats_new", None)
         if info:
             self._pending_whats_new = None
@@ -19990,6 +19991,9 @@ def main():
         w._splash = _SPLASH          # Referenz halten, bis das Ausblenden fertig ist
         _SPLASH.finish(w)
         _SPLASH = None
+    if not background:               # Windows: sonst landet das Fenster oft hinter anderen (Startbild hatte den Vordergrund)
+        for ms in (0, 400, 1000):
+            QTimer.singleShot(ms, lambda: w.isVisible() and not w.isActiveWindow() and win_force_front(w))
     QTimer.singleShot(0, write_startup_log)
     QTimer.singleShot(2500, w.show_whats_new_after_update)
     QTimer.singleShot(1800, w.show_crash_report)
