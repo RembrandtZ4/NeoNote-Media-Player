@@ -1303,15 +1303,10 @@ def set_win_blur(widget, on, radius=0):
         return False
 
 
-# Fehlersuche (Fensteranimation unter KDE): NEONOTE_DBG=nomargin,notype,nostate,noblur schaltet einzelne
-# Fenster-Eigenheiten der eigenen Fensterleiste ab.
-_DBG = set(filter(None, os.environ.get("NEONOTE_DBG", "").lower().replace(" ", "").split(",")))
-
-
 def x11_normal_window(widget):
     """Qt kennzeichnet rahmenlose Fenster unter X11 zusätzlich als _KDE_NET_WM_WINDOW_TYPE_OVERRIDE.
     KWin zeigt solche Fenster nicht in der Fensterleiste. Vor dem Anzeigen nur „normales Fenster“ eintragen."""
-    if IS_WIN or QGuiApplication.platformName() != "xcb" or "notype" in _DBG:
+    if IS_WIN or QGuiApplication.platformName() != "xcb":
         return False
     try:
         lib = ctypes.util.find_library("X11")
@@ -1391,8 +1386,6 @@ def x11_keep_above(widget, on):
 
 def set_kde_blur(widget, on, radius=0):
     """Weichzeichner hinter dem Fenster (KWin). Funktioniert für X11/XWayland-Fenster."""
-    if "noblur" in _DBG:
-        return False
     if QGuiApplication.platformName() != "xcb":
         if on and not getattr(set_kde_blur, "_noted", False):
             set_kde_blur._noted = True
@@ -15055,7 +15048,7 @@ class MainWindow(QMainWindow):
                 QTimer.singleShot(50, lambda: win_titlebar_color(self))
 
     def _update_frame_margin(self):
-        m = 5 if self.frameless and not self.isMaximized() and not self._fs and "nomargin" not in _DBG else 0
+        m = 5 if self.frameless and not self.isMaximized() and not self._fs else 0
         self.central.layout().setContentsMargins(m, m, m, m)
         self._update_corners()
 
@@ -15111,8 +15104,7 @@ class MainWindow(QMainWindow):
                 self._icons.append((self.ovl_max, "restore" if maxed else "maximize", 14))
                 self.ovl_max.setIcon(make_icon("restore" if maxed else "maximize", 14))
                 self.ovl_max.setToolTip(tr_("Wiederherstellen") if maxed else tr_("Maximieren"))
-            if "nostate" not in _DBG:
-                self._update_frame_margin()
+            self._update_frame_margin()
         super().changeEvent(e)
 
     def _edges_at(self, pos):
@@ -20085,34 +20077,6 @@ def main():
     _start_mark("Module geladen")
     app = QApplication(sys.argv)
     _start_mark("QApplication erstellt")
-    if _DBG:
-        crash_note(f"Fehlersuche aktiv: NEONOTE_DBG={','.join(sorted(_DBG))}")
-    if "testwin" in _DBG:                         # Fehlersuche: schlichtes rahmenloses Fenster im selben Programm
-        def _testwin():
-            tw = QWidget(None, Qt.Window | Qt.FramelessWindowHint)
-            tw.setAttribute(Qt.WA_TranslucentBackground)
-            tw.setWindowTitle("NeoNote-Testfenster"); tw.resize(380, 220)
-            tw.setStyleSheet("QWidget#tw { background: rgba(20,40,70,210); }"); tw.setObjectName("tw")
-            tw.setAutoFillBackground(False)
-            lay = QVBoxLayout(tw)
-            lab = QLabel("<b>Testfenster in NeoNote</b><br>Minimieren und wiederherstellen – animiert es?")
-            lab.setWordWrap(True); lay.addWidget(lab); lay.addStretch()
-            row = QHBoxLayout()
-            for text, fn in (("Minimieren", tw.showMinimized),
-                             ("Maximieren", lambda: tw.showNormal() if tw.isMaximized() else tw.showMaximized()),
-                             ("Schließen", tw.close)):
-                b = QPushButton(text); b.clicked.connect(fn); row.addWidget(b)
-            lay.addLayout(row)
-
-            class _P(QObject):
-                def eventFilter(self, o, e):
-                    if e.type() == QEvent.Paint:
-                        pp = QPainter(o); pp.fillRect(o.rect(), QColor(20, 40, 70, 210)); pp.end()
-                    return False
-            tw._pf = _P(tw); tw.installEventFilter(tw._pf)
-            tw.show(); x11_normal_window(tw)
-            QApplication.instance()._nn_testwin = tw
-        QTimer.singleShot(3000, _testwin)
     if "--restart" in sys.argv:       # warten, bis die alte Instanz ihren Server freigegeben hat
         for _ in range(50):
             probe = QLocalSocket(); probe.connectToServer(SERVER_NAME)
