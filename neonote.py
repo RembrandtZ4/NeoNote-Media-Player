@@ -13745,6 +13745,11 @@ class MainWindow(QMainWindow):
         if to_np:
             self._np_had_video = False
         target = st.value("window/geo_np" if to_np else "window/geo_lib")
+        if to_np and getattr(self, "video", None) is not None and self.video.has_video:
+            self._np_had_video = True             # zurück zu einem laufenden Video: ans Video anpassen, nicht
+            self._fitted_for = None               # die gemerkte Musik-Größe nehmen
+            QTimer.singleShot(0, self._auto_fit_soon)
+            return
         if not to_np:
             self.setMinimumSize(*self.LIB_MIN)
         if isinstance(target, QRect) and target.isValid():
