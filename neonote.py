@@ -18687,9 +18687,11 @@ class MainWindow(QMainWindow):
         if (not self._really_quit and getattr(self, "tray", None) and self.tray.isVisible()
                 and self.settings.value("system/close_to_tray", False, type=bool)):
             crash_note(f"In die Systemleiste: {why}")
-            if self.video.has_video and self.player.playbackState() == QMediaPlayer.PlayingState:
-                self.player.pause()                     # Video nicht unsichtbar weiterlaufen lassen (Musik schon)
-                crash_note("Video angehalten, weil das Fenster in die Systemleiste ging")
+            if self.video.has_video:                    # Fenster zu = Video zu; nur Musik läuft im Hintergrund weiter
+                self.player.stop()
+                if self.np_mode:
+                    self.exit_np_mode()
+                crash_note("Video beendet, weil das Fenster geschlossen wurde (NeoNote läuft in der Systemleiste weiter)")
             self.hide()
             e.ignore()
             if not self.settings.value("system/tray_hint_shown", False, type=bool):
