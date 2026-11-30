@@ -8787,6 +8787,15 @@ def make_icon(name, size=20, color=None):
         if name == "repeat1":
             f = QFont(); f.setPixelSize(int(s * .34)); f.setBold(True)
             p.setFont(f); p.setPen(c); p.drawText(QRectF(0, .33 * s, s, .34 * s), Qt.AlignCenter, "1")
+    elif name in ("eye", "eye_off"):
+        # Auge (Passwort zeigen) bzw. durchgestrichenes Auge (verbergen)
+        p.setPen(pen); p.setBrush(Qt.NoBrush)
+        path = QPainterPath(P(.08, .5))
+        path.quadTo(P(.5, .12), P(.92, .5)); path.quadTo(P(.5, .88), P(.08, .5))
+        p.drawPath(path)
+        p.setBrush(c); p.drawEllipse(QRectF(.38 * s, .38 * s, .24 * s, .24 * s))
+        if name == "eye_off":
+            p.setBrush(Qt.NoBrush); p.drawLine(P(.16, .84), P(.84, .16))
     elif name in ("volume", "mute", "vol1", "vol2", "vol3"):
         # Lautsprecher mit 1–3 Schallbögen je nach Lautstärke, „mute“: durchgestrichen (stumm oder 0 %)
         fill_poly((.10, .38), (.26, .38), (.46, .2), (.46, .8), (.26, .62), (.10, .62))
@@ -10406,6 +10415,44 @@ FEATURES = [
                                                     "ähnlichen Künstlern.")),
 ]
 NAV_FEATURE = {"jellyfin": "jellyfin", "radio": "radio"}     # Navigationseintrag → Funktion
+
+
+def add_reveal(le):
+    """Passwortfeld: Auge rechts im Feld blendet das Passwort ein und wieder aus."""
+    act = le.addAction(make_icon("eye", 16), QLineEdit.TrailingPosition)
+    act.setToolTip(tr_("Passwort anzeigen"))
+
+    def toggle():
+        show = le.echoMode() == QLineEdit.Password
+        le.setEchoMode(QLineEdit.Normal if show else QLineEdit.Password)
+        act.setIcon(make_icon("eye_off" if show else "eye", 16))
+        act.setToolTip(tr_("Passwort verbergen") if show else tr_("Passwort anzeigen"))
+    act.triggered.connect(toggle)
+    return act
+
+
+class _EnterFilter(QObject):
+    """Enter in einem Anmeldefeld: anmelden, statt das Fenster (über den Standard-Button OK) zu schließen."""
+
+    def __init__(self, parent, fn):
+        super().__init__(parent)
+        self.fn = fn
+
+    def eventFilter(self, obj, ev):
+        if ev.type() == QEvent.KeyPress and ev.key() in (Qt.Key_Return, Qt.Key_Enter):
+            self.fn()
+            return True
+        if ev.type() == QEvent.ShortcutOverride and ev.key() in (Qt.Key_Return, Qt.Key_Enter):
+            ev.accept()
+            return True
+        return False
+
+
+def on_enter(widgets, fn):
+    f = _EnterFilter(widgets[0], fn)
+    for w in widgets:
+        w.installEventFilter(f)
+    return f
 
 
 def default_nav_layout():
@@ -12443,6 +12490,7 @@ class SettingsDialog(QDialog):
         self.sc_user = QLineEdit(win.settings.value("scrobble/lfm_user", "") or "")
         self.sc_user.setPlaceholderText(tr_("Benutzername"))
         self.sc_pw = QLineEdit(); self.sc_pw.setEchoMode(QLineEdit.Password); self.sc_pw.setPlaceholderText(tr_("Passwort"))
+        add_reveal(self.sc_pw)
         lg.addWidget(self.sc_key, 0, 0); lg.addWidget(self.sc_secret, 0, 1)
         lg.addWidget(self.sc_user, 1, 0); lg.addWidget(self.sc_pw, 1, 1)
         ov.addLayout(lg)
@@ -12482,6 +12530,7 @@ class SettingsDialog(QDialog):
             self.sc_lfm_status.setText(tr_("Abgemeldet")); self.sc_lfm.setChecked(False)
             win.scrobbler.configure(win.scrobble_config())
         lgo.clicked.connect(lfm_login); lout.clicked.connect(lfm_logout)
+        on_enter([self.sc_user, self.sc_pw], lfm_login)
         ov.addStretch()
         ona = QScrollArea(); ona.setWidgetResizable(True); ona.setFrameShape(QFrame.NoFrame); ona.setWidget(on)
         ona.viewport().setAutoFillBackground(False); on.setAutoFillBackground(False)   # durchscheinend wie die anderen Reiter
@@ -13086,6 +13135,7 @@ class SettingsDialog(QDialog):
         self.jf_user = QLineEdit(st.value("jf/user", ""))
         self.jf_pw = QLineEdit(); self.jf_pw.setEchoMode(QLineEdit.Password)
         self.jf_pw.setPlaceholderText(tr_("nur zum Verbinden nötig"))
+        add_reveal(self.jf_pw)
         form.addRow(tr_("Adresse"), self.jf_url); form.addRow(tr_("Benutzer"), self.jf_user); form.addRow(tr_("Passwort"), self.jf_pw)
         self.jf_q = QComboBox()
         for k, label in Jellyfin.QUALITIES:
@@ -13096,6 +13146,7 @@ class SettingsDialog(QDialog):
         v.addLayout(form)
         row = QHBoxLayout()
         self.jf_btn = QPushButton(tr_("Verbinden")); self.jf_btn.clicked.connect(self._jf_connect)
+        on_enter([self.jf_url, self.jf_user, self.jf_pw], lambda: self.jf_btn.isEnabled() and self._jf_connect())
         self.jf_out = QPushButton(tr_("Trennen")); self.jf_out.clicked.connect(self._jf_disconnect)
         self.jf_reload = QPushButton(tr_("Bibliothek neu laden")); self.jf_reload.clicked.connect(lambda: win.jf_refresh(quiet=False))
         row.addWidget(self.jf_btn); row.addWidget(self.jf_reload); row.addWidget(self.jf_out); row.addStretch()

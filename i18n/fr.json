@@ -938,5 +938,7 @@
  "200 % (doppelte Größe)": "200 % (taille double)",
  "Vollbild beenden": "Quitter le plein écran",
  "Vollbild": "Plein écran",
- "Automatisch": "Automatique"
+ "Automatisch": "Automatique",
+ "Passwort anzeigen": "Afficher le mot de passe",
+ "Passwort verbergen": "Masquer le mot de passe"
 }

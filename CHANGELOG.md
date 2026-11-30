@@ -17,6 +17,7 @@
 - **Picture quality** (Settings ▸ Video): “High” uses sharper scaling filters, smooths banding in color gradients and converts HDR more accurately – for videos played with mpv, takes effect immediately. Default stays “Default”, as it needs a stronger graphics card.
 
 ### 🐞 Bug fixes
+- **Sign-in fields:** pressing Enter in the Jellyfin or Last.fm sign-in fields now connects instead of closing the settings (and losing what you typed). Password fields have an eye button to show the password.
 - **Casting, more robust:** AirPlay now always uses a buffer of at least 2 s (the Yamaha only reports 0.1 s, so small Wi-Fi hiccups made it hang), reconnects for up to ~35 s if the receiver restarts, and hangs up faster on a dead connection. DLNA retries Play when a device isn't ready yet right after loading (“501 Action Failed”), takes the track length from the file, and resumes after 10 s instead of a minute if the device stops mid-track.
 - **Casting:** choosing a device while nothing was playing started the track on the device right away (DLNA devices miss the immediate pause). Now the track only starts when you press Play.
 - **Windows: NeoNote sometimes started behind other windows.** It now comes to the front when started or reopened.

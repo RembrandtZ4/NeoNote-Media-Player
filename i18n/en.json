@@ -938,5 +938,7 @@
  "200 % (doppelte Größe)": "200 % (double size)",
  "Vollbild beenden": "Exit full screen",
  "Vollbild": "Full screen",
- "Automatisch": "Automatic"
+ "Automatisch": "Automatic",
+ "Passwort anzeigen": "Show password",
+ "Passwort verbergen": "Hide password"
 }
