@@ -940,5 +940,6 @@
  "Vollbild": "Full screen",
  "Automatisch": "Automatic",
  "Passwort anzeigen": "Show password",
- "Passwort verbergen": "Hide password"
+ "Passwort verbergen": "Hide password",
+ "{0} antwortet nicht mehr – bitte das Gerät prüfen": "{0} is not responding anymore – please check the device"
 }

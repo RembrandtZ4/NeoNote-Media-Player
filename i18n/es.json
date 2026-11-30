@@ -940,5 +940,6 @@
  "Vollbild": "Pantalla completa",
  "Automatisch": "Automática",
  "Passwort anzeigen": "Mostrar contraseña",
- "Passwort verbergen": "Ocultar contraseña"
+ "Passwort verbergen": "Ocultar contraseña",
+ "{0} antwortet nicht mehr – bitte das Gerät prüfen": "{0} ya no responde: comprueba el dispositivo"
 }

@@ -940,5 +940,6 @@
  "Vollbild": "Plein écran",
  "Automatisch": "Automatique",
  "Passwort anzeigen": "Afficher le mot de passe",
- "Passwort verbergen": "Masquer le mot de passe"
+ "Passwort verbergen": "Masquer le mot de passe",
+ "{0} antwortet nicht mehr – bitte das Gerät prüfen": "{0} ne répond plus – vérifie l'appareil"
 }

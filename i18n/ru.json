@@ -940,5 +940,6 @@
  "Vollbild": "Во весь экран",
  "Automatisch": "Автоматически",
  "Passwort anzeigen": "Показать пароль",
- "Passwort verbergen": "Скрыть пароль"
+ "Passwort verbergen": "Скрыть пароль",
+ "{0} antwortet nicht mehr – bitte das Gerät prüfen": "{0} больше не отвечает — проверьте устройство"
 }
