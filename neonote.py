@@ -20087,6 +20087,32 @@ def main():
     _start_mark("QApplication erstellt")
     if _DBG:
         crash_note(f"Fehlersuche aktiv: NEONOTE_DBG={','.join(sorted(_DBG))}")
+    if "testwin" in _DBG:                         # Fehlersuche: schlichtes rahmenloses Fenster im selben Programm
+        def _testwin():
+            tw = QWidget(None, Qt.Window | Qt.FramelessWindowHint)
+            tw.setAttribute(Qt.WA_TranslucentBackground)
+            tw.setWindowTitle("NeoNote-Testfenster"); tw.resize(380, 220)
+            tw.setStyleSheet("QWidget#tw { background: rgba(20,40,70,210); }"); tw.setObjectName("tw")
+            tw.setAutoFillBackground(False)
+            lay = QVBoxLayout(tw)
+            lab = QLabel("<b>Testfenster in NeoNote</b><br>Minimieren und wiederherstellen – animiert es?")
+            lab.setWordWrap(True); lay.addWidget(lab); lay.addStretch()
+            row = QHBoxLayout()
+            for text, fn in (("Minimieren", tw.showMinimized),
+                             ("Maximieren", lambda: tw.showNormal() if tw.isMaximized() else tw.showMaximized()),
+                             ("Schließen", tw.close)):
+                b = QPushButton(text); b.clicked.connect(fn); row.addWidget(b)
+            lay.addLayout(row)
+
+            class _P(QObject):
+                def eventFilter(self, o, e):
+                    if e.type() == QEvent.Paint:
+                        pp = QPainter(o); pp.fillRect(o.rect(), QColor(20, 40, 70, 210)); pp.end()
+                    return False
+            tw._pf = _P(tw); tw.installEventFilter(tw._pf)
+            tw.show(); x11_normal_window(tw)
+            QApplication.instance()._nn_testwin = tw
+        QTimer.singleShot(3000, _testwin)
     if "--restart" in sys.argv:       # warten, bis die alte Instanz ihren Server freigegeben hat
         for _ in range(50):
             probe = QLocalSocket(); probe.connectToServer(SERVER_NAME)
