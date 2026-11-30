@@ -4027,6 +4027,7 @@ class CastServer:
         import secrets
         self._secrets = secrets
         self.files = {}                     # Token → (Pfad oder Bytes, MIME-Typ)
+        self.last_write = 0.0               # zuletzt Musik/Video ans Gerät geschickt (monotonic)
         srv = self
 
         class Handler(BaseHTTPRequestHandler):
@@ -4088,6 +4089,7 @@ class CastServer:
                         for chunk in src.chunks(start, end):
                             self.wfile.write(chunk)
                             left -= len(chunk)
+                            srv.last_write = time.monotonic()
                         return
                     with open(src, "rb") as f:
                         f.seek(start)
@@ -4098,6 +4100,7 @@ class CastServer:
                                 break
                             self.wfile.write(chunk)
                             left -= len(chunk)
+                            srv.last_write = time.monotonic()
                 except (BrokenPipeError, ConnectionResetError, OSError) as e:
                     if not mime.startswith("image/"):       # Gerät hat abgebrochen (z. B. beim Springen)
                         srv.note(f"Gerät {self.client_address[0]} bricht ab ({type(e).__name__}), "
@@ -4179,6 +4182,8 @@ class _CastBase(QObject):
         self._started = self._paused = self._seen_playing = self._ended = False
         self._polling, self._fails, self._gen = False, 0, 0
         self._vol_pending = self._seek_pending = None
+        self._seek_check = None                      # [Ziel, gesendet, Versuche]: Sprung nach Neustart prüfen
+        self._stale_noted = False
         self._closed = False
         self._poll = QTimer(self, interval=1000); self._poll.timeout.connect(self._poll_tick)
         self._tick = QTimer(self, interval=250); self._tick.timeout.connect(self._interp)
@@ -4444,9 +4449,34 @@ class CastBackend(_CastBase):
         self._seen_playing = False
         self._play_t = None
         self._seek_pending = pos if pos > 2000 else None
+        self._seek_check = None
         self._rel_last, self._rel_moved, self._trans_t = -1, False, None
         uri, didl = self._cur
         self._call("play", self._reload, uri, didl, pos)
+
+    def _check_seek(self, rel, now):
+        """Nach einem Neustart: Ist das Gerät wirklich an die alte Stelle gesprungen? Manche Geräte überhören
+        den ersten Sprung gleich nach dem Start und spielen ab 0:00. Dann nach wenigen Sekunden erneut
+        springen. Steht die Zeit dagegen schon an der Stelle, wird nichts wiederholt (wäre hörbar).
+        Gibt True zurück, wenn der Poll hier enden soll."""
+        tgt, t, n = self._seek_check
+        if rel >= tgt - 3000:                        # angekommen
+            if n:
+                crash_note(f"Streamen ({self.dev.name}): spielt wieder bei {fmt_time(rel / 1000)}")
+            self._seek_check = None
+            return False
+        if now - t < 5:
+            return False
+        if n >= 3:
+            crash_note(f"Streamen ({self.dev.name}): Sprung zu {fmt_time(tgt / 1000)} klappt nicht – spielt ab "
+                       f"{fmt_time(rel / 1000)} weiter")
+            self._seek_check = None
+            return False
+        crash_note(f"Streamen ({self.dev.name}): ist bei {fmt_time(rel / 1000)} statt "
+                   f"{fmt_time(tgt / 1000)} → springe erneut ({n + 1}. Mal)")
+        self._seek_check = [tgt, now, n + 1]
+        self._call("seek", self._av, "Seek", [("Unit", "REL_TIME"), ("Target", _hms(tgt))])
+        return False
 
     def _prepare(self, src):
         """Adresse fürs Gerät und Beschreibung (DIDL-Lite) mit Titel, Interpret, Album und Cover."""
@@ -4482,7 +4512,7 @@ class CastBackend(_CastBase):
         self._gen += 1                               # Antworten zum vorigen Titel verwerfen
         self._src, self._pos, self._dur = src, 0, 0
         self._started = self._paused = self._seen_playing = self._ended = False
-        self._seek_pending = None
+        self._seek_pending = self._seek_check = None
         self._update_state()
         self.positionChanged.emit(0)
         if not src:
@@ -4536,6 +4566,7 @@ class CastBackend(_CastBase):
         ms = max(0, int(ms))
         self._pos, self._pos_t = ms, time.monotonic()
         self.positionChanged.emit(ms)
+        self._seek_check = None                            # selbst gesprungen: nichts mehr nachprüfen
         if self._started and not self._seen_playing:      # Gerät lädt noch: springen, sobald es spielt
             self._seek_pending = ms
             return
@@ -4603,6 +4634,7 @@ class CastBackend(_CastBase):
                 self._seen_playing = True
                 rel = _hms_ms(pi.get("RelTime", ""))
                 if rel != self._rel_last:
+                    self._stale_noted = False
                     if self._rel_last >= 0 and rel > self._rel_last:
                         self._rel_moved = True
                     self._rel_last, self._rel_t = rel, now
@@ -4610,7 +4642,17 @@ class CastBackend(_CastBase):
                         self._recover_n = 0                  # läuft wieder stabil
                 elif (steady and self._rel_moved and not first and not self._paused and now - self._rel_t > 12
                       and (not self._dur or rel < self._dur - 3000)):
-                    self._recover(f"{self.dev.name} spielt nicht weiter")   # „spielt“, steht aber
+                    if now - getattr(self.server, "last_write", 0) < 8:
+                        # Holt noch Daten, spielt also – meldet nur eine stehende Zeit (Yamaha nach einem
+                        # WLAN-Aussetzer). Kein Neustart, der wäre hörbar.
+                        if not self._stale_noted:
+                            self._stale_noted = True
+                            crash_note(f"Streamen ({self.dev.name}): Zeitangabe steht bei {fmt_time(rel / 1000)}, "
+                                       f"Gerät holt aber weiter Daten – kein Neustart")
+                    else:
+                        self._recover(f"{self.dev.name} spielt nicht weiter")   # „spielt“, steht aber
+                        return
+                if self._seek_check and not first and self._check_seek(rel, now):
                     return
                 if rel or first:
                     self._pos, self._pos_t = rel, time.monotonic()
@@ -4620,6 +4662,7 @@ class CastBackend(_CastBase):
                     if self._seek_pending:
                         ms, self._seek_pending = self._seek_pending, None
                         self.setPosition(ms)
+                        self._seek_check = [ms, now, 0]   # nachsehen, ob das Gerät wirklich dort weiterspielt
                 if self._paused and self._started:           # am Gerät fortgesetzt
                     self._paused = False; self._update_state()
             elif state == "PAUSED_PLAYBACK" and self._started and not self._paused and self._seen_playing:
