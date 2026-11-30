@@ -5,7 +5,7 @@
 ## Next version (in progress)
 
 ### ⚡ Improvements
-- **Settings window:** the player can now be used while the settings are open, and the window can be made much smaller (the tabs scroll).
+- **Settings window:** the player can now be used while the settings are open, and the window can be made much smaller (the tabs scroll). “Online information” and “About” now have the same translucent background as the other tabs.
 - **“Now playing” like in WMP12** (suggested by @Elicraftpvp in #1): the window can now be made much smaller – down to a compact, nearly square player – and the controls adapt step by step as it gets narrower. With music, the controls float translucently over the artwork and fade out together with the title bar when the mouse leaves the window. Library and “Now playing” remember separate window sizes, and the library window can now also be made smaller (down to 720 × 480). Both can be turned off under Settings ▸ Appearance.
 - **Drag tracks onto playlists:** drag tracks (or albums and artists from the tiles) onto a playlist on the left to add them, onto “Playlists” to create a new one, or onto “Playlist” at the bottom (the play queue) to queue them.
 - **Features page** (Settings ▸ Features): turn off what you don't need – Jellyfin, internet radio, casting, lyrics, artist info. What's off disappears completely (buttons, navigation entries, settings tab); turning it back on restores everything, your settings stay.

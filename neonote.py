@@ -12372,6 +12372,7 @@ class SettingsDialog(QDialog):
         lgo.clicked.connect(lfm_login); lout.clicked.connect(lfm_logout)
         ov.addStretch()
         ona = QScrollArea(); ona.setWidgetResizable(True); ona.setFrameShape(QFrame.NoFrame); ona.setWidget(on)
+        ona.viewport().setAutoFillBackground(False); on.setAutoFillBackground(False)   # durchscheinend wie die anderen Reiter
         self.tabs.addTab(ona, tr_("Online-Informationen"))
 
         sysw = QWidget(); sv = QVBoxLayout(sysw); sv.setContentsMargins(16, 16, 16, 16); sv.setSpacing(10)
@@ -12664,7 +12665,8 @@ class SettingsDialog(QDialog):
         self._build_jf_tab(win)
         self.tabs.setTabVisible(self.TAB_JF, win.feat("jellyfin"))
         ab = QScrollArea(); ab.setWidgetResizable(True); ab.setFrameShape(QFrame.NoFrame)
-        ap = AboutPage(win); ab.setWidget(ap);
+        ap = AboutPage(win); ab.setWidget(ap)
+        ab.viewport().setAutoFillBackground(False); ap.setAutoFillBackground(False)
         ap.beta.toggled.connect(lambda v: self.s_ubeta.isChecked() != v and self.s_ubeta.setChecked(v))
         self.s_ubeta.toggled.connect(lambda v: ap.beta.isChecked() != v and ap.beta.setChecked(v))
         ab.viewport().setAutoFillBackground(False); ap.setAutoFillBackground(False)

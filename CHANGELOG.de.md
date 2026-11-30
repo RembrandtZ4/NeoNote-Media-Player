@@ -5,7 +5,7 @@
 ## Nächste Version (in Arbeit)
 
 ### ⚡ Verbesserungen
-- **Einstellungsfenster:** Der Player bleibt bedienbar, während die Einstellungen offen sind, und das Fenster lässt sich viel kleiner ziehen (die Reiter scrollen dann).
+- **Einstellungsfenster:** Der Player bleibt bedienbar, während die Einstellungen offen sind, und das Fenster lässt sich viel kleiner ziehen (die Reiter scrollen dann). „Online-Informationen“ und „Über“ haben jetzt denselben durchscheinenden Hintergrund wie die anderen Reiter.
 - **„Wird gespielt“ wie im WMP12** (Vorschlag von @Elicraftpvp in #1): Das Fenster lässt sich jetzt viel kleiner ziehen – bis zu einem kompakten, fast quadratischen Player –, und die Steuerung passt sich Schritt für Schritt an. Bei Musik schwebt die Steuerung halb durchsichtig über dem Cover und blendet zusammen mit der Titelleiste aus, wenn die Maus das Fenster verlässt. Bibliothek und „Wird gespielt“ merken sich getrennte Fenstergrößen, und auch das Bibliotheksfenster lässt sich jetzt kleiner ziehen (bis 720 × 480). Beides lässt sich unter Einstellungen ▸ Darstellung abschalten.
 - **Titel auf Wiedergabelisten ziehen:** Titel (oder Alben und Interpreten aus der Kachelansicht) per Drag & Drop links auf eine Wiedergabeliste ziehen fügt sie hinzu, auf „Wiedergabelisten“ legt eine neue Liste an, auf „Wiedergabeliste“ ganz unten reiht sie in die laufende Wiedergabe ein.
 - **Funktionen-Seite** (Einstellungen ▸ Funktionen): Schalte aus, was du nicht brauchst – Jellyfin, Internetradio, Streamen, Songtexte, Infos zum Interpreten. Was aus ist, verschwindet ganz (Knöpfe, Einträge in der Navigation, Reiter in den Einstellungen); Einschalten bringt alles zurück, deine Einstellungen bleiben erhalten.
