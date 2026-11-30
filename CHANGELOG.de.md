@@ -17,6 +17,7 @@
 - **Bildqualität** (Einstellungen ▸ Video): „Hoch“ nutzt schärfere Skalierfilter, glättet Streifen in Farbverläufen und rechnet HDR genauer um – für Videos über mpv, wirkt sofort. Voreingestellt bleibt „Standard“, weil „Hoch“ eine stärkere Grafikkarte braucht.
 
 ### 🐞 Behobene Fehler
+- **Streamen:** Wer ein Gerät auswählte, während nichts lief, startete den Titel dort sofort (DLNA-Geräte überhören das gleich folgende „Pause“). Jetzt startet er erst beim Klick auf Abspielen.
 - **Windows: NeoNote startete manchmal hinter anderen Fenstern.** Jetzt kommt es beim Start und beim erneuten Öffnen nach vorn.
 - **Versehentliches Beenden:** Ein Klick auf das ✕ eines sich schließenden Dialogs (z. B. der Einstellungen) konnte auf dem ✕ von NeoNote darunter landen und den Player beenden. Solche Klicks direkt nach dem Schließen eines Dialogs werden jetzt ignoriert.
 - **Protokoll:** Es hält jetzt fest, wodurch NeoNote beendet wurde, und das Protokoll des vorigen Starts bleibt immer als `crash-previous.log` erhalten.

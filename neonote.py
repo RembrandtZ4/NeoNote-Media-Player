@@ -17286,6 +17286,7 @@ class MainWindow(QMainWindow):
         if e is None:
             return
         self._clear_video_guard()             # das vorige Video hat nicht zum Absturz geführt
+        self._cast_deferred = None
         if e is not self.cur:
             self._save_resume()
         self._resume_ready = False
@@ -17502,7 +17503,14 @@ class MainWindow(QMainWindow):
         """Aktuellen Titel auf dem neuen Wiedergabeweg an derselben Stelle fortsetzen."""
         if self.cur is None:
             return
-        self._pending_pos = pos if pos > 1500 and not self.cur["t"].get("stream") else None
+        keep = pos if pos > 1500 and not self.cur["t"].get("stream") else None
+        if not playing and getattr(self, "_cast_dev", None) is not None:
+            # Auf ein Gerät gewechselt, aber vorher lief nichts: nicht anspielen (ein Gerät überhört das
+            # sofortige „Pause“ gern und spielt einfach los) – erst beim Klick auf Abspielen starten.
+            self._cast_deferred = keep or 0
+            return
+        self._cast_deferred = None
+        self._pending_pos = keep
         self.play_entry(self.cur)
         if not playing:
             self.player.pause()
@@ -17532,7 +17540,8 @@ class MainWindow(QMainWindow):
     def _stop_cast(self):
         if getattr(self, "_cast_dev", None) is None:
             return
-        pos = self.player.position()
+        deferred, self._cast_deferred = getattr(self, "_cast_deferred", None), None
+        pos = deferred if deferred is not None else self.player.position()
         playing = self.player.playbackState() == QMediaPlayer.PlayingState
         self.player.stop_cast()
         self._cast_dev = None
@@ -17768,6 +17777,12 @@ class MainWindow(QMainWindow):
             self.flash(tr_("Fehler: {0}").format(e))
 
     def toggle_play(self):
+        if getattr(self, "_cast_deferred", None) is not None and getattr(self, "_cast_dev", None) is not None \
+                and self.cur is not None:
+            self._pending_pos = self._cast_deferred or None     # jetzt erst auf dem Gerät starten, an der alten Stelle
+            self._cast_deferred = None
+            self.play_entry(self.cur)
+            return
         s = self.player.playbackState()
         if self._resume_ready and s == QMediaPlayer.StoppedState and self.cur is not None:
             self._resume_ready = False

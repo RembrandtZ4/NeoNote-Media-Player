@@ -17,6 +17,7 @@
 - **Picture quality** (Settings ▸ Video): “High” uses sharper scaling filters, smooths banding in color gradients and converts HDR more accurately – for videos played with mpv, takes effect immediately. Default stays “Default”, as it needs a stronger graphics card.
 
 ### 🐞 Bug fixes
+- **Casting:** choosing a device while nothing was playing started the track on the device right away (DLNA devices miss the immediate pause). Now the track only starts when you press Play.
 - **Windows: NeoNote sometimes started behind other windows.** It now comes to the front when started or reopened.
 - **Accidental quit:** a click meant for a closing dialog's ✕ (e.g. Settings) could land on NeoNote's own ✕ underneath and quit the player. Such clicks right after a dialog closes are now ignored.
 - **Log:** it now records why NeoNote was closed, and the log of the previous start is always kept as `crash-previous.log`.
