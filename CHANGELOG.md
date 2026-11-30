@@ -5,6 +5,7 @@
 ## Next version (in progress)
 
 ### ⚡ Improvements
+- **Drop-down lists** (e.g. streaming quality) now show a small arrow, so it's clear they open a menu.
 - **Volume icon** shows the level like in Windows: one, two or three sound waves, and crossed out when muted or at 0 %. Muting also moves the volume slider to 0 and back again; dragging the slider while muted unmutes.
 - **Videos:** the window now adapts to the video's aspect ratio when it opens – no black bars. A right-click menu in the video offers aspect ratio (automatic, 16:9, 4:3, 21:9, 1:1), size (50 %, 100 %, 200 %, fit window to video) and full screen. Closing the window while NeoNote keeps running in the system tray now stops a video and returns to the library, instead of letting it play on unseen (music keeps playing).
 - **Settings window:** the player can now be used while the settings are open, and the window can be made much smaller (the tabs scroll). “Online information” and “About” now have the same translucent background as the other tabs.

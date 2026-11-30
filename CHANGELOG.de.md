@@ -5,6 +5,7 @@
 ## Nächste Version (in Arbeit)
 
 ### ⚡ Verbesserungen
+- **Auswahllisten** (z. B. die Qualität beim Streamen) zeigen jetzt einen kleinen Pfeil, damit man sieht, dass sie ein Menü öffnen.
 - **Lautsprechersymbol** zeigt die Lautstärke wie unter Windows: ein, zwei oder drei Schallbögen, durchgestrichen bei „stumm“ oder 0 %. Beim Stummschalten geht auch der Lautstärkeregler auf 0 und danach wieder zurück; wer den Regler während „stumm“ bewegt, schaltet den Ton wieder ein.
 - **Videos:** Das Fenster passt sich beim Öffnen ans Seitenverhältnis des Videos an – ohne schwarze Ränder. Ein Rechtsklick-Menü im Video bietet Seitenverhältnis (automatisch, 16:9, 4:3, 21:9, 1:1), Größe (50 %, 100 %, 200 %, Fenster ans Video anpassen) und Vollbild. Wird das Fenster geschlossen, während NeoNote in der Systemleiste weiterläuft, wird ein Video jetzt beendet und es geht zurück zur Bibliothek, statt unsichtbar weiterzulaufen (Musik läuft weiter).
 - **Einstellungsfenster:** Der Player bleibt bedienbar, während die Einstellungen offen sind, und das Fenster lässt sich viel kleiner ziehen (die Reiter scrollen dann). „Online-Informationen“ und „Über“ haben jetzt denselben durchscheinenden Hintergrund wie die anderen Reiter.

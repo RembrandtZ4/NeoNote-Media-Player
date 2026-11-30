@@ -18940,9 +18940,27 @@ def _ova(a):
     return c
 
 
+def _combo_arrow(color):
+    """Kleiner Pfeil nach unten für Auswahllisten (als Bild, weil Stylesheets ihn sonst nicht zeigen)."""
+    key = QColor(color).name(QColor.HexArgb).lstrip("#")
+    path = DATA_DIR / "ui" / f"combo-arrow-{key}.png"
+    if not path.exists():
+        try:
+            path.parent.mkdir(parents=True, exist_ok=True)
+            pm = QPixmap(20, 20); pm.fill(Qt.transparent)
+            p = QPainter(pm); p.setRenderHint(QPainter.Antialiasing)
+            pen = QPen(QColor(color), 2.2); pen.setCapStyle(Qt.RoundCap); pen.setJoinStyle(Qt.RoundJoin)
+            p.setPen(pen); p.drawPolyline([QPointF(5, 7.5), QPointF(10, 12.5), QPointF(15, 7.5)])
+            p.end(); pm.save(str(path))
+        except Exception:
+            return ""
+    return path.as_posix()
+
+
 def common_rules():
     """Regeln für Bedienelemente – gelten im Fenster und in Dialogen."""
     fg, dim, acc = css(T.fg), css(T.dim), css(T.accent)
+    arrow = _combo_arrow(T.fg)
     return f"""
 QToolButton {{ background: transparent; border: none; border-radius: 4px; padding: 5px; color: {fg}; }}
 QToolButton:hover {{ background: {css(T.ov(0.08))}; }}
@@ -18965,7 +18983,9 @@ QSlider::handle:vertical {{ width: 14px; height: 14px; margin: 0 -5px; border-ra
 QSlider::handle:vertical:hover {{ background: {css(T.accent.lighter(130))}; }}
 QComboBox {{ background: {css(T.ov(0.07))}; border: 1px solid {css(T.ov(0.12))}; border-radius: 4px;
              padding: 4px 10px; color: {fg}; }}
-QComboBox::drop-down {{ border: none; width: 18px; }}
+QComboBox::drop-down {{ border: none; width: 22px; }}
+QComboBox::down-arrow {{ image: url("{arrow}"); width: 13px; height: 13px; }}
+QComboBox::down-arrow:on {{ top: 1px; }}
 QComboBox QAbstractItemView {{ background: {css(T.solid)}; color: {fg}; border: 1px solid {css(T.ov(0.15))};
              selection-background-color: {css(T.acc(0.4))}; outline: 0; }}
 QCheckBox {{ color: {fg}; spacing: 8px; background: transparent; }}
