@@ -927,5 +927,6 @@
  "{0} Titel zur Wiedergabeliste hinzugefügt.": "{0} tracks added to the playlist.",
  "Steuerung und Titelleiste ausblenden, wenn die Maus das Fenster verlässt": "Hide controls and title bar when the mouse leaves the window",
  "Eigene Fenstergröße für „Wird gespielt“ merken (wie im WMP12)": "Remember a separate window size for “Now playing” (like WMP12)",
- "„Wird gespielt“": "“Now playing”"
+ "„Wird gespielt“": "“Now playing”",
+ "Zur Bibliothek": "Go to Library"
 }

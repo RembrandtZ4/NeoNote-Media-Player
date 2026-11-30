@@ -10021,8 +10021,18 @@ class VideoView(QWidget, LyricsPainter):
         if not self._ly_wheel(e):
             super().wheelEvent(e)
 
+    def _menu_tail(self, m):
+        if not m.isEmpty():
+            m.addSeparator()
+        if self.win.np_mode:
+            m.addAction(tr_("Zur Bibliothek"), self.win.exit_np_mode)
+        m.addAction(make_icon("gear", 14), tr_("Einstellungen…"), lambda: self.win.open_settings())
+
     def contextMenuEvent(self, e):
         if self.has_video or not self.win.cur:
+            m = QMenu(self)
+            self._menu_tail(m)
+            m.exec(e.globalPos())
             return
         m = QMenu(self)
         vm = m.addMenu(tr_("Visualisierung"))
@@ -10032,8 +10042,9 @@ class VideoView(QWidget, LyricsPainter):
             va.triggered.connect(lambda _=False, key=key: self.win.set_vis_style(key))
         if self.win.player.bitperfect:
             vm.setEnabled(False); vm.setTitle(tr_("Visualisierung (im bitgenauen Modus aus)"))
-        a = m.addAction(tr_("Songtext anzeigen")); a.setCheckable(True); a.setChecked(self.win.lyrics_on)
-        a.triggered.connect(self.win.toggle_lyrics)
+        if self.win.feat("lyrics"):
+            a = m.addAction(tr_("Songtext anzeigen")); a.setCheckable(True); a.setChecked(self.win.lyrics_on)
+            a.triggered.connect(self.win.toggle_lyrics)
         if self.win.lyrics_on:
             m.addAction(tr_("Songtext neu suchen"), lambda: self.win.load_lyrics(self.win.cur["t"], force=True))
             ly = self.win.lyrics
@@ -10043,6 +10054,7 @@ class VideoView(QWidget, LyricsPainter):
                 if ly.get("src") == "lrclib" and ly.get("synced") and self.win.cur["t"].get("path") \
                         and os.path.isfile(self.win.cur["t"]["path"]):
                     m.addAction(tr_("Als .lrc-Datei neben dem Titel speichern"), self.win.save_lyrics_lrc)
+        self._menu_tail(m)
         m.exec(e.globalPos())
 
     # ── Visualisierung ───────────────────────────────────────────────────
@@ -15301,6 +15313,8 @@ class MainWindow(QMainWindow):
         wl = QHBoxLayout(wb); wl.setContentsMargins(12, 1, 2, 12); wl.setSpacing(0)   # unten Platz zum sanften Auslaufen
         self.ovl_title = QLabel(); self.ovl_title.setObjectName("ovlTitle"); self.ovl_title.setTextFormat(Qt.PlainText)
         wl.addWidget(self.ovl_title); wl.addStretch(1)
+        self.ovl_gear = self._icon_btn("gear", 14, tr_("Einstellungen"), lambda: self.open_settings(), obj="ovlwin")
+        wl.addWidget(self.ovl_gear); wl.addSpacing(6)
         self.ovl_min = self._icon_btn("minimize", 14, tr_("Minimieren"), self.showMinimized, obj="ovlwin")
         self.ovl_max = self._icon_btn("maximize", 14, tr_("Maximieren"), self.toggle_maximize, obj="ovlwin")
         self.ovl_close = self._icon_btn("close", 14, tr_("NeoNote beenden"), self.close, obj="ovlclose")
