@@ -146,7 +146,7 @@ from PySide6.QtGui import (QCursor, QOpenGLContext, QOffscreenSurface, QSurfaceF
 from PySide6.QtMultimedia import QAudioOutput, QMediaMetaData, QMediaPlayer, QVideoSink
 from PySide6.QtNetwork import QLocalServer, QLocalSocket
 from PySide6.QtOpenGL import QOpenGLFramebufferObject
-from PySide6.QtWidgets import (QPlainTextEdit, QProxyStyle, QStyleFactory, QScrollArea, QTextBrowser, QAbstractButton, QAbstractItemView, QGraphicsOpacityEffect,
+from PySide6.QtWidgets import (QSizePolicy, QPlainTextEdit, QProxyStyle, QStyleFactory, QScrollArea, QTextBrowser, QAbstractButton, QAbstractItemView, QGraphicsOpacityEffect,
                                QApplication, QButtonGroup, QCheckBox,
                                QColorDialog, QComboBox, QDialog,
                                QDialogButtonBox, QFileDialog, QFormLayout,
@@ -13308,7 +13308,7 @@ class MainWindow(QMainWindow):
         self.setAttribute(Qt.WA_TranslucentBackground)
         self.setWindowTitle(APP_TITLE)
         self.resize(1360, 820)
-        self.setMinimumSize(960, 580)
+        self.setMinimumSize(*self.LIB_MIN)
         self.settings = QSettings(APP_NAME, APP_NAME)
         self.theme_dict = self.load_theme()
         T.update(self.theme_dict)
@@ -13668,7 +13668,7 @@ class MainWindow(QMainWindow):
         self._layout_controls()
         self.render()
 
-    LIB_MIN, NP_MIN = (960, 580), (320, 280)
+    LIB_MIN, NP_MIN = (720, 480), (320, 280)
 
     def _np_geometry(self, to_np):
         """Wie im WMP12: Bibliothek und „Wird gespielt“ haben jede ihre eigene Fenstergröße. Beim Umschalten
@@ -15249,12 +15249,14 @@ class MainWindow(QMainWindow):
         self.crumb.linkActivated.connect(self.navigate)
         self.search = QLineEdit(); self.search.setObjectName("search"); self.search.setPlaceholderText(tr_("Suchen"))
         self.search_act = self.search.addAction(make_icon("search", 16), QLineEdit.TrailingPosition)
-        self.search.setFixedWidth(250); self.search.setClearButtonEnabled(True)
+        self.search.setMinimumWidth(130); self.search.setMaximumWidth(250); self.search.setClearButtonEnabled(True)
+        self.search.setSizePolicy(QSizePolicy.Preferred, QSizePolicy.Fixed)
+        self.crumb.setSizePolicy(QSizePolicy.Ignored, QSizePolicy.Preferred)   # schmales Fenster: Pfad abschneiden
         self._search_timer = QTimer(self, singleShot=True, interval=200)
         self._search_timer.timeout.connect(self.render)
         self.search.textChanged.connect(lambda: self._search_timer.start())
         tl.addWidget(self.btn_back); tl.addWidget(self.btn_fwd); tl.addSpacing(8)
-        tl.addWidget(self.crumb); tl.addStretch(1); tl.addWidget(self.search)
+        tl.addWidget(self.crumb, 1); tl.addSpacing(8); tl.addWidget(self.search, 1)
         # wenn die Befehlsleiste ausgeblendet ist: ihre Funktionen über diese zwei Knöpfe oben
         self.top_queue = self._icon_btn("queue", 16, tr_("Wiedergabeliste rechts ein-/ausblenden (Strg+L)"),
                                         lambda on: self.set_queue_visible(on), checkable=True, obj="navbtn")
@@ -15684,7 +15686,7 @@ class MainWindow(QMainWindow):
     CTL_COMPACT = (860, 560, 400)
 
     def _compact_level(self):
-        if not (self.np_mode and not self._fs):
+        if self._fs:
             return 0
         w = self.controls.width()
         return sum(w < x for x in self.CTL_COMPACT)
