@@ -5,6 +5,7 @@
 ## Next version (in progress)
 
 ### ⚡ Improvements
+- **Volume icon** shows the level like in Windows: one, two or three sound waves, and crossed out when muted or at 0 %.
 - **Videos:** the window now adapts to the video's aspect ratio when it opens – no black bars. A right-click menu in the video offers aspect ratio (automatic, 16:9, 4:3, 21:9, 1:1), size (50 %, 100 %, 200 %, fit window to video) and full screen. Closing the window while NeoNote keeps running in the system tray now stops a video and returns to the library, instead of letting it play on unseen (music keeps playing).
 - **Settings window:** the player can now be used while the settings are open, and the window can be made much smaller (the tabs scroll). “Online information” and “About” now have the same translucent background as the other tabs.
 - **“Now playing” like in WMP12** (suggested by @Elicraftpvp in #1): the window can now be made much smaller – down to a compact, nearly square player – and the controls adapt step by step as it gets narrower. With music, the controls float translucently over the artwork and fade out together with the title bar when the mouse leaves the window. Library and “Now playing” remember separate window sizes, and the library window can now also be made smaller (down to 720 × 480). Both can be turned off under Settings ▸ Appearance. A gear button in the title bar and “Settings…” in the right-click menu open the settings directly from “Now playing”.

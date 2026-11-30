@@ -8718,14 +8718,17 @@ def make_icon(name, size=20, color=None):
         if name == "repeat1":
             f = QFont(); f.setPixelSize(int(s * .34)); f.setBold(True)
             p.setFont(f); p.setPen(c); p.drawText(QRectF(0, .33 * s, s, .34 * s), Qt.AlignCenter, "1")
-    elif name in ("volume", "mute"):
-        fill_poly((.12, .38), (.28, .38), (.48, .2), (.48, .8), (.28, .62), (.12, .62))
+    elif name in ("volume", "mute", "vol1", "vol2", "vol3"):
+        # Lautsprecher mit 1–3 Schallbögen je nach Lautstärke, „mute“: durchgestrichen (stumm oder 0 %)
+        fill_poly((.10, .38), (.26, .38), (.46, .2), (.46, .8), (.26, .62), (.10, .62))
         p.setPen(pen); p.setBrush(Qt.NoBrush)
-        if name == "volume":
-            p.drawArc(QRectF(.38 * s, .32 * s, .26 * s, .36 * s), -60 * 16, 120 * 16)
-            p.drawArc(QRectF(.36 * s, .2 * s, .44 * s, .6 * s), -60 * 16, 120 * 16)
+        if name == "mute":
+            p.drawLine(P(.58, .36), P(.84, .64)); p.drawLine(P(.84, .36), P(.58, .64))
         else:
-            p.drawLine(P(.6, .36), P(.86, .64)); p.drawLine(P(.86, .36), P(.6, .64))
+            n = {"vol1": 1, "vol2": 2, "vol3": 3}.get(name, 2)
+            arcs = ((.38, .34, .20, .32), (.36, .22, .38, .56), (.34, .10, .56, .80))
+            for x, y, w, h in arcs[:n]:
+                p.drawArc(QRectF(x * s, y * s, w * s, h * s), -60 * 16, 120 * 16)
     elif name == "back":
         p.setPen(pen); p.drawLine(P(.75, .5), P(.28, .5)); p.drawLine(P(.28, .5), P(.47, .31)); p.drawLine(P(.28, .5), P(.47, .69))
     elif name == "forward":
@@ -13615,7 +13618,7 @@ class MainWindow(QMainWindow):
         for btn, name, size in self._icons:
             btn.setIcon(make_icon(name, size))
         self.btn_repeat.setIcon(make_icon("repeat1" if self.repeat == 2 else "repeat", 20))
-        self.btn_mute.setIcon(make_icon("mute" if self.audio.isMuted() else "volume", 20))
+        self.btn_mute.setIcon(make_icon(self._vol_icon(), 20))
         self.search_act.setIcon(make_icon("search", 16, T.dim))
         if hasattr(self, "video"):
             self.video.refresh_icons(); self.video.update()
@@ -17825,14 +17828,30 @@ class MainWindow(QMainWindow):
         self.btn_repeat.setIcon(make_icon("repeat1" if self.repeat == 2 else "repeat", 20))
         self.btn_repeat.setToolTip([tr_("Wiederholen: aus"), tr_("Wiederholen: alle"), tr_("Wiederholen: einen Titel")][self.repeat])
 
+    def _vol_icon(self):
+        """Symbol passend zur Lautstärke: stumm oder 0 % durchgestrichen, sonst 1–3 Schallbögen."""
+        v = self.vol.value() if hasattr(self, "vol") else 70
+        if self.audio.isMuted() or v <= 0:
+            return "mute"
+        return "vol1" if v < 34 else "vol2" if v < 67 else "vol3"
+
+    def _update_vol_icon(self):
+        if hasattr(self, "btn_mute"):
+            name = self._vol_icon()
+            if name != getattr(self, "_vol_icon_name", None):
+                self._vol_icon_name = name
+                self.btn_mute.setIcon(make_icon(name, 20))
+
     def toggle_mute(self):
         m = not self.audio.isMuted()
         self.audio.setMuted(m)
-        self.btn_mute.setIcon(make_icon("mute" if m else "volume", 20))
+        self._vol_icon_name = None
+        self._update_vol_icon()
 
     def _set_volume(self, v):
         self.audio.setVolume((v / 100.0) ** 2)
         self.settings.setValue("volume", v)
+        self._update_vol_icon()
         self._mpris_update()
 
     def _pos_changed(self, pos):
