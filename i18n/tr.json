@@ -928,5 +928,15 @@
  "Steuerung und Titelleiste ausblenden, wenn die Maus das Fenster verlässt": "Fare pencereden çıkınca denetimleri ve başlık çubuğunu gizle",
  "Eigene Fenstergröße für „Wird gespielt“ merken (wie im WMP12)": "«Şimdi çalıyor» için ayrı bir pencere boyutu hatırla (WMP12'deki gibi)",
  "„Wird gespielt“": "«Şimdi çalıyor»",
- "Zur Bibliothek": "Kitaplığa git"
+ "Zur Bibliothek": "Kitaplığa git",
+ "Seitenverhältnis": "En boy oranı",
+ "Fenster ans Video anpassen": "Pencereyi videoya uydur",
+ "Beim Öffnen automatisch anpassen": "Açılırken otomatik uydur",
+ "Das Seitenverhältnis lässt sich nur mit mpv ändern (Einstellungen ▸ Video).": "En boy oranı yalnızca mpv ile değiştirilebilir (Ayarlar ▸ Video).",
+ "50 % (halbe Größe)": "%50 (yarı boyut)",
+ "100 % (Originalgröße)": "%100 (özgün boyut)",
+ "200 % (doppelte Größe)": "%200 (iki kat boyut)",
+ "Vollbild beenden": "Tam ekrandan çık",
+ "Vollbild": "Tam ekran",
+ "Automatisch": "Otomatik"
 }

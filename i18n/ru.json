@@ -928,5 +928,15 @@
  "Steuerung und Titelleiste ausblenden, wenn die Maus das Fenster verlässt": "Скрывать управление и заголовок, когда указатель покидает окно",
  "Eigene Fenstergröße für „Wird gespielt“ merken (wie im WMP12)": "Запоминать отдельный размер окна для «Сейчас играет» (как в WMP12)",
  "„Wird gespielt“": "«Сейчас играет»",
- "Zur Bibliothek": "К библиотеке"
+ "Zur Bibliothek": "К библиотеке",
+ "Seitenverhältnis": "Соотношение сторон",
+ "Fenster ans Video anpassen": "Подогнать окно под видео",
+ "Beim Öffnen automatisch anpassen": "Подгонять автоматически при открытии",
+ "Das Seitenverhältnis lässt sich nur mit mpv ändern (Einstellungen ▸ Video).": "Соотношение сторон можно изменить только с mpv (Настройки ▸ Видео).",
+ "50 % (halbe Größe)": "50 % (половина размера)",
+ "100 % (Originalgröße)": "100 % (исходный размер)",
+ "200 % (doppelte Größe)": "200 % (двойной размер)",
+ "Vollbild beenden": "Выйти из полноэкранного режима",
+ "Vollbild": "Во весь экран",
+ "Automatisch": "Автоматически"
 }

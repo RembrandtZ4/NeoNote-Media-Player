@@ -928,5 +928,15 @@
  "Steuerung und Titelleiste ausblenden, wenn die Maus das Fenster verlässt": "Nascondi i controlli e la barra del titolo quando il mouse esce dalla finestra",
  "Eigene Fenstergröße für „Wird gespielt“ merken (wie im WMP12)": "Ricorda una dimensione della finestra separata per «In riproduzione» (come WMP12)",
  "„Wird gespielt“": "«In riproduzione»",
- "Zur Bibliothek": "Vai alla libreria"
+ "Zur Bibliothek": "Vai alla libreria",
+ "Seitenverhältnis": "Proporzioni",
+ "Fenster ans Video anpassen": "Adatta la finestra al video",
+ "Beim Öffnen automatisch anpassen": "Adatta automaticamente all'apertura",
+ "Das Seitenverhältnis lässt sich nur mit mpv ändern (Einstellungen ▸ Video).": "Le proporzioni si possono cambiare solo con mpv (Impostazioni ▸ Video).",
+ "50 % (halbe Größe)": "50 % (metà dimensione)",
+ "100 % (Originalgröße)": "100 % (dimensione originale)",
+ "200 % (doppelte Größe)": "200 % (doppia dimensione)",
+ "Vollbild beenden": "Esci da schermo intero",
+ "Vollbild": "Schermo intero",
+ "Automatisch": "Automatiche"
 }

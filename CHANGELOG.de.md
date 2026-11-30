@@ -5,6 +5,7 @@
 ## Nächste Version (in Arbeit)
 
 ### ⚡ Verbesserungen
+- **Videos:** Das Fenster passt sich beim Öffnen ans Seitenverhältnis des Videos an – ohne schwarze Ränder. Ein Rechtsklick-Menü im Video bietet Seitenverhältnis (automatisch, 16:9, 4:3, 21:9, 1:1), Größe (50 %, 100 %, 200 %, Fenster ans Video anpassen) und Vollbild. Beim Schließen in die Systemleiste hält ein Video jetzt an, statt unsichtbar weiterzulaufen (Musik läuft weiter).
 - **Einstellungsfenster:** Der Player bleibt bedienbar, während die Einstellungen offen sind, und das Fenster lässt sich viel kleiner ziehen (die Reiter scrollen dann). „Online-Informationen“ und „Über“ haben jetzt denselben durchscheinenden Hintergrund wie die anderen Reiter.
 - **„Wird gespielt“ wie im WMP12** (Vorschlag von @Elicraftpvp in #1): Das Fenster lässt sich jetzt viel kleiner ziehen – bis zu einem kompakten, fast quadratischen Player –, und die Steuerung passt sich Schritt für Schritt an. Bei Musik schwebt die Steuerung halb durchsichtig über dem Cover und blendet zusammen mit der Titelleiste aus, wenn die Maus das Fenster verlässt. Bibliothek und „Wird gespielt“ merken sich getrennte Fenstergrößen, und auch das Bibliotheksfenster lässt sich jetzt kleiner ziehen (bis 720 × 480). Beides lässt sich unter Einstellungen ▸ Darstellung abschalten. Ein Zahnrad in der Titelzeile und „Einstellungen…“ im Rechtsklick-Menü öffnen die Einstellungen direkt aus „Wird gespielt“.
 - **Titel auf Wiedergabelisten ziehen:** Titel (oder Alben und Interpreten aus der Kachelansicht) per Drag & Drop links auf eine Wiedergabeliste ziehen fügt sie hinzu, auf „Wiedergabelisten“ legt eine neue Liste an, auf „Wiedergabeliste“ ganz unten reiht sie in die laufende Wiedergabe ein.
@@ -15,6 +16,7 @@
 - **Bildqualität** (Einstellungen ▸ Video): „Hoch“ nutzt schärfere Skalierfilter, glättet Streifen in Farbverläufen und rechnet HDR genauer um – für Videos über mpv, wirkt sofort. Voreingestellt bleibt „Standard“, weil „Hoch“ eine stärkere Grafikkarte braucht.
 
 ### 🐞 Behobene Fehler
+- **Protokoll:** Es hält jetzt fest, wodurch NeoNote beendet wurde, und das Protokoll des vorigen Starts bleibt immer als `crash-previous.log` erhalten.
 - **Arch: `makepkg -si` direkt im entpackten Ordner schlug fehl** („en.json nicht gefunden“), nur `./install.sh` klappte. Jetzt geht beides.
 - **Windows: Der Installer öffnete sich manchmal hinter anderen Fenstern.** Jetzt kommt er nach vorn.
 - **Windows: NeoNote konnte beim Songwechsel während AirPlay abstürzen.** Der Decoder für den neuen Titel startet erst, wenn der alte ganz beendet ist. Außerdem bleibt das Protokoll jedes unerwarteten Endes jetzt als crash.log erhalten.

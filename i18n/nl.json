@@ -928,5 +928,15 @@
  "Steuerung und Titelleiste ausblenden, wenn die Maus das Fenster verlässt": "Bediening en titelbalk verbergen als de muis het venster verlaat",
  "Eigene Fenstergröße für „Wird gespielt“ merken (wie im WMP12)": "Eigen venstergrootte voor ‘Nu afgespeeld’ onthouden (zoals in WMP12)",
  "„Wird gespielt“": "‘Nu afgespeeld’",
- "Zur Bibliothek": "Naar de bibliotheek"
+ "Zur Bibliothek": "Naar de bibliotheek",
+ "Seitenverhältnis": "Beeldverhouding",
+ "Fenster ans Video anpassen": "Venster aan video aanpassen",
+ "Beim Öffnen automatisch anpassen": "Automatisch aanpassen bij openen",
+ "Das Seitenverhältnis lässt sich nur mit mpv ändern (Einstellungen ▸ Video).": "De beeldverhouding kan alleen met mpv worden gewijzigd (Instellingen ▸ Video).",
+ "50 % (halbe Größe)": "50 % (halve grootte)",
+ "100 % (Originalgröße)": "100 % (originele grootte)",
+ "200 % (doppelte Größe)": "200 % (dubbele grootte)",
+ "Vollbild beenden": "Volledig scherm afsluiten",
+ "Vollbild": "Volledig scherm",
+ "Automatisch": "Automatisch"
 }

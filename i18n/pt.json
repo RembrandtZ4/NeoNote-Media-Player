@@ -928,5 +928,15 @@
  "Steuerung und Titelleiste ausblenden, wenn die Maus das Fenster verlässt": "Ocultar os controles e a barra de título quando o mouse sai da janela",
  "Eigene Fenstergröße für „Wird gespielt“ merken (wie im WMP12)": "Lembrar um tamanho de janela próprio para «Tocando agora» (como no WMP12)",
  "„Wird gespielt“": "«Tocando agora»",
- "Zur Bibliothek": "Ir para a biblioteca"
+ "Zur Bibliothek": "Ir para a biblioteca",
+ "Seitenverhältnis": "Proporção da tela",
+ "Fenster ans Video anpassen": "Ajustar a janela ao vídeo",
+ "Beim Öffnen automatisch anpassen": "Ajustar automaticamente ao abrir",
+ "Das Seitenverhältnis lässt sich nur mit mpv ändern (Einstellungen ▸ Video).": "A proporção só pode ser alterada com o mpv (Configurações ▸ Vídeo).",
+ "50 % (halbe Größe)": "50 % (metade do tamanho)",
+ "100 % (Originalgröße)": "100 % (tamanho original)",
+ "200 % (doppelte Größe)": "200 % (tamanho dobrado)",
+ "Vollbild beenden": "Sair da tela cheia",
+ "Vollbild": "Tela cheia",
+ "Automatisch": "Automática"
 }

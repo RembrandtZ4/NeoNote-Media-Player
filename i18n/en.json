@@ -928,5 +928,15 @@
  "Steuerung und Titelleiste ausblenden, wenn die Maus das Fenster verlässt": "Hide controls and title bar when the mouse leaves the window",
  "Eigene Fenstergröße für „Wird gespielt“ merken (wie im WMP12)": "Remember a separate window size for “Now playing” (like WMP12)",
  "„Wird gespielt“": "“Now playing”",
- "Zur Bibliothek": "Go to Library"
+ "Zur Bibliothek": "Go to Library",
+ "Seitenverhältnis": "Aspect ratio",
+ "Fenster ans Video anpassen": "Fit window to video",
+ "Beim Öffnen automatisch anpassen": "Fit automatically when opening",
+ "Das Seitenverhältnis lässt sich nur mit mpv ändern (Einstellungen ▸ Video).": "The aspect ratio can only be changed with mpv (Settings ▸ Video).",
+ "50 % (halbe Größe)": "50 % (half size)",
+ "100 % (Originalgröße)": "100 % (original size)",
+ "200 % (doppelte Größe)": "200 % (double size)",
+ "Vollbild beenden": "Exit full screen",
+ "Vollbild": "Full screen",
+ "Automatisch": "Automatic"
 }

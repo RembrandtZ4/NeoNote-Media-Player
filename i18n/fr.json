@@ -928,5 +928,15 @@
  "Steuerung und Titelleiste ausblenden, wenn die Maus das Fenster verlässt": "Masquer les commandes et la barre de titre quand la souris quitte la fenêtre",
  "Eigene Fenstergröße für „Wird gespielt“ merken (wie im WMP12)": "Mémoriser une taille de fenêtre propre pour « En cours de lecture » (comme WMP12)",
  "„Wird gespielt“": "« En cours de lecture »",
- "Zur Bibliothek": "Aller à la bibliothèque"
+ "Zur Bibliothek": "Aller à la bibliothèque",
+ "Seitenverhältnis": "Format d'image",
+ "Fenster ans Video anpassen": "Adapter la fenêtre à la vidéo",
+ "Beim Öffnen automatisch anpassen": "Adapter automatiquement à l'ouverture",
+ "Das Seitenverhältnis lässt sich nur mit mpv ändern (Einstellungen ▸ Video).": "Le format d'image ne peut être modifié qu'avec mpv (Paramètres ▸ Vidéo).",
+ "50 % (halbe Größe)": "50 % (demi-taille)",
+ "100 % (Originalgröße)": "100 % (taille d'origine)",
+ "200 % (doppelte Größe)": "200 % (taille double)",
+ "Vollbild beenden": "Quitter le plein écran",
+ "Vollbild": "Plein écran",
+ "Automatisch": "Automatique"
 }

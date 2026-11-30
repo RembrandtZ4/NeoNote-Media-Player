@@ -2628,7 +2628,7 @@ def _media_command(self, cmd, arg):
         elif cmd == "Raise":
             w.show_window()
         elif cmd == "Quit":
-            w.quit_app()
+            w.quit_app("Mediensteuerung des Systems (MPRIS „Quit“)")
         elif cmd == "OpenUri":
             w.open_files([arg_to_path(arg)] if not arg.startswith("http") else [])
             if arg.startswith("http"):
@@ -3179,6 +3179,7 @@ class MpvBackend(QObject):
             self._tracks = list(v or [])
             self.tracksChanged.emit()
         elif tag == "vparams":
+            self._vparams = v if isinstance(v, dict) else None
             hv = bool(v) and bool(v.get("w")) if isinstance(v, dict) else bool(v)
             if hv != self._has_vid:
                 self._has_vid = hv
@@ -6112,6 +6113,31 @@ class Engine(QObject):
 
     def on_mpv_video(self):
         return self.mv is not None and self.b is self.mv
+
+    def video_dims(self):
+        """Anzeigegröße des laufenden Videos in Pixeln (mit nicht-quadratischen Pixeln verrechnet) – oder None."""
+        if self.on_mpv_video():
+            v = getattr(self.mv, "_vparams", None) or {}
+            w, h = v.get("dw") or v.get("w"), v.get("dh") or v.get("h")
+            return (int(w), int(h)) if w and h else None
+        if self.b is self.qt:
+            try:
+                r = self.qt.metaData().value(QMediaMetaData.Key.Resolution)
+                if r is not None and r.isValid():
+                    return (r.width(), r.height())
+            except Exception:
+                pass
+        return None
+
+    def set_video_aspect(self, ratio):
+        """Seitenverhältnis erzwingen („16:9“ …) oder mit „-1“ wieder automatisch. Nur mit mpv."""
+        if self.on_mpv_video():
+            try:
+                self.mv.m["video-aspect-override"] = ratio
+                return True
+            except Exception as e:
+                crash_note(f"mpv: Seitenverhältnis {ratio}: {e}")
+        return False
 
     def uses_mpv_for(self, src):
         if not self.mp or self.cast is not None:
@@ -10031,6 +10057,8 @@ class VideoView(QWidget, LyricsPainter):
     def contextMenuEvent(self, e):
         if self.has_video or not self.win.cur:
             m = QMenu(self)
+            if self.has_video:
+                self.win.video_menu(m)
             self._menu_tail(m)
             m.exec(e.globalPos())
             return
@@ -13645,7 +13673,13 @@ class MainWindow(QMainWindow):
             self._update_sub_margin(self.controls.isVisible())
         self._tracks_changed()
         if v:
+            self._vaspect = "-1"
+            self.player.set_video_aspect("-1")
             self.enter_np_mode()
+            self._np_had_video = True
+            self._auto_fit_soon()
+        else:
+            self._fitted_for = None
         self._sync_overlay()
         self._fs_activity()
 
@@ -13703,7 +13737,10 @@ class MainWindow(QMainWindow):
             if not to_np:
                 self.setMinimumSize(*self.LIB_MIN)
             return
-        st.setValue("window/geo_lib" if to_np else "window/geo_np", self.geometry())
+        if to_np or not getattr(self, "_np_had_video", False):   # Videogröße nicht als Musikgröße merken
+            st.setValue("window/geo_lib" if to_np else "window/geo_np", self.geometry())
+        if to_np:
+            self._np_had_video = False
         target = st.value("window/geo_np" if to_np else "window/geo_lib")
         if not to_np:
             self.setMinimumSize(*self.LIB_MIN)
@@ -13747,6 +13784,95 @@ class MainWindow(QMainWindow):
         self.btn_mode.setIcon(make_icon(name, 18))
         self.btn_mode.setToolTip(tr_("Zur Bibliothek wechseln") if self.np_mode else tr_("Zu „Wird gespielt“ wechseln"))
         self._icons = [(b, n, sz) for b, n, sz in self._icons if b is not self.btn_mode] + [(self.btn_mode, name, 18)]
+
+    # ── Videofenster: Seitenverhältnis und Größe ──────────────────────────
+    VIDEO_ASPECTS = (("-1", None), ("16:9", 16 / 9), ("4:3", 4 / 3), ("2.39:1", 2.39), ("1:1", 1.0))
+
+    def _video_dims(self):
+        d = self.player.video_dims()
+        if not d:
+            return None
+        r = dict(self.VIDEO_ASPECTS).get(getattr(self, "_vaspect", "-1"))
+        return (int(d[1] * r), d[1]) if r else d
+
+    def fit_window_to_video(self, scale=None):
+        """Fenster so groß machen, dass das Video ohne schwarze Ränder hineinpasst. Ohne „scale“: Breite
+        behalten, Höhe anpassen; mit „scale“ (0,5 / 1 / 2): das Video in dieser Größe."""
+        if not (self.np_mode and self.video.has_video) or self._fs or self.isFullScreen():
+            return False
+        d = self._video_dims()
+        if not d or d[0] <= 0 or d[1] <= 0:
+            return False
+        if self.isMaximized():
+            if scale is None:
+                return False
+            self.showNormal()
+        vw, vh = d
+        view = self.video.size()
+        extra_w, extra_h = self.width() - view.width(), self.height() - view.height()
+        if scale is None:
+            tw = float(view.width()); th = tw * vh / vw
+        else:
+            dpr = self.devicePixelRatioF() or 1.0
+            tw, th = vw * scale / dpr, vh * scale / dpr
+        scr = self.screen().availableGeometry() if self.screen() else QRect(0, 0, 1920, 1080)
+        f = min(1.0, (scr.width() - extra_w - 16) / tw, (scr.height() - extra_h - 16) / th)
+        tw, th = tw * f, th * f
+        mw, mh = self.NP_MIN
+        if tw + extra_w < mw:                    # sehr schmal (Hochkant): Mindestbreite, Höhe passend
+            tw = mw - extra_w; th = tw * vh / vw
+        W, H = int(round(tw + extra_w)), int(round(th + extra_h))
+        g = self.geometry()
+        x = min(max(scr.left(), g.center().x() - W // 2), scr.right() - W)
+        y = min(max(scr.top(), g.top() if scale is None else g.center().y() - H // 2), scr.bottom() - H)
+        self.setGeometry(x, y, W, H)
+        self._np_had_video = True
+        return True
+
+    def _auto_fit_video(self):
+        """Beim Öffnen eines Videos einmal anpassen – erneut nur, wenn ein anderes Video mit anderer Größe kommt."""
+        if not self.settings.value("video/fit_window", True, type=bool) or not self.video.has_video:
+            return
+        src = (self.cur or {}).get("t", {}).get("path", "")
+        key = (src, self._video_dims())
+        if key[1] is None or getattr(self, "_fitted_for", None) == key:
+            return
+        if self.fit_window_to_video():
+            self._fitted_for = key
+
+    def _auto_fit_soon(self):
+        for ms in (60, 400, 1200):                 # Größe kommt je nach Datei und Backend etwas später
+            QTimer.singleShot(ms, self._auto_fit_video)
+
+    def set_video_aspect(self, key):
+        self._vaspect = key
+        if not self.player.set_video_aspect(key):
+            self.flash(tr_("Das Seitenverhältnis lässt sich nur mit mpv ändern (Einstellungen ▸ Video)."))
+            self._vaspect = "-1"
+            return
+        if self.settings.value("video/fit_window", True, type=bool):
+            QTimer.singleShot(80, self.fit_window_to_video)
+
+    def video_menu(self, m):
+        """Rechtsklick-Menü im Video: Seitenverhältnis, Größe, Vollbild."""
+        am = m.addMenu(tr_("Seitenverhältnis"))
+        g = QActionGroup(am)
+        cur = getattr(self, "_vaspect", "-1")
+        mpv = self.player.on_mpv_video()
+        for key, _r in self.VIDEO_ASPECTS:
+            a = am.addAction(tr_("Automatisch") if key == "-1" else key.replace("2.39:1", "21:9 (2,39:1)"))
+            a.setCheckable(True); a.setChecked(cur == key); g.addAction(a)
+            a.triggered.connect(lambda _=False, key=key: self.set_video_aspect(key))
+        am.setEnabled(mpv)
+        sm = m.addMenu(tr_("Größe"))
+        for label, f in ((tr_("50 % (halbe Größe)"), 0.5), (tr_("100 % (Originalgröße)"), 1.0), (tr_("200 % (doppelte Größe)"), 2.0)):
+            sm.addAction(label, lambda f=f: self.fit_window_to_video(f))
+        sm.addSeparator()
+        sm.addAction(tr_("Fenster ans Video anpassen"), lambda: self.fit_window_to_video())
+        a = sm.addAction(tr_("Beim Öffnen automatisch anpassen")); a.setCheckable(True)
+        a.setChecked(self.settings.value("video/fit_window", True, type=bool))
+        a.toggled.connect(lambda v: self.settings.setValue("video/fit_window", v))
+        m.addAction(tr_("Vollbild beenden") if self._fs else tr_("Vollbild"), self.toggle_fullscreen)
 
     def toggle_fullscreen(self):
         if not self._fs:
@@ -14687,7 +14813,7 @@ class MainWindow(QMainWindow):
             # Der Installer ersetzt gleich die Programmdateien: sauber beenden (Sitzung und Verlauf speichern),
             # aber kein bereits geladenes Update starten – das läuft ja gerade.
             self._update_file = None
-            QTimer.singleShot(0, self.quit_app)
+            QTimer.singleShot(0, lambda: self.quit_app("Installer bzw. „NeoNote --quit“"))
             return
         if not isinstance(files, list):
             files = []
@@ -15304,7 +15430,7 @@ class MainWindow(QMainWindow):
                                       lambda on: self.set_on_top(on), checkable=True, obj="winbtn")
         self.btn_min = self._icon_btn("minimize", 16, tr_("Minimieren"), self.showMinimized, obj="winbtn")
         self.btn_max = self._icon_btn("maximize", 16, tr_("Maximieren"), self.toggle_maximize, obj="winbtn")
-        self.btn_close = self._icon_btn("close", 16, tr_("NeoNote beenden"), self.close, obj="closebtn")
+        self.btn_close = self._icon_btn("close", 16, tr_("NeoNote beenden"), lambda: self._close_by("✕ in der Titelleiste"), obj="closebtn")
         for b in (self.btn_pin, self.btn_min, self.btn_max, self.btn_close):
             tl.addWidget(b)
         root.addWidget(top)
@@ -15317,7 +15443,7 @@ class MainWindow(QMainWindow):
         wl.addWidget(self.ovl_gear); wl.addSpacing(6)
         self.ovl_min = self._icon_btn("minimize", 14, tr_("Minimieren"), self.showMinimized, obj="ovlwin")
         self.ovl_max = self._icon_btn("maximize", 14, tr_("Maximieren"), self.toggle_maximize, obj="ovlwin")
-        self.ovl_close = self._icon_btn("close", 14, tr_("NeoNote beenden"), self.close, obj="ovlclose")
+        self.ovl_close = self._icon_btn("close", 14, tr_("NeoNote beenden"), lambda: self._close_by("✕ in „Wird gespielt“"), obj="ovlclose")
         for b in (self.ovl_min, self.ovl_max, self.ovl_close):
             wl.addWidget(b)
         wb.hide()
@@ -17802,7 +17928,7 @@ class MainWindow(QMainWindow):
         m.addAction(tr_("Mini-Player"), self.show_mini)
         m.addAction(tr_("NeoNote anzeigen"), self.show_window)
         m.addSeparator()
-        m.addAction(tr_("Beenden"), self.quit_app)
+        m.addAction(tr_("Beenden"), lambda: self.quit_app("Menü „Beenden“ (Systemleiste)"))
         self.tray.setContextMenu(m)
         self.tray.activated.connect(self._tray_activated)
         self.tray.setToolTip(APP_NAME)
@@ -18382,11 +18508,21 @@ class MainWindow(QMainWindow):
             self.update_lbl.setText(tr_("Das Update konnte nicht gestartet werden: {0}").format(e))
             return
         if restart:
-            self.quit_app()
+            self.quit_app("Update wird installiert")
             QApplication.instance().quit()
 
-    def quit_app(self):
+    def _close_by(self, why):
+        self._quit_why = why
+        self.close()
+
+    def quit_app(self, why=""):
         self._really_quit = True
+        if why:
+            self._quit_why = why
+        elif not getattr(self, "_quit_why", ""):
+            import inspect
+            caller = inspect.stack()[1].function if len(inspect.stack()) > 1 else "?"
+            self._quit_why = f"Beenden aus NeoNote ({caller})"
         self.close()
 
     def restart_app(self):
@@ -18395,10 +18531,12 @@ class MainWindow(QMainWindow):
             QProcess.startDetached(sys.executable, ["--restart"])
         else:
             QProcess.startDetached(sys.executable, [os.path.abspath(__file__), "--restart"])
-        self.quit_app()
+        self.quit_app("Neustart")
         QApplication.instance().quit()
 
     def _meta_changed(self):
+        if self.video.has_video:
+            self._auto_fit_soon()
         if not (self.cur and self.cur["t"].get("stream")):
             return
         md = self.player.metaData()
@@ -18542,14 +18680,23 @@ class MainWindow(QMainWindow):
             self._track_ended()
 
     def closeEvent(self, e):
+        why = getattr(self, "_quit_why", "") or (
+            "Fenster geschlossen (von außen: ✕, Alt+F4, Taskleiste oder System)" if e.spontaneous()
+            else "Fenster geschlossen (im Programm)")
+        self._quit_why = ""
         if (not self._really_quit and getattr(self, "tray", None) and self.tray.isVisible()
                 and self.settings.value("system/close_to_tray", False, type=bool)):
+            crash_note(f"In die Systemleiste: {why}")
+            if self.video.has_video and self.player.playbackState() == QMediaPlayer.PlayingState:
+                self.player.pause()                     # Video nicht unsichtbar weiterlaufen lassen (Musik schon)
+                crash_note("Video angehalten, weil das Fenster in die Systemleiste ging")
             self.hide()
             e.ignore()
             if not self.settings.value("system/tray_hint_shown", False, type=bool):
                 self.settings.setValue("system/tray_hint_shown", True)
                 self.tray.showMessage(APP_NAME, tr_("NeoNote läuft in der Systemleiste weiter."), app_icon(), 4000)
             return
+        crash_note(f"Beenden: {why}")
         self.mini.close()
         if getattr(self, "_log_dlg", None) is not None:
             self._log_dlg.close()
@@ -19570,6 +19717,10 @@ def setup_crash_log():
                         pass
                     globals()["_PREV_UNCLEAN"] = {"log": old, "fatal": bool(fatal), "startup": startlog,
                                                   "since": cur.stat().st_mtime}
+                try:                                        # das vorige Protokoll immer aufheben (auch sauber beendet)
+                    (DATA_DIR / "crash-previous.log").write_text(old, encoding="utf-8")
+                except OSError:
+                    pass
                 if fatal or CLEAN_EXIT_MARK not in old:     # jedes unerwartete Ende aufheben, nicht nur „fatal“
                     cur.replace(last)
             except OSError:
@@ -19757,6 +19908,7 @@ def main():
     # Endet NeoNote in den ersten 45 Sekunden ohne sauberes Beenden, startet es beim nächsten Mal sicher
     s.setValue("crash/early", True)
     QTimer.singleShot(45000, lambda: s.remove("crash/early"))
+    app.lastWindowClosed.connect(lambda: crash_note("Letztes Fenster geschlossen → Qt beendet NeoNote"))
     app.aboutToQuit.connect(lambda: (s.remove("crash/early"), mark_clean_exit()))
     app.commitDataRequest.connect(lambda *_: (s.remove("crash/early"), mark_clean_exit("Abmelden/Herunterfahren")))
     crash_note(f"Videodecoder: {os.environ.get('QT_FFMPEG_DECODING_HW_DEVICE_TYPES', 'automatisch')}")

@@ -928,5 +928,15 @@
  "Steuerung und Titelleiste ausblenden, wenn die Maus das Fenster verlässt": "Ukrywaj sterowanie i pasek tytułu, gdy kursor opuści okno",
  "Eigene Fenstergröße für „Wird gespielt“ merken (wie im WMP12)": "Zapamiętuj osobny rozmiar okna dla „Teraz odtwarzane” (jak w WMP12)",
  "„Wird gespielt“": "„Teraz odtwarzane”",
- "Zur Bibliothek": "Do biblioteki"
+ "Zur Bibliothek": "Do biblioteki",
+ "Seitenverhältnis": "Proporcje obrazu",
+ "Fenster ans Video anpassen": "Dopasuj okno do filmu",
+ "Beim Öffnen automatisch anpassen": "Dopasowuj automatycznie przy otwieraniu",
+ "Das Seitenverhältnis lässt sich nur mit mpv ändern (Einstellungen ▸ Video).": "Proporcje obrazu można zmienić tylko z mpv (Ustawienia ▸ Wideo).",
+ "50 % (halbe Größe)": "50 % (połowa rozmiaru)",
+ "100 % (Originalgröße)": "100 % (rozmiar oryginalny)",
+ "200 % (doppelte Größe)": "200 % (podwójny rozmiar)",
+ "Vollbild beenden": "Zakończ pełny ekran",
+ "Vollbild": "Pełny ekran",
+ "Automatisch": "Automatycznie"
 }

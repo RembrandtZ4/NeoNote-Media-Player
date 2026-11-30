@@ -5,6 +5,7 @@
 ## Next version (in progress)
 
 ### ⚡ Improvements
+- **Videos:** the window now adapts to the video's aspect ratio when it opens – no black bars. A right-click menu in the video offers aspect ratio (automatic, 16:9, 4:3, 21:9, 1:1), size (50 %, 100 %, 200 %, fit window to video) and full screen. Closing to the system tray now pauses a video instead of letting it play on unseen (music keeps playing).
 - **Settings window:** the player can now be used while the settings are open, and the window can be made much smaller (the tabs scroll). “Online information” and “About” now have the same translucent background as the other tabs.
 - **“Now playing” like in WMP12** (suggested by @Elicraftpvp in #1): the window can now be made much smaller – down to a compact, nearly square player – and the controls adapt step by step as it gets narrower. With music, the controls float translucently over the artwork and fade out together with the title bar when the mouse leaves the window. Library and “Now playing” remember separate window sizes, and the library window can now also be made smaller (down to 720 × 480). Both can be turned off under Settings ▸ Appearance. A gear button in the title bar and “Settings…” in the right-click menu open the settings directly from “Now playing”.
 - **Drag tracks onto playlists:** drag tracks (or albums and artists from the tiles) onto a playlist on the left to add them, onto “Playlists” to create a new one, or onto “Playlist” at the bottom (the play queue) to queue them.
@@ -15,6 +16,7 @@
 - **Picture quality** (Settings ▸ Video): “High” uses sharper scaling filters, smooths banding in color gradients and converts HDR more accurately – for videos played with mpv, takes effect immediately. Default stays “Default”, as it needs a stronger graphics card.
 
 ### 🐞 Bug fixes
+- **Log:** it now records why NeoNote was closed, and the log of the previous start is always kept as `crash-previous.log`.
 - **Arch: `makepkg -si` directly in the unpacked folder failed** (“en.json not found”); only `./install.sh` worked. Both work now.
 - **Windows: the installer sometimes opened behind other windows.** It now comes to the front.
 - **Windows: NeoNote could crash when switching tracks while casting via AirPlay.** The decoder for the new track no longer starts before the old one has fully stopped. Also, the log of any unexpected exit is now kept as crash.log.
