@@ -12759,6 +12759,10 @@ class SettingsDialog(QDialog):
         if gd is None or getattr(self, "_nn_closing", False):
             return super().done(r)
         self._nn_closing = True
+        try:
+            self.win._dialog_closed_at = time.monotonic() + 0.4      # Ausblenden dauert noch einen Moment
+        except Exception:
+            pass
         gd.animate_out(self, lambda: QDialog.done(self, r))
 
     def _folders(self):
@@ -15171,7 +15175,8 @@ class MainWindow(QMainWindow):
         d.setWindowModality(Qt.NonModal)
         d.setAttribute(Qt.WA_DeleteOnClose)
         self._settings_dlg = d
-        d.finished.connect(lambda _r: setattr(self, "_settings_dlg", None))
+        d.finished.connect(lambda _r: (setattr(self, "_settings_dlg", None),
+                                       setattr(self, "_dialog_closed_at", time.monotonic())))
         d.show()
 
     # ── Online-Informationen ──────────────────────────────────────────────
@@ -18536,6 +18541,11 @@ class MainWindow(QMainWindow):
             QApplication.instance().quit()
 
     def _close_by(self, why):
+        # Gerade ein Dialog (z. B. die Einstellungen) zugegangen? Dann war der Klick wohl für dessen ✕ gedacht
+        # und ist beim Ausblenden auf unserem ✕ darunter gelandet – nicht gleich NeoNote beenden.
+        if time.monotonic() - getattr(self, "_dialog_closed_at", 0.0) < 0.8:
+            crash_note(f"Klick auf {why} ignoriert – ein Dialog war gerade erst zugegangen")
+            return
         self._quit_why = why
         self.close()
 

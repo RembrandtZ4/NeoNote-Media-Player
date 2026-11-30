@@ -17,6 +17,7 @@
 - **Picture quality** (Settings ▸ Video): “High” uses sharper scaling filters, smooths banding in color gradients and converts HDR more accurately – for videos played with mpv, takes effect immediately. Default stays “Default”, as it needs a stronger graphics card.
 
 ### 🐞 Bug fixes
+- **Accidental quit:** a click meant for a closing dialog's ✕ (e.g. Settings) could land on NeoNote's own ✕ underneath and quit the player. Such clicks right after a dialog closes are now ignored.
 - **Log:** it now records why NeoNote was closed, and the log of the previous start is always kept as `crash-previous.log`.
 - **Arch: `makepkg -si` directly in the unpacked folder failed** (“en.json not found”); only `./install.sh` worked. Both work now.
 - **Windows: the installer sometimes opened behind other windows.** It now comes to the front.
