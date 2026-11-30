@@ -3942,6 +3942,8 @@ class _FastStartFile:
                 types = [t for t, *_ in top]
                 if b"moov" not in types or b"mdat" not in types or types.index(b"moov") < types.index(b"mdat"):
                     return None
+                if types.count(b"mdat") != 1 or types.count(b"moov") != 1:
+                    return None                       # mehrere Datenblöcke: Verschieben wäre nicht eindeutig
                 if sum(sz for _, _, sz, _ in top) != total:
                     return None                       # Datei unvollständig/ungewöhnlich → lieber unverändert
                 _, mpos, msize, _ = top[types.index(b"moov")]
@@ -12519,10 +12521,14 @@ class SettingsDialog(QDialog):
         def check_lb():
             tok = self.sc_lb_token.text().strip()
             self.sc_lb_status.setText(tr_("Prüfe …"))
+            def show(text):
+                try:
+                    self.sc_lb_status.setText(text)
+                except RuntimeError:                   # Einstellungen inzwischen geschlossen
+                    pass
             win.run_job(lambda: listenbrainz_call("validate-token", tok),
-                        lambda r: self.sc_lb_status.setText(tr_("Gültig – angemeldet als {0}").format(r.get("user_name"))
-                                                            if r.get("valid") else tr_("Token ungültig")),
-                        lambda m: self.sc_lb_status.setText(m))
+                        lambda r: show(tr_("Gültig – angemeldet als {0}").format(r.get("user_name"))
+                                       if r.get("valid") else tr_("Token ungültig")), show)
         lbt.clicked.connect(check_lb)
         self.sc_lfm = QCheckBox(tr_("An Last.fm melden")); self.sc_lfm.setChecked(cfg["lfm_on"])
         ov.addWidget(self.sc_lfm)
@@ -12562,11 +12568,20 @@ class SettingsDialog(QDialog):
                 win.settings.setValue("scrobble/lfm_sk", sk)
                 win.settings.setValue("scrobble/lfm_key", key); win.settings.setValue("scrobble/lfm_secret", sec)
                 win.settings.setValue("scrobble/lfm_user", (r.get("session") or {}).get("name", user))
-                self.sc_pw.clear(); self.sc_lfm.setChecked(True)
-                self.sc_lfm_status.setText(tr_("Angemeldet als {0}").format((r.get("session") or {}).get("name", user)))
                 win.scrobbler.configure(win.scrobble_config())
+                try:                                    # Dialog evtl. inzwischen geschlossen
+                    self.sc_pw.clear(); self.sc_lfm.setChecked(True)
+                    self.sc_lfm_status.setText(tr_("Angemeldet als {0}").format((r.get("session") or {}).get("name", user)))
+                except RuntimeError:
+                    pass
+
+            def fail(m):
+                try:
+                    self.sc_lfm_status.setText(m)
+                except RuntimeError:
+                    win.flash(m)
             win.run_job(lambda: lastfm_call({"method": "auth.getMobileSession", "username": user, "password": pw,
-                                             "api_key": key}, sec), ok, lambda m: self.sc_lfm_status.setText(m))
+                                             "api_key": key}, sec), ok, fail)
 
         def lfm_logout():
             win.settings.setValue("scrobble/lfm_sk", "")
@@ -12625,7 +12640,12 @@ class SettingsDialog(QDialog):
             else:
                 self.s_fw.setText(tr_("Firewall ({0}) aktiv – Streamen ist noch nicht freigegeben.").format(kind))
                 fwb.setEnabled(True)
-        fwb.clicked.connect(lambda: (win._cast_firewall_fix(), QTimer.singleShot(3500, fw_show)))
+        def fw_show_later():
+            try:
+                fw_show()
+            except RuntimeError:                       # Einstellungen inzwischen geschlossen
+                pass
+        fwb.clicked.connect(lambda: (win._cast_firewall_fix(), QTimer.singleShot(3500, fw_show_later)))
         self._after_show.append(fw_show)
         if IS_WIN:
             sv.addWidget(QLabel(tr_("<b>Standardplayer</b>")))
@@ -13246,10 +13266,22 @@ class SettingsDialog(QDialog):
         if not url or not user:
             self._jf_update(tr_("Bitte Adresse und Benutzer eintragen."))
             return
-        cli = Jellyfin(url, "", "", win.settings.value("jf/device_id", "") or "neonote", self.jf_q.currentData())
+        quality = self.jf_q.currentData()
+        cli = Jellyfin(url, "", "", win.settings.value("jf/device_id", "") or "neonote", quality)
         self.jf_btn.setEnabled(False); self._jf_update(tr_("Verbinde …"))
 
+        def ui(fn):
+            """Anzeige im Dialog – der darf inzwischen geschlossen sein (er blockiert den Player nicht mehr)."""
+            try:
+                fn()
+            except RuntimeError:
+                pass
+
         def go(public):
+            try:
+                self.isVisible()
+            except RuntimeError:                       # Einstellungen inzwischen geschlossen: nicht verbinden
+                return
             if public:
                 q = QMessageBox(QMessageBox.Warning, tr_("Unverschlüsselte Verbindung"), tr_(
                     "„{0}“ liegt nicht in deinem Heimnetz, und die Adresse beginnt mit http:// – Benutzername, Passwort "
@@ -13260,26 +13292,25 @@ class SettingsDialog(QDialog):
                 q.addButton(tr_("Abbrechen"), QMessageBox.RejectRole)
                 q.exec()
                 if q.clickedButton() is not go_on:
-                    self.jf_btn.setEnabled(True)
-                    self._jf_update(tr_("Nicht verbunden."))
+                    ui(lambda: (self.jf_btn.setEnabled(True), self._jf_update(tr_("Nicht verbunden."))))
                     return
             win.run_job(lambda: cli.login(user, pw), ok, fail)
 
         def ok(info):
-            self.jf_btn.setEnabled(True)
+            # erst speichern und verbinden, dann die Anzeige – auch wenn der Dialog schon zu ist
             st = win.settings
             st.setValue("jf/url", url); st.setValue("jf/user", info["user"])
             st.setValue("jf/user_id", cli.user_id); st.setValue("jf/server", info["server"])
             win._jf_store_token(cli.token, after=self._jf_update_safe)
-            st.setValue("jf/quality", self.jf_q.currentData())
-            self.jf_pw.clear()
+            st.setValue("jf/quality", quality)
             win._jf_setup()
             win.jf_refresh(quiet=False)
-            self._jf_update(tr_("✓ Verbunden mit {0} (Jellyfin {1}). Die Bibliothek wird geladen …").format(info['server'], info['version']))
+            ui(lambda: (self.jf_btn.setEnabled(True), self.jf_pw.clear(), self._jf_update(
+                tr_("✓ Verbunden mit {0} (Jellyfin {1}). Die Bibliothek wird geladen …").format(info['server'],
+                                                                                              info['version']))))
 
         def fail(msg):
-            self.jf_btn.setEnabled(True)
-            self._jf_update(f"✗ {msg}")
+            ui(lambda: (self.jf_btn.setEnabled(True), self._jf_update(f"✗ {msg}")))
         if url.lower().startswith("http://"):
             win.run_job(lambda: url_is_public(url), go, lambda _m: go(False))
         else:
@@ -14587,7 +14618,7 @@ class MainWindow(QMainWindow):
                 self.nav.viewport().update()
         if ev.type() == QEvent.DragLeave:
             mark(None)
-            return True
+            return False                               # die Navigation selbst soll es auch erfahren
         if not ev.mimeData().hasFormat(TRACKS_MIME):
             return False
         if ev.type() == QEvent.DragEnter:
@@ -18549,6 +18580,13 @@ class MainWindow(QMainWindow):
         if self._update_checker is not None and self._update_checker.isRunning():
             return
         if report:
+            raw = report
+
+            def report(text):                          # Einstellungen evtl. inzwischen geschlossen
+                try:
+                    raw(text)
+                except RuntimeError:
+                    pass
             report(tr_("Suche nach Updates …"))
         th = UpdateCheck(self, beta=self.settings.value("update/beta", False, type=bool))
         self._update_checker = th
