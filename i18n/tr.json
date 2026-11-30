@@ -924,5 +924,8 @@
  "„{0}“ liegt nicht in deinem Heimnetz, und die Adresse beginnt mit http:// – Benutzername, Passwort und Musik gehen dann unverschlüsselt durchs Internet und lassen sich unterwegs mitlesen.\n\nBesser: https:// verwenden (z. B. über einen Reverse-Proxy wie Caddy) oder über ein VPN wie WireGuard ins Heimnetz verbinden.": "“{0}” ev ağında değil ve adres http:// ile başlıyor – kullanıcı adı, parola ve müzik internette şifrelenmeden gider ve yolda okunabilir.\n\nDaha iyisi: https:// kullan (ör. Caddy gibi bir ters vekil sunucuyla) ya da WireGuard gibi bir VPN ile ev ağına bağlan.",
  "🔒 Das Anmeldezeichen liegt sicher in: {0}": "🔒 Oturum anahtarı güvenle şurada saklanıyor: {0}",
  "{0} Titel": "{0} parça",
- "{0} Titel zur Wiedergabeliste hinzugefügt.": "{0} parça çalma listesine eklendi."
+ "{0} Titel zur Wiedergabeliste hinzugefügt.": "{0} parça çalma listesine eklendi.",
+ "Steuerung und Titelleiste ausblenden, wenn die Maus das Fenster verlässt": "Fare pencereden çıkınca denetimleri ve başlık çubuğunu gizle",
+ "Eigene Fenstergröße für „Wird gespielt“ merken (wie im WMP12)": "«Şimdi çalıyor» için ayrı bir pencere boyutu hatırla (WMP12'deki gibi)",
+ "„Wird gespielt“": "«Şimdi çalıyor»"
 }

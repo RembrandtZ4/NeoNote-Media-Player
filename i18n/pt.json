@@ -924,5 +924,8 @@
  "„{0}“ liegt nicht in deinem Heimnetz, und die Adresse beginnt mit http:// – Benutzername, Passwort und Musik gehen dann unverschlüsselt durchs Internet und lassen sich unterwegs mitlesen.\n\nBesser: https:// verwenden (z. B. über einen Reverse-Proxy wie Caddy) oder über ein VPN wie WireGuard ins Heimnetz verbinden.": "“{0}” não está na sua rede doméstica e o endereço começa com http:// – usuário, senha e músicas passariam pela internet sem criptografia e poderiam ser lidos no caminho.\n\nMelhor: use https:// (p. ex. com um proxy reverso como o Caddy) ou conecte-se à rede doméstica por uma VPN como o WireGuard.",
  "🔒 Das Anmeldezeichen liegt sicher in: {0}": "🔒 O token de acesso está guardado com segurança em: {0}",
  "{0} Titel": "{0} faixas",
- "{0} Titel zur Wiedergabeliste hinzugefügt.": "{0} faixas adicionadas à playlist."
+ "{0} Titel zur Wiedergabeliste hinzugefügt.": "{0} faixas adicionadas à playlist.",
+ "Steuerung und Titelleiste ausblenden, wenn die Maus das Fenster verlässt": "Ocultar os controles e a barra de título quando o mouse sai da janela",
+ "Eigene Fenstergröße für „Wird gespielt“ merken (wie im WMP12)": "Lembrar um tamanho de janela próprio para «Tocando agora» (como no WMP12)",
+ "„Wird gespielt“": "«Tocando agora»"
 }

@@ -139,7 +139,7 @@ from PySide6.QtCore import (QParallelAnimationGroup, QDate, QMimeData, QTime, QP
                             QItemSelectionModel, QModelIndex, QPoint, QPointF, QRect,
                             QRectF, QSettings, QSize, Qt, QThread, QTimer,
                             QUrl, Signal, qVersion)
-from PySide6.QtGui import (QOpenGLContext, QOffscreenSurface, QSurfaceFormat, QRegion, QAction, QDrag, QHoverEvent, QActionGroup, QColor, QFont, QFontMetrics, QGuiApplication, QLinearGradient, QRadialGradient, QTransform,
+from PySide6.QtGui import (QCursor, QOpenGLContext, QOffscreenSurface, QSurfaceFormat, QRegion, QAction, QDrag, QHoverEvent, QActionGroup, QColor, QFont, QFontMetrics, QGuiApplication, QLinearGradient, QRadialGradient, QTransform,
                            QIcon, QImage, QImageReader, QKeySequence, QPainter,
                            QPainterPath, QPalette, QPen, QPixmap, QPolygonF,
                            QShortcut, QStandardItem, QStandardItemModel, QDesktopServices, QFontDatabase)
@@ -9943,6 +9943,9 @@ class VideoView(QWidget, LyricsPainter):
             self._paint_subtitle(p, r)
             return
         self._background(p, r)
+        if getattr(self.win, "_overlay", False):       # Musik: Steuerung schwebt unten, Titelzeile oben – frei halten
+            top = self.win.winbox.height() if self.win._winbox_on else 0
+            r = r.adjusted(0, top, 0, -self.win.controls.height())
         t = self.win.cur["t"] if self.win.cur else None
         self._ly_hits = []
         self._ly_area = None
@@ -9975,13 +9978,21 @@ class VideoView(QWidget, LyricsPainter):
         if self.win.vis_style != "off" and getattr(self, "_vis_vals", None) and not self.ended:
             self._paint_vis(p, r, t)
             return
-        S = int(max(110, min(r.height() * 0.42, r.width() * 0.4 if r.width() == self.width() else r.width() * 0.62, 380)))
-        cr = QRect(r.center().x() - S // 2, int(r.height() * 0.46) - S // 2, S, S)
+        small = r.height() < 300                     # kompaktes „Wird gespielt“-Fenster: nur das Cover, wie im WMP12
+        if small:
+            S = int(max(40, min(r.height() * 0.86, r.width() * 0.8)))
+            cr = QRect(r.center().x() - S // 2, r.center().y() - S // 2, S, S)
+        else:
+            S = int(max(110, min(r.height() * 0.42, r.width() * 0.4 if r.width() == self.width() else r.width() * 0.62, 380)))
+            cr = QRect(r.center().x() - S // 2, r.top() + int(r.height() * 0.46) - S // 2, S, S)
         pm = self.win.covers.get(t["cover"] if t else "", S)
         if self.ended:
             p.setOpacity(0.25)
         p.setPen(Qt.NoPen); p.setBrush(QColor(0, 0, 0, 120)); p.drawRect(QRectF(cr).translated(0, 8))
         p.drawPixmap(cr, pm)
+        if small:
+            p.setOpacity(1.0)
+            return
         # Spiegelung unter dem Cover
         refl = QImage(S, S // 3, QImage.Format_ARGB32_Premultiplied); refl.fill(Qt.transparent)
         rp = QPainter(refl)
@@ -11531,6 +11542,14 @@ class ThemePage(QWidget):
         gh.setObjectName("hint"); gh.setWordWrap(True)
         form.addRow("", self.glassdlg)
         form.addRow("", gh)
+        self.np_hide = QCheckBox(tr_("Steuerung und Titelleiste ausblenden, wenn die Maus das Fenster verlässt"))
+        self.np_hide.setChecked(win.settings.value("ui/np_autohide", True, type=bool))
+        self.np_hide.toggled.connect(lambda v: (win.settings.setValue("ui/np_autohide", v), win._sync_overlay()))
+        self.np_size = QCheckBox(tr_("Eigene Fenstergröße für „Wird gespielt“ merken (wie im WMP12)"))
+        self.np_size.setChecked(win.settings.value("ui/np_own_size", True, type=bool))
+        self.np_size.toggled.connect(lambda v: win.settings.setValue("ui/np_own_size", v))
+        form.addRow(tr_("„Wird gespielt“"), self.np_hide)
+        form.addRow("", self.np_size)
         self.tips = QCheckBox(tr_("Kurzinfos über Knöpfen und Symbolen anzeigen"))
         self.tips.setChecked(win.settings.value("ui/tips_buttons", True, type=bool))
         self.tips.toggled.connect(lambda v: win.settings.setValue("ui/tips_buttons", v))
@@ -13361,6 +13380,8 @@ class MainWindow(QMainWindow):
         self._scroll_pos = {}
         self._ovl_video = False
         self._fades = {}
+        self._np_hide_timer = QTimer(self, singleShot=True, interval=700)
+        self._np_hide_timer.timeout.connect(self._np_mouse_gone)
         self._fs_timer = QTimer(self, singleShot=True, interval=2500)
         self._fs_timer.timeout.connect(self._fs_hide_controls)
         self.setAcceptDrops(True)
@@ -13611,6 +13632,7 @@ class MainWindow(QMainWindow):
         if self.np_mode:
             return
         self.np_mode = True
+        self._np_geometry(True)
         widgets = [self.cmdbar, self.nav, self.qpanel, self.update_bar]
         if not self.frameless:
             widgets.append(self.topbar)
@@ -13631,6 +13653,7 @@ class MainWindow(QMainWindow):
             return
         self.np_mode = False
         self._fs_timer.stop()
+        self._np_hide_timer.stop()
         self._sync_overlay()
         for w in (self.topbar, self.nav, self.controls):
             w.show()
@@ -13641,7 +13664,58 @@ class MainWindow(QMainWindow):
         self.video.set_np_mode(False)
         self._update_np_vis()
         self._update_mode_btn()
+        self._np_geometry(False)
+        self._layout_controls()
         self.render()
+
+    LIB_MIN, NP_MIN = (960, 580), (320, 280)
+
+    def _np_geometry(self, to_np):
+        """Wie im WMP12: Bibliothek und „Wird gespielt“ haben jede ihre eigene Fenstergröße. Beim Umschalten
+        die alte merken und die andere wiederherstellen; „Wird gespielt“ darf dabei viel kleiner werden."""
+        st = self.settings
+        if to_np:
+            self.setMinimumSize(*self.NP_MIN)
+        if self._fs or self.isMaximized() or self.isFullScreen() or not self.isVisible() \
+                or not st.value("ui/np_own_size", True, type=bool):
+            if not to_np:
+                self.setMinimumSize(*self.LIB_MIN)
+            return
+        st.setValue("window/geo_lib" if to_np else "window/geo_np", self.geometry())
+        target = st.value("window/geo_np" if to_np else "window/geo_lib")
+        if not to_np:
+            self.setMinimumSize(*self.LIB_MIN)
+        if isinstance(target, QRect) and target.isValid():
+            scr = QGuiApplication.screenAt(target.center()) or self.screen()
+            if scr is not None and scr.availableGeometry().intersects(target):
+                self.setGeometry(target)
+
+    def _np_autohide(self):
+        return self.settings.value("ui/np_autohide", True, type=bool)
+
+    def enterEvent(self, e):
+        super().enterEvent(e)
+        if getattr(self, "np_mode", False):
+            self._np_hide_timer.stop()
+            if self._overlay and not self.video.has_video:
+                self._fade_to(True)
+
+    def leaveEvent(self, e):
+        super().leaveEvent(e)
+        if getattr(self, "np_mode", False) and self._overlay and not self.video.has_video:
+            self._np_hide_timer.start()
+
+    def _np_mouse_gone(self):
+        """Musik in „Wird gespielt“: Maus hat das Fenster verlassen – Steuerung und Titelleiste ausblenden,
+        wie im WMP12. Nicht, solange ein Menü offen ist oder die Maus doch wieder drin ist."""
+        if not (self.np_mode and self._overlay) or self.video.has_video:
+            return
+        if QApplication.activePopupWidget() is not None or QApplication.activeModalWidget() is not None:
+            self._np_hide_timer.start()
+            return
+        if self.frameGeometry().contains(QCursor.pos()):
+            return
+        self._fade_to(False)
 
     def toggle_np_mode(self):
         self.exit_np_mode() if self.np_mode else self.enter_np_mode()
@@ -13689,7 +13763,7 @@ class MainWindow(QMainWindow):
         oben bleiben nur Minimieren/Maximieren/Schließen."""
         # Nur bei Videos: Steuerleiste und schmale Fensterleiste schweben über dem Bild und blenden aus.
         # Bei Musik bleibt es wie im WMP12: normale Titelleiste oben (ohne Suche), Steuerleiste unten.
-        want = bool(self.np_mode and self.video.has_video)
+        want = bool(self.np_mode and (self.video.has_video or self._np_autohide()))
         vid = want
         winbox = bool(want and self.frameless and not self._fs)
         self.search.setVisible(not self.np_mode)
@@ -13717,6 +13791,7 @@ class MainWindow(QMainWindow):
             c.style().unpolish(c); c.style().polish(c)
         self._overlay = want
         self._winbox_on = winbox
+        self.video.update()
         self.winbox.setVisible(winbox)
         # schlanke Ansicht: Titelleiste weg, Bibliotheks-Knopf im Bild weg (gibt es unten in der Leiste)
         if want or winbox:
@@ -15504,7 +15579,9 @@ class MainWindow(QMainWindow):
         self._vis_timer = QTimer(self, interval=40); self._vis_timer.timeout.connect(self._vis_tick)
         self._bvis_timer = QTimer(self, interval=33); self._bvis_timer.timeout.connect(self._bvis_tick)
         infow = QWidget(); infow.setLayout(info); infow.setFixedWidth(320); self._ctl_left = infow
-        row.addWidget(infow); row.addStretch()
+        row.addWidget(infow)
+        self._ctl_lpad = QWidget(); self._ctl_lpad.hide(); row.addWidget(self._ctl_lpad)   # kompakt: Gegengewicht
+        row.addStretch()
 
         self.btn_shuffle = self._icon_btn("shuffle", 20, tr_("Zufällige Wiedergabe"), self.toggle_shuffle, True, "ctl")
         self.btn_repeat = QToolButton(); self.btn_repeat.setObjectName("ctl"); self.btn_repeat.setCheckable(True)
@@ -15535,12 +15612,24 @@ class MainWindow(QMainWindow):
         # Mittelgruppe: Zeit | Knöpfe | Lautstärke – als kompakter Block mittig
         ctr = QWidget(); self._ctl_center = ctr
         cl = QHBoxLayout(ctr); cl.setContentsMargins(0, 0, 0, 0); cl.setSpacing(4)
-        cl.addWidget(self.lbl_time); cl.addSpacing(2)
-        cl.addWidget(self.btn_shuffle); cl.addWidget(self.btn_repeat); cl.addSpacing(12)
-        for w in (self.btn_stop, self.btn_prev, self.btn_play, self.btn_next):
+
+        def box(widgets, margins=(0, 0, 0, 0)):
+            """Gruppe, die sich im kompakten „Wird gespielt“-Fenster als Ganzes ausblenden lässt – die Knöpfe
+            selbst behalten ihre eigene Sichtbarkeit (z. B. Streamen unter „Funktionen“ ausgeschaltet)."""
+            b = QWidget(); bl = QHBoxLayout(b); bl.setContentsMargins(*margins); bl.setSpacing(4)
+            for w in widgets:
+                bl.addWidget(w)
+            return b
+        self._cbox_time = box([self.lbl_time], (0, 0, 2, 0))
+        self._cbox_sr = box([self.btn_shuffle, self.btn_repeat], (0, 0, 12, 0))
+        self._cbox_stop = box([self.btn_stop])
+        self._cbox_vol = box([self.vol])
+        self._cbox_mute = box([self.btn_mute, self._cbox_vol], (12, 0, 0, 0))
+        self._cbox_cast = box([self.btn_cast], (4, 0, 0, 0))
+        cl.addWidget(self._cbox_time); cl.addWidget(self._cbox_sr); cl.addWidget(self._cbox_stop)
+        for w in (self.btn_prev, self.btn_play, self.btn_next):
             cl.addWidget(w)
-        cl.addSpacing(12); cl.addWidget(self.btn_mute); cl.addWidget(self.vol)
-        cl.addSpacing(4); cl.addWidget(self.btn_cast)
+        cl.addWidget(self._cbox_mute); cl.addWidget(self._cbox_cast)
         # Gegengewicht: Knöpfe + Lautstärke sind rechts breiter als Zeit + Zufall/Wiederholen links
         self._ctl_pad = QWidget(); self._ctl_pad.setFixedWidth(0); cl.addWidget(self._ctl_pad)
         row.addWidget(ctr)
@@ -15574,20 +15663,56 @@ class MainWindow(QMainWindow):
         self.btn_speed.setMenu(self.build_speed_menu(self.btn_speed))
         self.btn_speed.hide()
         rl.addWidget(self.btn_speed)
-        rl.addWidget(self.btn_tracks); rl.addWidget(self.btn_info); rl.addWidget(self.btn_lyrics); rl.addWidget(self.btn_eq); rl.addWidget(self.btn_mini); rl.addWidget(self.btn_mode)
+        rl.addWidget(self.btn_tracks); rl.addWidget(self.btn_info); rl.addWidget(self.btn_lyrics); rl.addWidget(self.btn_eq); rl.addWidget(self.btn_mini)
+        # alles rechts außer dem Moduswechsel als Gruppe – im kompakten Fenster ausgeblendet
+        extras = QWidget(); el = QHBoxLayout(extras); el.setContentsMargins(0, 0, 0, 0); el.setSpacing(2)
+        while rl.count():
+            it = rl.takeAt(0)
+            if it.widget() is not None:
+                el.addWidget(it.widget())
+            else:
+                el.addStretch()
+        self._ctl_extras = extras
+        self._ctl_level = 0
+        rl.addWidget(extras); rl.addWidget(self.btn_mode)
         row.addWidget(rightw)
         v.addLayout(row)
         bar.installEventFilter(self)
         return bar
 
+    # Breitengrenzen der Steuerleiste im „Wird gespielt“-Fenster (wie im WMP12: je schmaler, desto weniger)
+    CTL_COMPACT = (860, 560, 400)
+
+    def _compact_level(self):
+        if not (self.np_mode and not self._fs):
+            return 0
+        w = self.controls.width()
+        return sum(w < x for x in self.CTL_COMPACT)
+
     def _layout_controls(self):
-        """Seitenbereiche gleich breit halten (schrumpfen bei kleinen Fenstern), Play-Button exakt mittig."""
+        """Seitenbereiche gleich breit halten (schrumpfen bei kleinen Fenstern), Play-Button exakt mittig.
+        Im „Wird gespielt“-Modus bei schmalem Fenster schrittweise kompakter: erst Titel/Cover links und die
+        Extras rechts weg, dann Zeit, Zufall/Wiederholen, Lautstärkeregler und Streamen, zuletzt Beenden."""
         c = self.controls
         if not hasattr(self, "_ctl_center"):
             return
+        lvl = self._compact_level()
+        if lvl != getattr(self, "_ctl_level", 0):
+            self._ctl_level = lvl
+            self._ctl_left.setVisible(lvl == 0); self._ctl_extras.setVisible(lvl == 0)
+            self._ctl_lpad.setVisible(lvl > 0)
+            for b in (self._cbox_time, self._cbox_sr, self._cbox_vol, self._cbox_cast):
+                b.setVisible(lvl < 2)
+            self._cbox_stop.setVisible(lvl < 3)
+        if lvl:
+            side = self.btn_mode.sizeHint().width() + 4
+            for w in (self._ctl_lpad, self._ctl_right):
+                if w.width() != side:
+                    w.setFixedWidth(side)
+            return
         cw = self._ctl_center.layout().sizeHint().width()
         side = int(max(150, min(320, (c.width() - 28 - cw) / 2 - 6)))
-        if self._ctl_left.width() != side:
+        if self._ctl_left.width() != side or self._ctl_right.width() != side:
             self._ctl_left.setFixedWidth(side); self._ctl_right.setFixedWidth(side)
 
     def _video_crash_guard(self):
@@ -18396,6 +18521,10 @@ class MainWindow(QMainWindow):
         if not self._fs:
             self.settings.setValue("window/geometry", self.saveGeometry())
             self.settings.setValue("window/maximized", self.isMaximized())
+            in_np = bool(self.np_mode and not self.isMaximized())
+            if in_np:
+                self.settings.setValue("window/geo_np", self.geometry())
+            self.settings.setValue("window/closed_in_np", in_np)
         if self.state and not str(self.state).startswith(("search", "np", "playing")):
             self.settings.setValue("session/view", self.state)
         self._save_history()
@@ -19615,6 +19744,9 @@ def main():
     geo = s.value("window/geometry")
     if geo:
         w.restoreGeometry(geo)
+    lib = s.value("window/geo_lib")
+    if s.value("window/closed_in_np", False, type=bool) and isinstance(lib, QRect) and lib.isValid():
+        w.setGeometry(lib)                         # zuletzt in „Wird gespielt“ beendet: Bibliotheksgröße
     close_boot_splash()                           # falls ohne eigenes Startbild gestartet
     for ms in (500, 2000, 6000):                  # Sicherheitsnetz: das Startbild des Starters liegt immer oben –
         QTimer.singleShot(ms, close_boot_splash)  # bleibt es hängen, würde es das Programm verdecken

@@ -924,5 +924,8 @@
  "„{0}“ liegt nicht in deinem Heimnetz, und die Adresse beginnt mit http:// – Benutzername, Passwort und Musik gehen dann unverschlüsselt durchs Internet und lassen sich unterwegs mitlesen.\n\nBesser: https:// verwenden (z. B. über einen Reverse-Proxy wie Caddy) oder über ein VPN wie WireGuard ins Heimnetz verbinden.": "«{0}» находится не в вашей домашней сети, а адрес начинается с http:// — имя пользователя, пароль и музыка будут передаваться через интернет без шифрования, и их можно перехватить по пути.\n\nЛучше: используйте https:// (например, через обратный прокси вроде Caddy) или подключайтесь к домашней сети через VPN, например WireGuard.",
  "🔒 Das Anmeldezeichen liegt sicher in: {0}": "🔒 Токен входа надёжно хранится в: {0}",
  "{0} Titel": "Треков: {0}",
- "{0} Titel zur Wiedergabeliste hinzugefügt.": "Добавлено в список воспроизведения треков: {0}."
+ "{0} Titel zur Wiedergabeliste hinzugefügt.": "Добавлено в список воспроизведения треков: {0}.",
+ "Steuerung und Titelleiste ausblenden, wenn die Maus das Fenster verlässt": "Скрывать управление и заголовок, когда указатель покидает окно",
+ "Eigene Fenstergröße für „Wird gespielt“ merken (wie im WMP12)": "Запоминать отдельный размер окна для «Сейчас играет» (как в WMP12)",
+ "„Wird gespielt“": "«Сейчас играет»"
 }
