@@ -1,0 +1,46 @@
+# Website (docs/) und Flatpak-Repository (Zweig „flatpak-repo“) gemeinsam auf GitHub Pages veröffentlichen.
+# Das Repository liegt danach unter https://rembrandtz4.github.io/NeoNote-Media-Player/flatpak/ –
+# installierte Flatpaks holen sich dort ihre Updates (Discover, GNOME Software, „flatpak update“).
+name: Website und Flatpak-Repository
+on:
+  push:
+    branches: [main]
+    paths:
+      - docs/**
+      - .github/workflows/pages.yml
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: pages
+  cancel-in-progress: false
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          path: main
+      - name: Website und Repository zusammenstellen
+        run: |
+          mkdir -p site
+          cp -a main/docs/. site/
+          if git ls-remote --exit-code "https://github.com/${GITHUB_REPOSITORY}.git" flatpak-repo >/dev/null; then
+            git clone --depth 1 --branch flatpak-repo "https://github.com/${GITHUB_REPOSITORY}.git" fp
+            rm -rf fp/.git
+            mkdir -p site/flatpak
+            cp -a fp/. site/flatpak/
+          fi
+          du -sh site site/flatpak 2>/dev/null || true
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+      - id: deploy
+        uses: actions/deploy-pages@v4

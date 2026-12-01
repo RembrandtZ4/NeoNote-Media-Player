@@ -5,6 +5,13 @@
 ## Next version (in progress)
 
 ### ⚡ Improvements
+- **Updating the library gives feedback:** Organize ▸ “Update library” (new: **F5**) shows “Checking library …” and ends with a short message – “3 new, 1 removed” or “Library is up to date”. If nothing changed, the covers are no longer reloaded. “Rescan everything…” (with tags and covers) is now in the menu too. The status in the settings no longer stays at “Scanning …”.
+- **Music on network drives** (NAS, Samba, NFS): Linux doesn't report changes there, so NeoNote now checks those folders when you return to the window, open the library, after standby, at startup and with F5 – not on a timer, so a sleeping NAS isn't woken up needlessly. If the NAS is off, its tracks stay in the library instead of disappearing.
+- **Edit album info:** right-click on album, artist, genre or year next to the cover ▸ a small window changes all four for every track of the album (clicking them still opens the view as before).
+- **Internet radio:** Next/Previous switch to the next/previous station (like a car radio) instead of restarting the stream. The progress bar is disabled for live streams and the time shows “Live · 12:34”. NeoNote no longer waits forever on a station that doesn't answer, and without a working sound output it says so instead of skipping track after track.
+- **Flatpak with automatic updates:** every version, betas included, now comes as a Flatpak – with its own update source, so Discover, GNOME Software or `flatpak update` keep it up to date (stable and beta channel). Automatic test builds now say so in “About” and no longer show update notices.
+- **Hang watchdog:** if the window stops responding for more than 5 seconds, the log records where exactly NeoNote was stuck and for how long – so a report like “it hung while playing radio” can be tracked down.
+- “Recently played” and “Most played” update right away when a track is counted while you look at them.
 - **Drop-down lists** (e.g. streaming quality) now show a small arrow, so it's clear they open a menu.
 - **Volume icon** shows the level like in Windows: one, two or three sound waves, and crossed out when muted or at 0 %. Muting also moves the volume slider to 0 and back again; dragging the slider while muted unmutes.
 - **Videos:** the window now adapts to the video's aspect ratio when it opens – no black bars. A right-click menu in the video offers aspect ratio (automatic, 16:9, 4:3, 21:9, 1:1), size (50 %, 100 %, 200 %, fit window to video) and full screen. Closing the window while NeoNote keeps running in the system tray now stops a video and returns to the library, instead of letting it play on unseen (music keeps playing).
@@ -18,6 +25,11 @@
 - **Picture quality** (Settings ▸ Video): “High” uses sharper scaling filters, smooths banding in color gradients and converts HDR more accurately – for videos played with mpv, takes effect immediately. Default stays “Default”, as it needs a stronger graphics card.
 
 ### 🐞 Bug fixes
+- **GNOME, XFCE, Cinnamon & co.:** the window could be completely see-through (only text and buttons visible). Without background blur – which only KDE Plasma and Windows offer – NeoNote now stays opaque; opacity and blur are greyed out there with a short explanation.
+- **Renaming in the track list** (F2): the edit field had no background, so the old name showed through what you typed. Fixed.
+- **Tooltips** now have the same spacing left and right (they could be a bit wider on the right).
+- **No system tray** (e.g. GNOME without the AppIndicator extension): the tray options are greyed out with a hint instead of doing nothing.
+- **Flatpak:** keeping the computer awake during playback now works on every desktop (via the desktop portal); before, GNOME could put the computer to sleep while music was playing. Media controls report the correct app name, and the log notes whether they connected.
 - **Settings closed too early:** closing the settings while Jellyfin or Last.fm was still signing in lost the sign-in (and an update check started there could get lost). It now completes in the background.
 - **Sign-in fields:** pressing Enter in the Jellyfin or Last.fm sign-in fields now connects instead of closing the settings (and losing what you typed). Password fields have an eye button to show the password.
 - **Casting, more robust:** AirPlay now always uses a buffer of at least 2 s (the Yamaha only reports 0.1 s, so small Wi-Fi hiccups made it hang), reconnects for up to ~35 s if the receiver restarts, and hangs up faster on a dead connection. DLNA retries Play when a device isn't ready yet right after loading (“501 Action Failed”), takes the track length from the file, and resumes after 10 s instead of a minute if the device stops mid-track. After such a restart NeoNote checks that the device really jumped back to the old position and repeats the jump if it didn't. A device that still fetches data but reports a frozen playing time (Yamaha after a Wi-Fi dropout) is no longer restarted needlessly.

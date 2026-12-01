@@ -215,6 +215,7 @@ JF_OFFLINE_DIR = DATA_DIR / "jellyfin-offline"
 PLAYLIST_DIR = DATA_DIR / "playlists"
 APP_VERSION = "1.3.3"
 APP_DATE = "2026-11-27"
+APP_BUILD = ""          # automatische Testbauten tragen hier „Test <Datum> <Stand>“ (setzt der Workflow)
 APP_AUTHOR = "RembrandtZ4"
 
 # ── Sprache ───────────────────────────────────────────────────────────────
@@ -346,6 +347,15 @@ def mix(a, b, t):
                   round(a.blue() + (b.blue() - a.blue()) * t))
 
 
+def glass_supported():
+    """Durchscheinende Fenster nur, wo der Desktop sie sauber darstellt und dahinter weichzeichnen kann:
+    Windows und KDE Plasma. Anderswo (GNOME, XFCE, Cinnamon …) war das Fenster teils komplett durchsichtig
+    statt leicht durchscheinend – dort bleibt es deckend. NEONOTE_GLASS=1 erlaubt es trotzdem."""
+    if IS_WIN or os.environ.get("NEONOTE_GLASS") == "1":
+        return True
+    return "KDE" in os.environ.get("XDG_CURRENT_DESKTOP", "").upper()
+
+
 class Theme:
     def __init__(self, d):
         self.update(d)
@@ -354,7 +364,7 @@ class Theme:
         self.d = dict(d)
         self.accent = QColor(d["accent"])
         self.bg = QColor(d["bg"])
-        self.alpha = max(0.2, min(1.0, d["opacity"] / 100.0))
+        self.alpha = max(0.2, min(1.0, d["opacity"] / 100.0)) if glass_supported() else 1.0
         self.dark = self.bg.lightnessF() < 0.5
         self.fg = QColor("#e9ecf1") if self.dark else QColor("#1b1e24")
         self.dim = QColor("#97a0ae") if self.dark else QColor("#5d6471")
@@ -1095,7 +1105,8 @@ class GlassDialogs(QObject):
         if not self.tips_active():                 # abgeschaltet: wieder der schlichte, deckende Kasten
             tip.setStyleSheet("")
             return
-        blur = bool(self.win.theme_dict.get("blur"))
+        blur = bool(self.win.theme_dict.get("blur")) and glass_supported()
+        glass = glass_supported()
         bg = QColor(T.solid)
         if isinstance(tip, QMenu):
             r = GlassDialogs.RADIUS
@@ -1105,12 +1116,14 @@ class GlassDialogs(QObject):
         else:
             # Kurzinfos zarter: durchscheinender als das Fenster, feiner Rand
             r = max(GlassDialogs.RADIUS - 4, 4)
-            bg.setAlphaF(T.alpha * 0.82 if blur else max(T.alpha * 0.9, 0.8))
+            bg.setAlphaF(T.alpha * 0.82 if blur else max(T.alpha * 0.9, 0.8) if glass else 1.0)
             ss = (f"QToolTip {{ background: {css(bg)}; color: {css(T.fg)}; border: 1px solid {css(T.ov(0.09))};"
                   f" border-radius: {r}px; padding: 1px 4px; }}")
         if tip.styleSheet() != ss:                 # nur bei Änderung – ein neuer Stil löst sonst wieder ein Polish aus
             tip.setStyleSheet(ss)
         tip._nn_r = r
+        if isinstance(tip, QLabel) and not tip.alignment() & Qt.AlignHCenter:
+            tip.setAlignment(Qt.AlignCenter)       # gleicher Abstand links und rechts, auch wenn Qt großzügig misst
         if t == QEvent.Show and not isinstance(tip, QMenu):
             hint = tip.sizeHint()
             if tip.width() < hint.width() or tip.height() < hint.height():
@@ -1219,7 +1232,7 @@ def win_popup_shape(widget, radius):
 
 def set_window_blur(widget, on, radius=0):
     """Weichzeichner hinter dem Fenster: KWin unter Linux, DWM unter Windows 10/11."""
-    on = on and not SAFE_MODE                     # sicherer Modus: keine Effekte des Fenstermanagers
+    on = on and not SAFE_MODE and glass_supported()   # sicherer Modus: keine Effekte des Fenstermanagers
     if IS_WIN:
         return set_win_blur(widget, on, radius)
     return set_kde_blur(widget, on, radius)
@@ -2550,7 +2563,35 @@ class SleepGuard:
             raise RuntimeError(reply.body)
         return reply.body
 
+    def _portal(self, mode):
+        """Flatpak: Sperre über das Desktop-Portal – die einzige, die aus der Sandbox auf jedem Desktop geht.
+        4 = Standby verhindern, 8 = Bildschirm/Sperre verhindern."""
+        flags = 0 if not mode else (4 | 8 if mode == "video" else 4)
+        cur = getattr(self, "_portal_h", None)
+        if cur and cur[1] == flags:
+            return
+        if cur:
+            self._portal_h = None
+            try:
+                self._call(cur[0], "org.freedesktop.portal.Desktop", "org.freedesktop.portal.Request", "Close", "", ())
+            except Exception:
+                pass
+        if flags:
+            try:
+                h = self._call("/org/freedesktop/portal/desktop", "org.freedesktop.portal.Desktop",
+                               "org.freedesktop.portal.Inhibit", "Inhibit", "sua{sv}",
+                               ("", flags, {"reason": ("s", self.REASON)}))[0]
+                self._portal_h = (h, flags)
+                if not getattr(self, "_portal_noted", False):
+                    self._portal_noted = True
+                    crash_note("Standby-Sperre über das Desktop-Portal aktiv")
+            except Exception as e:
+                crash_note(f"Standby-Sperre über das Portal nicht möglich: {e}")
+
     def _linux(self, mode):
+        if FLATPAK_ID:
+            self._portal(mode)
+            return
         if mode and self._pm is None:
             try:
                 ck = self._call("/org/freedesktop/PowerManagement/Inhibit", "org.freedesktop.PowerManagement",
@@ -2825,7 +2866,7 @@ class Mpris(QObject):
         root = {
             "CanQuit": ("b", True), "CanRaise": ("b", True), "HasTrackList": ("b", False),
             "Fullscreen": ("b", bool(w._fs)), "CanSetFullscreen": ("b", True),
-            "Identity": ("s", APP_TITLE), "DesktopEntry": ("s", "neonote"),
+            "Identity": ("s", APP_TITLE), "DesktopEntry": ("s", FLATPAK_ID or "neonote"),
             "SupportedUriSchemes": ("as", ["file", "http", "https"]),
             "SupportedMimeTypes": ("as", MPRIS_MIMES),
         }
@@ -2926,8 +2967,12 @@ class Mpris(QObject):
             from jeepney.bus_messages import message_bus
             from jeepney.io.blocking import open_dbus_connection
             conn = open_dbus_connection(bus="SESSION")
-            conn.send_and_get_reply(message_bus.RequestName(MPRIS_NAME), timeout=3)
-        except Exception:
+            r = conn.send_and_get_reply(message_bus.RequestName(MPRIS_NAME), timeout=3)
+            code = r.body[0] if r.body else None
+            crash_note("Mediensteuerung (MPRIS) verbunden" if code in (1, 4) else
+                       f"Mediensteuerung (MPRIS): Name nicht erhalten (Antwort {code})")
+        except Exception as e:
+            crash_note(f"Mediensteuerung (MPRIS) nicht verfügbar: {e}")
             return
         while not self.stop_ev.is_set():
             try:
@@ -3110,6 +3155,11 @@ class MpvBackend(QObject):
                 try:
                     with _MPV_LIFE:
                         self.m = mpv.MPV(**opts, **extra)
+                    for k, v in (("network-timeout", "15"), ("audio-fallback-to-null", "yes")):
+                        try:        # Radio/Netz: nicht ewig auf einen Sender warten; ohne Tonausgabe weiterlaufen
+                            self.m[k] = v       # (sonst springt jeder Titel sofort weiter – wirkt wie ein Hänger)
+                        except Exception:
+                            pass
                     break
                 except Exception:
                     if not extra and attempt:
@@ -6228,6 +6278,17 @@ class Engine(QObject):
     def on_mpv_video(self):
         return self.mv is not None and self.b is self.mv
 
+    def audio_output(self):
+        """Name der Tonausgabe von mpv („pipewire“, „pulse“, „wasapi“ …) – „null“: keine gefunden. None: unbekannt."""
+        b = self.b
+        m = getattr(b, "m", None)
+        if m is None:
+            return None
+        try:
+            return m.current_ao
+        except Exception:
+            return None
+
     def video_dims(self):
         """Anzeigegröße des laufenden Videos in Pixeln (mit nicht-quadratischen Pixeln verrechnet) – oder None."""
         if self.on_mpv_video():
@@ -7368,8 +7429,10 @@ def is_beta(v=None):
 
 
 def version_label(v=None):
+    own = v is None or v == APP_VERSION
     v = v or APP_VERSION
-    return f"{v} Beta" if is_beta(v) else v
+    lbl = f"{v} Beta" if is_beta(v) else v
+    return f"{lbl} ({APP_BUILD})" if own and APP_BUILD else lbl
 
 
 def is_newer(v):
@@ -7879,7 +7942,7 @@ class AboutPage(QWidget):
         lay.addLayout(grid)
         copy = QPushButton(tr_("Versionen kopieren")); copy.setObjectName("ghost")
         copy.setToolTip(tr_("Für Fehlermeldungen auf GitHub"))
-        txt = f"{APP_NAME} {APP_VERSION} ({APP_DATE}), {platform.system()} {platform.release()}\n" + \
+        txt = f"{APP_NAME} {version_label()} ({APP_DATE}), {platform.system()} {platform.release()}\n" + \
               "\n".join(f"{n}: {v}" for n, v, _l in rows[:6] if v)
         copy.clicked.connect(lambda: (QApplication.clipboard().setText(txt), copy.setText(tr_("Kopiert"))))
         lay.addWidget(copy, 0, Qt.AlignLeft)
@@ -8155,6 +8218,35 @@ class EqualizerDialog(QDialog):
 # ════════════════════════════════════════════════════════════════════════════
 #  Bibliothek & Statistik
 # ════════════════════════════════════════════════════════════════════════════
+_NET_FS = {"cifs", "smb3", "smbfs", "nfs", "nfs4", "fuse.sshfs", "fuse.gvfsd-fuse", "fuse.rclone", "davfs",
+           "fuse.davfs2", "afs", "ceph", "glusterfs", "fuse.glusterfs", "9p", "fuse.smbnetfs", "fuse.curlftpfs"}
+
+
+def is_network_path(path):
+    """Liegt der Ordner auf einem Netzlaufwerk (NAS, Samba, NFS …)? Dort meldet Linux Änderungen nicht von selbst."""
+    try:
+        if IS_WIN:
+            if str(path).startswith(("\\\\", "//")):
+                return True
+            drive = os.path.splitdrive(os.path.abspath(path))[0]
+            return bool(drive) and ctypes.windll.kernel32.GetDriveTypeW(drive + "\\") == 4    # DRIVE_REMOTE
+        real = os.path.realpath(path)
+        if "/gvfs/" in real:
+            return True
+        best, fs = "", ""
+        with open("/proc/mounts", encoding="utf-8", errors="replace") as f:
+            for line in f:
+                parts = line.split()
+                if len(parts) < 3:
+                    continue
+                mp = parts[1].replace("\\040", " ")
+                if (real == mp or real.startswith(mp.rstrip("/") + "/")) and len(mp) > len(best):
+                    best, fs = mp, parts[2]
+        return fs in _NET_FS
+    except Exception:
+        return False
+
+
 class Scanner(QThread):
     progress = Signal(int, int)
     finished_scan = Signal(list)
@@ -8166,10 +8258,16 @@ class Scanner(QThread):
         self.extra = list(extra)
         self.known = known or {}
         self.changed = 0
+        self.unreachable = []                   # Musikordner, die gerade nicht erreichbar sind (NAS aus, Platte ab)
 
     def _walk(self, folder, files, dirs):
         """Ordner rekursiv durchgehen. os.scandir liefert unter Windows Größe und Änderungszeit gleich mit –
         bei tausenden Dateien spart das einen Großteil der Zeit beim Prüfen auf Änderungen."""
+        try:                                        # Musikordner selbst nicht lesbar: nicht erreichbar
+            with os.scandir(folder) as it0:
+                empty = next(it0, None) is None
+        except OSError:
+            return False
         stack = [folder]
         n = 0
         seen = self.__dict__.setdefault("_seen_dirs", set())
@@ -8200,11 +8298,24 @@ class Scanner(QThread):
             n += 1
             if n % 50 == 0:
                 time.sleep(0)                   # Oberfläche nicht ausbremsen
+        return not empty
+
+    def _known_under(self, folder):
+        base = os.path.normcase(os.path.join(folder, ""))
+        return {p: t for p, t in self.known.items() if os.path.normcase(p).startswith(base)}
 
     def run(self):
-        found, dirs = {}, []
+        found, dirs, kept = {}, [], {}
         for folder in self.folders:
-            self._walk(folder, found, dirs)
+            before = len(found)
+            if not self._walk(folder, found, dirs) and len(found) == before:
+                # Nicht erreichbar oder leer (z. B. NAS aus, Freigabe nicht eingehängt): bisherige Titel behalten,
+                # statt sie aus der Bibliothek zu werfen. Wirklich gelöschte Musik verschwindet beim nächsten Einlesen,
+                # sobald der Ordner wieder etwas enthält – oder wenn er aus der Liste genommen wird.
+                old = self._known_under(folder)
+                if old:
+                    kept.update(old)
+                    self.unreachable.append(folder)
         self.dirs_found.emit(dirs)
         for f in self.extra:
             if f not in found:
@@ -8242,7 +8353,10 @@ class Scanner(QThread):
                 tracks.append(t)
             if i % 20 == 0:
                 self.progress.emit(i, len(files))
-        self.changed += len(set(self.known) - set(files))
+        for p, t in kept.items():
+            if p not in found:
+                tracks.append(t)
+        self.changed += len(set(self.known) - set(files) - set(kept))
         self.progress.emit(len(files), len(files))
         self.finished_scan.emit(tracks)
 
@@ -9297,7 +9411,7 @@ def write_startup_log():
     """Dauer der Startschritte nach DATA_DIR/startup.log – hilft, langsame Starts zu finden."""
     try:
         _start_mark("Fenster bereit")
-        lines, prev = [f"{APP_NAME} {APP_VERSION} – Start am {time.strftime('%Y-%m-%d %H:%M:%S')}"], 0.0
+        lines, prev = [f"{APP_NAME} {version_label()} – Start am {time.strftime('%Y-%m-%d %H:%M:%S')}"], 0.0
         if _START_AGE is not None and 0 <= _START_AGE < 600:
             lines.append(f"{-_START_AGE * 1000:7.0f} ms  Programmstart (Python, Qt und mpv laden)")
         for t, text in _START_LOG:
@@ -10401,7 +10515,8 @@ class MiniPlayer(QWidget):
         self.artist.setText(self.artist.fontMetrics().elidedText(sub, Qt.ElideRight, 290))
         self.cover.setPixmap(w.covers.get(t["cover"] if t else "", 80))
         self.play.set_playing(w.player.playbackState() == QMediaPlayer.PlayingState)
-        self.seek.setRange(0, w.player.duration()); self.seek.setEnabled(w.player.duration() > 0)
+        live = bool(t and t.get("stream"))
+        self.seek.setRange(0, 0 if live else w.player.duration()); self.seek.setEnabled(w.player.duration() > 0 and not live)
 
     def set_pos(self, pos):
         if not self.seek.isSliderDown():
@@ -10692,7 +10807,8 @@ class RadioPage(QWidget):
     def play(self, i):
         st = self.stations()
         if 0 <= i < len(st):
-            self.win.play_tracks([stream_track(st[i]["url"], st[i]["name"])], 0)
+            # alle Sender in die Wiedergabeliste: „Weiter“/„Zurück“ wechseln dann den Sender wie am Autoradio
+            self.win.play_tracks([stream_track(s["url"], s["name"]) for s in st], i)
 
     def _menu(self, pos):
         it = self.list.itemAt(pos)
@@ -11552,6 +11668,20 @@ class TrackView(QTreeView):
                 return row
         return None
 
+    def info_line_at(self, pos):
+        """Index der Infozeile neben dem Cover unter der Maus (0 Album, 1 Interpret, 2 Genre, 3 Jahr) oder None."""
+        idx = self.indexAt(pos)
+        row = self._group_at(idx)
+        if not row:
+            return None
+        rect = self.visualRect(idx)
+        W, H = self.columnWidth(idx.column()), rect.height()
+        S, beside, _bh = album_block(W)
+        tx, ty, tw, lh = block_text_geom(W, S, beside)
+        x, y = pos.x() - rect.left(), row[3] * H + pos.y() - rect.top()
+        i = int((y - ty) // lh) if y >= ty else -1
+        return i if 0 <= i < 4 and tx <= x <= tx + tw else None
+
     def _info_link_at(self, pos):
         """Welche Infozeile neben dem Cover liegt unter der Maus? → Ansicht, die ein Klick öffnet, sonst None."""
         idx = self.indexAt(pos)
@@ -11705,6 +11835,8 @@ class ThemePage(QWidget):
         self.blur_hint = QLabel(); self.blur_hint.setWordWrap(True); self.blur_hint.setObjectName("hint")
         form.addRow("", self.blur)
         form.addRow("", self.blur_hint)
+        if not glass_supported():                 # GNOME & Co.: deckend, Regler und Häkchen ohne Wirkung
+            self.op.setEnabled(False); self.op_lbl.setEnabled(False); self.blur.setEnabled(False)
         if IS_WIN:
             self.blurmove = QCheckBox(tr_("Weichzeichner beim Verschieben pausieren (für ältere Rechner)"))
             self.blurmove.setChecked(win.settings.value("ui/blur_pause_move", False, type=bool))
@@ -11843,7 +11975,10 @@ class ThemePage(QWidget):
                 on = col.lower() == str(self.t[key]).lower()
                 ring = css(T.fg) if on else css(T.ov(0.15))
                 b.setStyleSheet(f"QToolButton {{ background: {col}; border: 2px solid {ring}; border-radius: 13px; }}")
-        if not self.t["blur"]:
+        if not glass_supported():
+            self.blur_hint.setText(tr_("Dein Desktop unterstützt keine durchscheinenden Fenster mit Weichzeichner – "
+                                       "NeoNote bleibt deshalb deckend. Das geht unter KDE Plasma und Windows."))
+        elif not self.t["blur"]:
             self.blur_hint.setText("")
         elif IS_WIN:
             self.blur_hint.setText(tr_("Aktiv. Wirkt, wenn die Deckkraft unter 100 % liegt und in Windows "
@@ -12618,6 +12753,12 @@ class SettingsDialog(QDialog):
         th = QLabel(tr_("Klick auf das Symbol zeigt oder versteckt das Fenster, Mittelklick startet bzw. pausiert. "
                     "Über das Menü des Symbols kannst du den Player jederzeit ganz beenden."))
         th.setObjectName("hint"); th.setWordWrap(True); sv.addWidget(th)
+        if not QSystemTrayIcon.isSystemTrayAvailable():   # z. B. GNOME ohne AppIndicator-Erweiterung
+            for cb in (self.s_tray, self.s_close, self.s_pre):
+                cb.setEnabled(False)
+            th.setText(tr_("Dein Desktop hat keinen Systembereich (Infobereich neben der Uhr) – diese Einstellungen "
+                           "wirken hier nicht. Unter GNOME hilft die Erweiterung „AppIndicator and KStatusNotifierItem "
+                           "Support“."))
         sv.addWidget(QLabel(tr_("<b>Streamen im Heimnetz</b>")))
         fwrow = QHBoxLayout()
         self.s_fw = QLabel(tr_("Firewall wird geprüft …")); self.s_fw.setWordWrap(True)
@@ -13045,6 +13186,10 @@ class SettingsDialog(QDialog):
 
     def _scan_now(self):
         self._save()
+        if self.win.scanner or self.win.batch:
+            self.win.flash(tr_("Die Bibliothek wird gerade schon eingelesen …"))
+            return
+        self.win._manual_scan = True
         self.win.rescan(full=True)
         self.lib_info.setText(tr_("Wird eingelesen …"))
 
@@ -13616,6 +13761,9 @@ class MainWindow(QMainWindow):
         self._srt, self._srt_file, self._srt_starts = None, None, []
         self._quiet_scan = False
         self.watcher = QFileSystemWatcher(self)
+        self._resume_timer = QTimer(self, interval=30000, timeout=self._resume_tick)
+        self._resume_timer.start()
+        self._hang_watch = HangWatch(self)
         self._watch_timer = QTimer(self, singleShot=True, interval=4000)
         self._watch_timer.timeout.connect(lambda: self.rescan(quiet=True))
         self.watcher.directoryChanged.connect(lambda _p: self._watch_timer.start())
@@ -15166,7 +15314,39 @@ class MainWindow(QMainWindow):
     def toggle_maximize(self):
         self.showNormal() if self.isMaximized() else self.showMaximized()
 
+    def net_check(self, why=""):
+        """Musikordner auf Netzlaufwerken bei Gelegenheit abgleichen (Fenster aktiv, Bibliothek geöffnet,
+        nach dem Standby) – dort kommen keine Änderungsmeldungen. Kein Zeitplan: läuft NeoNote nur im
+        Hintergrund, wird das NAS nicht unnötig geweckt."""
+        if self.scanner or self.batch or not hasattr(self, "local_lib"):
+            return
+        now = time.monotonic()
+        if now - getattr(self, "_net_check_t", 0) < 180:      # höchstens alle 3 Minuten
+            return
+        nets = getattr(self, "_net_dirs", None)
+        if nets is None or getattr(self, "_net_dirs_for", None) != self.folders():
+            self._net_dirs_for = self.folders()
+            self._net_dirs = nets = [f for f in self.folders() if is_network_path(f)]
+            if nets:
+                crash_note(f"Netzlaufwerke in der Bibliothek: {len(nets)} – Abgleich bei Gelegenheit")
+        if not nets:
+            return
+        self._net_check_t = now
+        crash_note(f"Netzlaufwerke abgleichen ({why})")
+        self.rescan(quiet=True)
+
+    def _resume_tick(self):
+        """Erkennt das Aufwachen aus dem Standby: Die Uhr ist weitergelaufen, die monotone Zeit (fast) nicht."""
+        wall, mono = time.time(), time.monotonic()
+        lw, lm = getattr(self, "_tick_wall", wall), getattr(self, "_tick_mono", mono)
+        self._tick_wall, self._tick_mono = wall, mono
+        if (wall - lw) - (mono - lm) > 60:
+            self._net_check_t = 0
+            QTimer.singleShot(5000, lambda: self.net_check("nach dem Standby"))   # Netz erst wieder verbinden lassen
+
     def changeEvent(self, e):
+        if e.type() == QEvent.ActivationChange and self.isActiveWindow():
+            QTimer.singleShot(300, lambda: self.net_check("Fenster aktiv"))
         if e.type() == QEvent.WindowStateChange and hasattr(self, "btn_max"):
             maxed = self.isMaximized()
             self._icons = [(b, n, sz) for b, n, sz in self._icons if b is not self.btn_max]
@@ -15411,6 +15591,57 @@ class MainWindow(QMainWindow):
         self.flash(tr_("Schreibe Angaben in die Dateien …"))
         self.run_job(work, done)
 
+    def edit_album_info(self, album, focus=0):
+        """Album, Interpret, Genre und Jahr eines Albums in einem kleinen Fenster ändern – für alle seine Titel."""
+        tracks = list(album.get("tracks") or [])
+        if not tracks:
+            return
+        d = QDialog(self); d.setWindowTitle(tr_("Album-Infos bearbeiten"))
+        v = QVBoxLayout(d); form = QFormLayout(); v.addLayout(form)
+        vals = [album["title"] if album["title"] not in UNKNOWN else "", album["artist"] if album["artist"] not in UNKNOWN else "",
+                album["genre"] if album["genre"] not in UNKNOWN else "", album["year"] or ""]
+        edits = []
+        for lbl, val in zip((tr_("Album"), tr_("Interpret"), tr_("Genre"), tr_("Jahr")), vals):
+            e = QLineEdit(val); e.setMinimumWidth(320); form.addRow(lbl, e); edits.append(e)
+        edits[3].setMaxLength(4)
+        info = QLabel(tr_("Ändert {0} Titel").format(len(tracks)) if len(tracks) != 1 else tr_("Ändert 1 Titel"))
+        info.setObjectName("hint"); v.addWidget(info)
+        bb = QDialogButtonBox(QDialogButtonBox.Ok | QDialogButtonBox.Cancel)
+        bb.button(QDialogButtonBox.Ok).setText(tr_("Übernehmen")); bb.button(QDialogButtonBox.Cancel).setText(tr_("Abbrechen"))
+        bb.accepted.connect(d.accept); bb.rejected.connect(d.reject); v.addWidget(bb)
+        e0 = edits[max(0, min(3, focus))]
+        QTimer.singleShot(0, lambda: (e0.setFocus(), e0.selectAll()))
+        if d.exec() != QDialog.Accepted:
+            return
+        new = [e.text().strip() for e in edits]
+        if not new[0] or not new[1]:
+            self.flash(tr_("Album und Interpret dürfen nicht leer sein.")); return
+        if new[3] and not new[3].isdigit():
+            self.flash(tr_("Bitte eine Jahreszahl eingeben.")); return
+        old_artist = album["artist"]
+        changes = {}
+        for t in tracks:
+            ch = {}
+            if new[0] != vals[0] and t.get("album") != new[0]:
+                ch["album"] = new[0]
+            if new[1] != vals[1]:
+                ch["albumartist"] = new[1]
+                if t.get("artist") == old_artist:             # Titel des Albuminterpreten mit umbenennen
+                    ch["artist"] = new[1]
+            if new[2] != vals[2] and t.get("genre") != new[2]:
+                ch["genre"] = new[2]
+            if new[3] != vals[3] and str(t.get("year") or "") != new[3]:
+                ch["year"] = new[3]
+            if ch:
+                changes[t["path"]] = ch
+        if not changes:
+            return
+        self.apply_tag_changes(tracks, changes)
+        if album["key"] and self.state.endswith("album:" + album["key"]) and ("album" in next(iter(changes.values()))
+                                                                             or "albumartist" in next(iter(changes.values()))):
+            na = album_key(new[1], new[0])
+            QTimer.singleShot(300, lambda: self.navigate("album:" + na, push=False))
+
     def edit_tags(self, tracks, key, value):
         value = value.strip()
         if key in ("track", "disc"):
@@ -15532,6 +15763,17 @@ class MainWindow(QMainWindow):
             self._refresh_library()
         else:
             self.grid.viewport().update(); self.tracks.viewport().update()
+
+    def _rerender_keep_scroll(self):
+        sb = self.tracks.verticalScrollBar(); pos = sb.value()
+        sel = {t["path"] for t in self.tracks.selected_tracks()} if hasattr(self.tracks, "selected_tracks") else set()
+        self.render()
+        QTimer.singleShot(0, lambda: sb.setValue(pos))
+        if sel:
+            m = self.track_model
+            for r, row in enumerate(m.rows):
+                if row[0] == "track" and m.tracks[row[5]]["path"] in sel:
+                    self.tracks.selectionModel().select(m.index(r, 0), QItemSelectionModel.Select | QItemSelectionModel.Rows)
 
     def _refresh_library(self):
         sb = (self.tracks if self.stack.currentWidget() is self.tracks else self.grid).verticalScrollBar()
@@ -15667,7 +15909,8 @@ class MainWindow(QMainWindow):
         m.addAction(tr_("Aktuelle Wiedergabeliste exportieren…"), lambda: self.export_playlist(None))
         m.addSeparator()
         m.addAction(tr_("Musikordner hinzufügen…"), self.add_folder)
-        m.addAction(tr_("Bibliothek neu einlesen"), self.rescan)
+        m.addAction(tr_("Bibliothek aktualisieren\tF5"), self.update_library)
+        m.addAction(tr_("Komplett neu einlesen…"), self.rescan_full_ask)
         m.addAction(tr_("Letztes Einsortieren rückgängig machen"), self.undo_organize)
         m.addSeparator()
         m.addAction(tr_("Fehlende Albuminfos und Cover suchen"), self.start_batch)
@@ -15892,7 +16135,8 @@ class MainWindow(QMainWindow):
                           (Qt.Key_MediaPlay, self.toggle_play), (Qt.Key_MediaTogglePlayPause, self.toggle_play),
                           (Qt.Key_MediaNext, self.next_track), (Qt.Key_MediaPrevious, self.prev_track),
                           (Qt.Key_MediaStop, self.stop),
-                          ("Ctrl+PgDown", lambda: self.step_chapter(1)), ("Ctrl+PgUp", lambda: self.step_chapter(-1))):
+                          ("Ctrl+PgDown", lambda: self.step_chapter(1)), ("Ctrl+PgUp", lambda: self.step_chapter(-1)),
+                          ("F5", self.update_library)):
             QShortcut(QKeySequence(seq), self, slot)
 
     def set_cmdbar_visible(self, on):
@@ -16226,6 +16470,8 @@ class MainWindow(QMainWindow):
         if state == "playing":
             self.enter_np_mode()
             return
+        if state in ("artists", "albums", "songs", "genres", "folders") or state.startswith(("artist:", "album:", "folder:")):
+            QTimer.singleShot(0, lambda: self.net_check("Bibliothek geöffnet"))
         came_from = self.state if not push else None
         if push:
             self._remember_scroll()
@@ -16834,9 +17080,10 @@ class MainWindow(QMainWindow):
     def _tracks_menu(self, pos):
         idx = self.tracks.indexAt(pos)
         album = self.track_model.rows[idx.row()][1] if idx.isValid() else None
-        self._track_menu(self.tracks, self.tracks.selected_tracks(), pos, album=album)
+        self._track_menu(self.tracks, self.tracks.selected_tracks(), pos, album=album,
+                         info_line=self.tracks.info_line_at(pos))
 
-    def _track_menu(self, view, tracks, pos, open_idx=None, album=None, group=None):
+    def _track_menu(self, view, tracks, pos, open_idx=None, album=None, group=None, info_line=None):
         if not tracks:
             return
         m = QMenu(self)
@@ -16869,7 +17116,10 @@ class MainWindow(QMainWindow):
                 m.addAction(tr_("Offline-Kopie löschen"), lambda: self.jf_drop_offline(tracks))
             m.exec(view.viewport().mapToGlobal(pos))
             return
-        if album is not None:
+        if album is not None and album.get("tracks"):
+            label = [tr_("Album bearbeiten…"), tr_("Interpret bearbeiten…"), tr_("Genre bearbeiten…"),
+                     tr_("Jahr bearbeiten…")][info_line] if info_line is not None else tr_("Album-Infos bearbeiten…")
+            m.addAction(make_icon("tag", 14), label, lambda: self.edit_album_info(album, info_line or 0))
             m.addAction(tr_("Albuminformationen suchen…"), lambda: self.lookup_album(album))
             cm = m.addMenu(tr_("Albumcover"))
             cm.addAction(tr_("Bild auswählen…"), lambda: self.change_cover_dialog(album))
@@ -17114,12 +17364,47 @@ class MainWindow(QMainWindow):
                 fl.append(d); self.settings.setValue("folders", fl)
             self.rescan()
 
+    def lib_summary(self):
+        n_al = len(self.local_lib.albums)
+        return tr_("{0} Titel in {1} {2}").format(len(self.local_lib.tracks), n_al,
+                                               tr_('Album@n') if n_al == 1 else tr_('Alben@n'))
+
+    def update_library(self, *_):
+        """Menü „Bibliothek aktualisieren“ / F5: neue, geänderte und entfernte Dateien abgleichen – mit Meldung."""
+        if self.scanner or self.batch:
+            self.flash(tr_("Die Bibliothek wird gerade schon eingelesen …"))
+            return
+        if not self.folders() and not self.extra_files():
+            self.flash(tr_("Noch kein Musikordner eingerichtet – über „Organisieren ▸ Musikordner hinzufügen…“."))
+            return
+        self._manual_scan = True
+        self._net_check_t = time.monotonic()
+        self.rescan()
+
+    def rescan_full_ask(self):
+        if self.scanner or self.batch:
+            self.flash(tr_("Die Bibliothek wird gerade schon eingelesen …"))
+            return
+        q = QMessageBox(QMessageBox.Question, tr_("Komplett neu einlesen"),
+                        tr_("Alle Dateien werden neu gelesen – mit Tags und Covern, auch wenn sie sich nicht geändert "
+                            "haben. Das ist nur nötig, wenn du Tags oder Cover mit einem anderen Programm geändert "
+                            "hast. Bei großen Sammlungen dauert das eine Weile.\n\nJetzt komplett neu einlesen?"),
+                        QMessageBox.NoButton, self)
+        go = q.addButton(tr_("Neu einlesen"), QMessageBox.AcceptRole)
+        q.addButton(tr_("Abbrechen"), QMessageBox.RejectRole)
+        q.exec()
+        if q.clickedButton() is go:
+            self._manual_scan = True
+            self.rescan(full=True)
+
     def rescan(self, quiet=False, full=False):
         if self.scanner or self.batch:
             if quiet:
                 self._watch_timer.start()
             return
         self._quiet_scan = quiet
+        self._full_scan = full
+        self._scan_old = {t["path"] for t in self.local_lib.tracks}
         folders = self.folders()
         if not folders and not self.extra_files():
             self.local_lib.set_tracks([]); self.local_lib.save(); self.render(); return
@@ -17130,9 +17415,19 @@ class MainWindow(QMainWindow):
         self.scanner.dirs_found.connect(self._watch_dirs)
         if not quiet:
             self.progress.setRange(0, 0); self.progress.show()
+            self.count_label.setText(tr_("Prüfe Bibliothek …"))
         self.scanner.start()
         if not quiet:
             self.render()
+
+    def _scan_report(self):
+        """Offene Einstellungen: „Wird eingelesen …“ durch den neuen Stand ersetzen."""
+        dlg = getattr(self, "_settings_dlg", None)
+        if dlg is not None:
+            try:
+                dlg.lib_info.setText(self.lib_summary())
+            except (RuntimeError, AttributeError):
+                pass
 
     def _watch_dirs(self, dirs):
         if not self.settings.value("library/watch", True, type=bool):
@@ -17154,14 +17449,36 @@ class MainWindow(QMainWindow):
 
     def _scan_done(self, tracks):
         changed = self.scanner.changed or len(tracks) != len(self.local_lib.tracks)
+        unreach = list(self.scanner.unreachable)
         self.scanner.wait(); self.scanner = None
         self.progress.hide()
         self.local_lib.outdated = False
-        if self._quiet_scan and not changed:
+        manual, self._manual_scan = getattr(self, "_manual_scan", False), False
+        old = getattr(self, "_scan_old", set())
+        new = {t["path"] for t in tracks}
+        added, removed = len(new - old), len(old - new)
+        if unreach:
+            crash_note("Musikordner nicht erreichbar: " + ", ".join(unreach))
+            if manual or getattr(self, "_net_dirs", None):
+                name = Path(unreach[0]).name or unreach[0]
+                self.flash(tr_("Ordner „{0}“ nicht erreichbar – die Titel daraus bleiben in der Bibliothek").format(name))
+                manual = False                      # keine zweite Meldung darüber
+        if not changed and not getattr(self, "_full_scan", False):
             self._update_count()
+            if manual:
+                self.flash(tr_("Bibliothek ist aktuell ({0} Titel)").format(len(tracks)))
+            self._scan_report()
             return
         self.covers.clear()
         self.local_lib.set_tracks(tracks); self.local_lib.save()
+        if manual or (self._quiet_scan and (added or removed)):
+            if added or removed:
+                parts = ([tr_("{0} neu").format(added)] if added else []) + \
+                        ([tr_("{0} entfernt").format(removed)] if removed else [])
+                self.flash(tr_("Bibliothek aktualisiert: {0}").format(", ".join(parts)))
+            elif manual:
+                self.flash(tr_("Bibliothek neu eingelesen ({0} Titel)").format(len(tracks)))
+        self._scan_report()
         if hasattr(self, "check"):
             self.check.res = None
         # Bewertungen aus dem Windows Media Player übernehmen (nur wo NeoNote noch keine hat)
@@ -18007,6 +18324,9 @@ class MainWindow(QMainWindow):
                     self._album_of(nxt["t"]) != self._sleep_album:
                 self._sleep_stop_at(nxt)
                 return
+        if auto and self.cur is not None and self.cur["t"].get("stream"):
+            # Sender hat von sich aus aufgehört: nicht einfach zum nächsten Sender springen
+            self.player.stop(); self._playback_finished(); return
         if auto and self.repeat == 2 and self.cur is not None:
             self.play_entry(self.cur); return
         if self.shuffle and len(self.queue) > 1:
@@ -18023,7 +18343,7 @@ class MainWindow(QMainWindow):
         self.play_entry(self.queue[j])
 
     def prev_track(self):
-        if self.player.position() > 3000:
+        if self.player.position() > 3000 and not self._live():
             self.player.setPosition(0); return
         if self.queue:
             self.play_entry(self.queue[(self._cur_index() - 1) % len(self.queue)])
@@ -18113,7 +18433,8 @@ class MainWindow(QMainWindow):
         if d0 > 0 and pos >= d0 - 250 and not self._end_handled and not self._end_watchdog.isActive():
             self._end_watchdog.start()
         if not self.seek.isSliderDown():
-            self.seek.setValue(pos)
+            if not self._live():
+                self.seek.setValue(pos)
             self._update_time(pos)
         d = self.player.duration()
         if not self._counted and self.cur and d > 0 and pos >= min(30000, d * 0.5):
@@ -18121,6 +18442,8 @@ class MainWindow(QMainWindow):
             self.stats.add_play(self.cur["t"]["path"])
             self.jf_report_play(self.cur["t"])
             self.track_model.refresh()
+            if self.state in ("auto:recent", "auto:top") and not self.np_mode:
+                self._rerender_keep_scroll()              # gerade gezählter Titel gleich oben sichtbar
 
     def _state_changed(self, s):
         self.btn_play.set_playing(s == QMediaPlayer.PlayingState)
@@ -18143,9 +18466,21 @@ class MainWindow(QMainWindow):
 
     def _state_hook(self, s):
         self.update_sleep_guard()
+        if s == QMediaPlayer.PlayingState and not getattr(self, "_ao_checked", False):
+            self._ao_checked = True
+            QTimer.singleShot(2000, self._check_audio_out)
         self._tray_update()
         if self.mini.isVisible():
             self.mini.refresh()
+
+    def _check_audio_out(self):
+        ao = self.player.audio_output()
+        if ao:
+            crash_note(f"Tonausgabe: {ao}")
+        if ao == "null" and not os.environ.get("NEONOTE_AO"):
+            self.flash(tr_("Keine Tonausgabe gefunden – die Wiedergabe läuft, aber ohne Ton. ") +
+                       (tr_("Ist ein Ausgabegerät angeschlossen und aktiv?") if IS_WIN
+                        else tr_("Läuft PipeWire bzw. PulseAudio?")), 10000)
 
     def _mpris_update(self):
         if getattr(self, "mpris", None):
@@ -18579,6 +18914,13 @@ class MainWindow(QMainWindow):
         """Neueste Version auf GitHub nachsehen. report: Rückruf für einen Statustext (Einstellungen, „Über“)."""
         if self._update_checker is not None and self._update_checker.isRunning():
             return
+        if APP_BUILD:                                  # automatischer Testbau: ist immer neuer als jede Release
+            if report:
+                try:
+                    report(tr_("Testversion ({0}) – hier gibt es keine Update-Hinweise.").format(APP_BUILD))
+                except RuntimeError:
+                    pass
+            return
         if report:
             raw = report
 
@@ -18822,6 +19164,14 @@ class MainWindow(QMainWindow):
             self.mpris.set_position(v, seeked=True)
 
     def _update_time(self, pos):
+        if self._live() if hasattr(self, "player") else False:
+            txt = tr_("Live · {0}").format(fmt_time(max(0, pos) / 1000))     # Radio: wie lange schon gehört
+            if self.seek.maximum() or self.seek.isEnabled():
+                self.seek.setRange(0, 0); self.seek.setEnabled(False)
+            if txt != self.lbl_time.text():
+                self._fit_time_width(pos >= 3600 * 1000)
+                self.lbl_time.setText(txt)
+            return
         d = max(0, self.player.duration()) if hasattr(self, "player") else 0
         if self._time_mode and d > 0:
             left = f"-{fmt_time(max(0, d - pos) / 1000)}"
@@ -18842,7 +19192,9 @@ class MainWindow(QMainWindow):
         if self._time_mode:
             tmpl = "-" + tmpl      # gleiche Breite auch bei „nur Restzeit“, damit die Knöpfe nicht wandern
         self.lbl_time.ensurePolished()
-        self.lbl_time.setFixedWidth(self.lbl_time.fontMetrics().horizontalAdvance(tmpl) + 10)
+        fm = self.lbl_time.fontMetrics()
+        live = tr_("Live · {0}").format("0:00:00" if hours else "00:00")
+        self.lbl_time.setFixedWidth(max(fm.horizontalAdvance(tmpl), fm.horizontalAdvance(live)) + 10)
 
     # ── Waveform unten links ─────────────────────────────────────────────
     def _show_wave(self):
@@ -18907,15 +19259,20 @@ class MainWindow(QMainWindow):
     def _toggle_remaining(self):
         self._time_mode = (self._time_mode + 1) % 3
         self.settings.setValue("ui/time_mode", self._time_mode)
-        self._update_time(self.seek.value())
+        self._update_time(self.player.position() if self._live() else self.seek.value())
+
+    def _live(self):
+        """Läuft gerade ein Radiosender (Live-Stream ohne feste Länge)?"""
+        return bool(self.cur and self.cur["t"].get("stream"))
 
     def _dur_changed(self, d):
-        self.seek.setRange(0, d)
-        self.seek.setEnabled(d > 0)
+        live = self._live()
+        self.seek.setRange(0, 0 if live else d)              # Radio: kein Spulen, der Punkt bleibt links
+        self.seek.setEnabled(d > 0 and not live)
         if self.mini.isVisible():
             self.mini.refresh()
         self._mpris_update()
-        self._update_time(self.seek.value())
+        self._update_time(self.player.position() if live else self.seek.value())
 
     def _status_changed(self, s):
         if s == QMediaPlayer.LoadedMedia and self._pending_pos:
@@ -19140,6 +19497,8 @@ def main_style():
 QMainWindow#main {{ background: transparent; }}
 #root {{ background: transparent; }}
 #root QWidget {{ background: transparent; color: {fg}; font-size: 10pt; }}
+#root QAbstractItemView QLineEdit {{ background: {css(T.solid)}; color: {fg}; border: 1px solid {acc};
+             border-radius: 3px; padding: 0px 4px; margin: 0px; }}
 #root QLabel#dim {{ color: {dim}; }}
 #root QLabel#empty {{ color: {dim}; font-size: 12pt; }}
 #root QLabel#crumb {{ font-size: 10.5pt; padding-left: 6px; }}
@@ -19987,7 +20346,7 @@ def setup_crash_log():
     try:
         DATA_DIR.mkdir(parents=True, exist_ok=True)
         cur, last = DATA_DIR / "crash-current.log", DATA_DIR / "crash.log"
-        head = f"{APP_NAME} {APP_VERSION} – {platform.system()} {platform.release()}"
+        head = f"{APP_NAME} {version_label()} – {platform.system()} {platform.release()}"
         if cur.exists():
             try:
                 old = cur.read_text(encoding="utf-8", errors="replace")
@@ -20057,7 +20416,7 @@ def crash_report_text():
             pass
     events = windows_crash_events(since)
     prev["events"] = events
-    parts = [f"{APP_NAME} {APP_VERSION} – {platform.system()} {platform.release()} ({platform.version()})",
+    parts = [f"{APP_NAME} {version_label()} – {platform.system()} {platform.release()} ({platform.version()})",
              "", "== Protokoll des letzten Starts ==", prev["log"].strip()]
     if prev.get("startup"):
         parts += ["", "== Startzeiten ==", prev["startup"].strip()]
@@ -20108,6 +20467,44 @@ def windows_crash_events(since):
                 pass
         out.append(block.strip())
     return "\n\n".join(out[:3])
+
+
+class HangWatch:
+    """Hänger-Wächter: Reagiert die Oberfläche länger als ein paar Sekunden nicht, steht im Absturzprotokoll,
+    an welcher Stelle im Programm sie gerade hängt – und wie lange es gedauert hat. Kostet praktisch nichts."""
+    LIMIT = 5.0
+
+    def __init__(self, parent):
+        self.beat = time.monotonic()
+        self.main = threading.main_thread().ident
+        self.timer = QTimer(parent, interval=500, timeout=self._tick)
+        self.timer.start()
+        self.stop = threading.Event()
+        threading.Thread(target=self._run, name="NeoNote-Waechter", daemon=True).start()
+
+    def _tick(self):
+        self.beat = time.monotonic()
+
+    def _run(self):
+        reported, last = None, time.monotonic()
+        while not self.stop.wait(1.0):
+            now = time.monotonic()
+            if now - last > 3.0:                    # der Wächter selbst stand: Standby/Ruhezustand, kein Hänger
+                self.beat, reported = now, None
+            last = now
+            gap = now - self.beat
+            if gap > self.LIMIT and reported is None:
+                reported = self.beat
+                try:
+                    import traceback
+                    frame = sys._current_frames().get(self.main)
+                    stack = "".join(traceback.format_stack(frame)[-12:]) if frame else "(unbekannt)\n"
+                except Exception as e:
+                    stack = f"(Stack nicht lesbar: {e})\n"
+                crash_note(f"Oberfläche reagiert seit {gap:.0f} s nicht – hier hängt es:\n{stack}".rstrip())
+            elif reported is not None and self.beat > reported:
+                crash_note(f"Oberfläche reagiert wieder (Hänger dauerte {self.beat - reported:.1f} s)")
+                reported = None
 
 
 def crash_note(text):

@@ -22,6 +22,10 @@ jobs:
       options: --privileged
     steps:
       - uses: actions/checkout@v4
+      - name: Als Testbau kennzeichnen (Version in „Über“, keine Update-Hinweise)
+        run: |
+          sed -i "s/^APP_BUILD = .*/APP_BUILD = \"Test $(date -u +%Y-%m-%d) ${GITHUB_SHA::7}\"/" neonote.py
+          grep -n "^APP_BUILD" neonote.py
       - uses: flatpak/flatpak-github-actions/flatpak-builder@v6
         with:
           bundle: NeoNote-x86_64.flatpak
@@ -56,7 +60,7 @@ jobs:
           command -v gh >/dev/null || dnf install -y gh
           git config --global --add safe.directory "$GITHUB_WORKSPACE"
           cp NeoNote-x86_64.flatpak NeoNote-test-x86_64.flatpak
-          NOTES="Automatisch gebaute Testversion vom aktuellen Stand ($GITHUB_SHA). Keine offizielle Version – NeoNote bietet sie nicht als Update an. Installieren: flatpak install --user NeoNote-test-x86_64.flatpak"
+          NOTES="Automatisch gebaute Testversion vom aktuellen Stand ($GITHUB_SHA). Keine offizielle Version – sie zeigt keine Update-Hinweise. Offizielle Versionen (auch Betas) gibt es mit automatischen Updates: siehe Releases. Installieren: flatpak install --user NeoNote-test-x86_64.flatpak"
           if ! gh release view test --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
             gh release create test --repo "$GITHUB_REPOSITORY" --prerelease --target main \
               --title "Testversion (Flatpak, aktueller Stand)" --notes "$NOTES"
