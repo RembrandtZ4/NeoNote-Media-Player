@@ -19682,6 +19682,8 @@ class MainWindow(QMainWindow):
                     self.exit_np_mode()
                 crash_note("Video beendet, weil das Fenster geschlossen wurde (NeoNote läuft in der Systemleiste weiter)")
             self.hide()
+            if getattr(self, "_log_dlg", None) is not None:   # eigenes Fenster ohne Elternfenster: mit schließen
+                self._log_dlg.close()
             e.ignore()
             if not self.settings.value("system/tray_hint_shown", False, type=bool):
                 self.settings.setValue("system/tray_hint_shown", True)
