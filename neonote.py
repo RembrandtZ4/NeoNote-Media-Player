@@ -13113,14 +13113,17 @@ class SettingsDialog(QDialog):
                 self.s_tray.setChecked(True)
                 if self.s_close.currentData() == "quit":
                     self.s_close.setCurrentIndex(self.s_close.findData("tray"))
-            self.s_tray.setEnabled(not v)
-            item = self.s_close.model().item(self.s_close.findData("quit"))
-            if item is not None:
-                item.setEnabled(not v)
             on = self.s_tray.isChecked()
             self.s_close.setEnabled(on); self.s_close_lbl.setEnabled(on)
         self.s_pre.toggled.connect(pre_toggled)
         pre_toggled(self.s_pre.isChecked())
+
+        # „beendet den Player“ oder kein Symbol passt nicht zum Vorladen: dann das Vorladen abschalten statt sperren
+        def close_changed(_i):
+            if self.s_close.currentData() == "quit" and self.s_pre.isChecked():
+                self.s_pre.setChecked(False)
+        self.s_close.currentIndexChanged.connect(close_changed)
+        self.s_tray.toggled.connect(lambda v: (not v and self.s_pre.isChecked()) and self.s_pre.setChecked(False))
         sv.addWidget(self.s_pre)
         th = QLabel(tr_("Klick auf das Symbol zeigt oder versteckt das Fenster, Mittelklick startet bzw. pausiert. "
                     "Über das Menü des Symbols kannst du den Player jederzeit ganz beenden."))
