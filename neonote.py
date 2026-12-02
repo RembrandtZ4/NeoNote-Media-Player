@@ -15738,14 +15738,26 @@ class MainWindow(QMainWindow):
                                         ("cy", ctypes.c_int), ("flags", wintypes.UINT)]
                         wp = WINDOWPOS.from_address(int(msg.lParam))
                         wk = self._win_work_rect(msg.hWnd)
-                        if wk is not None and not (wp.flags & 0x0001 and wp.flags & 0x0002):   # nicht NOSIZE+NOMOVE
-                            before = (wp.x, wp.y, wp.cx, wp.cy)
-                            wp.x, wp.y = wk.left, wk.top
-                            wp.cx, wp.cy = wk.right - wk.left, wk.bottom - wk.top
-                            wp.flags &= ~0x0003                     # Lage und Größe gelten jetzt
-                            if not getattr(self, "_wpc_logged", False):
-                                self._wpc_logged = True
-                                crash_note(f"Maximieren: Windows wollte {before}, gesetzt {(wp.x, wp.y, wp.cx, wp.cy)}")
+                        if wk is not None:
+                            before = (wp.x, wp.y, wp.cx, wp.cy, hex(wp.flags))
+                            want = (wk.left, wk.top, wk.right - wk.left, wk.bottom - wk.top)
+                            r = wintypes.RECT(); u.GetWindowRect(msg.hWnd, ctypes.byref(r))
+                            cur = (r.left, r.top, r.right - r.left, r.bottom - r.top)
+                            # auch bei „nicht bewegen/nicht ändern“: steht das Fenster noch falsch, jetzt richtig setzen
+                            if (wp.flags & 0x0003) != 0x0003 or cur != want:
+                                wp.x, wp.y, wp.cx, wp.cy = want
+                                wp.flags &= ~0x0003
+                            n = getattr(self, "_wpc_logged", 0)
+                            if n < 6:
+                                self._wpc_logged = n + 1
+                                crash_note(f"Maximieren {n + 1}: Windows wollte {before}, stand bei {cur}, "
+                                           f"jetzt {(wp.x, wp.y, wp.cx, wp.cy, hex(wp.flags))}")
+                elif msg.message == 0x0047 and ctypes.windll.user32.IsZoomed(msg.hWnd):   # WM_WINDOWPOSCHANGED
+                    n = getattr(self, "_wpd_logged", 0)
+                    if n < 6:
+                        self._wpd_logged = n + 1
+                        xs = (ctypes.c_int * 6).from_address(int(msg.lParam) + 2 * ctypes.sizeof(ctypes.c_void_p))
+                        crash_note(f"Maximiert {n + 1}: Fenster steht bei {xs[0]},{xs[1]} {xs[2]}x{xs[3]} (flags {hex(xs[4])})")
                 elif msg.message == 0x0024:                       # WM_GETMINMAXINFO
                     # Maximiert genau auf die Arbeitsfläche – nicht wie üblich 8 px über den Bildschirmrand hinaus.
                     # Das durchscheinende Fenster (Qt zeichnet es als „layered window“ an die Qt-Position 0,0)
