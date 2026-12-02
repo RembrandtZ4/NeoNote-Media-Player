@@ -1116,9 +1116,16 @@ class GlassDialogs(QObject):
             ss = (f"QMenu {{ background: {css(bg)}; color: {css(T.fg)}; border: 1px solid {css(T.ov(0.16))};"
                   f" border-radius: {r}px; padding: 5px; }}")
         else:
-            # Kurzinfos zarter: durchscheinender als das Fenster, feiner Rand
+            # Kurzinfos fast deckend: gut lesbar und überall gleich hell – je nach Zeitpunkt bekommt das Fenster
+            # unter KDE/XWayland mal keinen Alphakanal, dann würde eine stark durchscheinende Farbe auf einem hellen
+            # Grund landen und die Kurzinfo heller wirken als sonst
             r = max(GlassDialogs.RADIUS - 4, 4)
-            bg.setAlphaF(T.alpha * 0.82 if blur else max(T.alpha * 0.9, 0.8) if glass else 1.0)
+            bg.setAlphaF(0.93 if glass else 1.0)
+            pal = tip.palette()                    # Untergrund ohne Alphakanal: dieselbe dunkle Farbe statt Hellgrau
+            for role in (QPalette.ToolTipBase, QPalette.Window, QPalette.Base):
+                pal.setColor(role, QColor(T.solid))
+            pal.setColor(QPalette.ToolTipText, QColor(T.fg))
+            tip.setPalette(pal)
             ss = (f"QToolTip {{ background: {css(bg)}; color: {css(T.fg)}; border: 1px solid {css(T.ov(0.09))};"
                   f" border-radius: {r}px; padding: 1px 4px; }}")
         if tip.styleSheet() != ss:                 # nur bei Änderung – ein neuer Stil löst sonst wieder ein Polish aus
