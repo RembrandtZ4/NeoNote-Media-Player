@@ -77,7 +77,7 @@ Get the ready-to-use files from the **[releases page](https://github.com/Rembran
 - **Jellyfin:** stream music from your own server, with selectable quality for on the go, offline copies and syncing of favorites and played tracks
 
 **Interface**
-- Dark, flat glass design with adjustable transparency and blur, 10 accent colors plus a custom color, 8 backgrounds (including a light one)
+- Dark, flat glass design with adjustable transparency and blur (KDE Plasma and Windows; other Linux desktops show NeoNote opaque), 10 accent colors plus a custom color, 8 backgrounds (including a light one)
 - Custom title bar or system frame – dialogs too get the same translucent look with their own title bar
 - Freely configurable navigation bar, resizable panes
 - Mouse back/forward buttons, keyboard shortcuts like in WMP
@@ -300,7 +300,7 @@ If you turn on writing into files later, NeoNote offers to write the additions s
 
 - **Accent color** and **Background**: presets (including “Silver”, “Anthracite” and a light background) or any color via “…”. With a light background the text switches to dark automatically; with light accent colors, the text on buttons does.
 - **Highlight in the navigation**: “Neutral (gray)” lights up only the icon in the accent color, “Accent color” the whole bar.
-- **Opacity**: controls how much of the desktop shines through.
+- **Opacity**: controls how much of the desktop shines through. Transparency and blur only work on **KDE Plasma and Windows** – GNOME, XFCE, Cinnamon & co. can't blur the background, so NeoNote stays opaque there and both options are greyed out.
 - **Blur background (KDE Plasma)**: frosted glass like Windows Aero. Takes effect on the next start.
 - **Cover size** in track lists: Small, Medium or Large.
 - **Custom title bar** (on by default): instead of the system window frame, minimize, maximize and close sit at the top right of the player. The window has rounded corners, and KDE's blur follows them. Maximized and in full screen the corners are square. Move the window by its top bar, double-click to maximize, resize at the window edges. If you turn it off, NeoNote uses the normal title bar of your desktop.

@@ -48,7 +48,7 @@
 - **Settings window** opens centered over the player again (it sometimes appeared in the top-left corner).
 - **Radio:** an old “No connection” message from the artist info no longer stays when switching stations, and a station that can't be played now says so (“Station … couldn't be played”) instead of “File could not be played” – the message disappears as soon as the next station plays.
 - **Renaming in the track list** (F2): the edit field had no background, so the old name showed through what you typed. Fixed.
-- **Tooltips** now have the same spacing left and right (they could be a bit wider on the right), and they're always rounded and equally bright – before, they were randomly square or lighter now and then.
+- **Tooltips** now have the same spacing left and right (they could be a bit wider on the right), and on Linux they're always rounded and equally bright – before, they were randomly square or lighter now and then.
 - **No system tray** (e.g. GNOME without the AppIndicator extension): the tray options are greyed out with a hint instead of doing nothing.
 - **Flatpak:** keeping the computer awake during playback now works on every desktop (via the desktop portal); before, GNOME could put the computer to sleep while music was playing. Media controls report the correct app name, and the log notes whether they connected.
 - **Settings closed too early:** closing the settings while Jellyfin or Last.fm was still signing in lost the sign-in (and an update check started there could get lost). It now completes in the background.

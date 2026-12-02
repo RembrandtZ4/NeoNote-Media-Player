@@ -77,7 +77,7 @@ Die fertigen Dateien gibt es auf der **[Release-Seite](https://github.com/Rembra
 - **Jellyfin:** Musik vom eigenen Server streamen, mit wählbarer Qualität für unterwegs, Offline-Kopien und Abgleich von Favoriten und gespielten Titeln
 
 **Oberfläche**
-- Dunkles, flaches Glas-Design mit einstellbarer Transparenz und Weichzeichner, 10 Akzentfarben plus eigene Farbe, 8 Hintergründe (auch hell)
+- Dunkles, flaches Glas-Design mit einstellbarer Transparenz und Weichzeichner (KDE Plasma und Windows; andere Linux-Desktops zeigen NeoNote deckend), 10 Akzentfarben plus eigene Farbe, 8 Hintergründe (auch hell)
 - Eigene Fensterleiste oder Systemrahmen – auch die Dialoge bekommen denselben durchscheinenden Look mit eigener Titelleiste
 - Frei konfigurierbare Navigationsleiste, ziehbare Bereiche
 - Maustasten Zurück/Vor, Tastenkürzel wie im WMP
@@ -300,7 +300,7 @@ Schaltest du das Schreiben in die Dateien später ein, bietet NeoNote an, bisher
 
 - **Akzentfarbe** und **Hintergrund**: Vorlagen (u. a. „Silber“ und „Anthrazit“) oder über „…“ jede beliebige Farbe. Bei hellem Hintergrund schaltet die Schrift automatisch auf Dunkel um, bei hellen Akzentfarben die Schrift auf Buttons.
 - **Markierung in der Navigation**: „Neutral (grau)“, dann leuchtet nur das Symbol in der Akzentfarbe, oder „Akzentfarbe“ für den ganzen Balken.
-- **Deckkraft**: steuert, wie stark der Desktop durchscheint.
+- **Deckkraft**: steuert, wie stark der Desktop durchscheint. Transparenz und Weichzeichner gibt es nur unter **KDE Plasma und Windows** – GNOME, XFCE, Cinnamon & Co. können den Hintergrund nicht weichzeichnen, dort bleibt NeoNote deckend und beide Optionen sind ausgegraut.
 - **Hintergrund weichzeichnen (KDE)**: Milchglas-Effekt wie bei Windows Aero. Wird beim nächsten Start aktiv.
 - **Covergröße** in den Titellisten: Klein, Mittel oder Groß.
 - **Eigene Fensterleiste** (ab Werk an): Statt des KDE-Fensterrahmens sitzen Minimieren, Maximieren und Schließen oben rechts im Player. Das Fenster hat abgerundete Ecken, auch die KDE-Unschärfe folgt der Rundung. Maximiert und im Vollbild sind die Ecken gerade. Verschieben geht über die obere Leiste, ein Doppelklick maximiert, die Größe änderst du an den Fensterrändern. Schaltest du sie aus, nutzt NeoNote die normale KDE-Titelleiste, der Schließen-Button im Player bleibt trotzdem da.

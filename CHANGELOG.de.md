@@ -48,7 +48,7 @@
 - **Einstellungsfenster** öffnet wieder mittig über dem Player (es erschien teils links oben).
 - **Radio:** Eine alte „Keine Verbindung“-Meldung bei den Interpreten-Infos bleibt beim Senderwechsel nicht mehr stehen, und ein Sender, der nicht spielt, wird als solcher gemeldet („Sender … konnte nicht abgespielt werden“ statt „Datei konnte nicht abgespielt werden“) – die Meldung verschwindet, sobald der nächste Sender spielt.
 - **Umbenennen in der Titelliste** (F2): Das Eingabefeld hatte keinen Hintergrund, der alte Name schimmerte durch den neuen Text. Behoben.
-- **Kurzinfos** haben links und rechts jetzt den gleichen Abstand (rechts konnten sie etwas breiter sein) und sind immer rund und gleich hell – vorher waren sie zufällig mal eckig oder heller.
+- **Kurzinfos** haben links und rechts jetzt den gleichen Abstand (rechts konnten sie etwas breiter sein) und sind unter Linux immer rund und gleich hell – vorher waren sie zufällig mal eckig oder heller.
 - **Kein Systembereich** (z. B. GNOME ohne AppIndicator-Erweiterung): Die Optionen dafür sind mit Hinweis ausgegraut, statt einfach nichts zu bewirken.
 - **Flatpak:** Den Rechner während der Wiedergabe wach halten klappt jetzt auf jedem Desktop (über das Desktop-Portal); vorher konnte GNOME den Rechner bei laufender Musik schlafen legen. Die Mediensteuerung meldet den richtigen Programmnamen, und das Protokoll vermerkt, ob sie verbunden ist.
 - **Einstellungen zu früh geschlossen:** Schloss man die Einstellungen, während Jellyfin oder Last.fm noch anmeldete, ging die Anmeldung verloren (und eine dort gestartete Update-Suche konnte verloren gehen). Sie wird jetzt im Hintergrund zu Ende gebracht.
