@@ -6,7 +6,7 @@
 
 ### ⚡ Improvements
 - **Updating the library gives feedback:** Organize ▸ “Update library” (new: **F5**) shows “Checking library …” and ends with a short message – “3 new, 1 removed” or “Library is up to date”. If nothing changed, the covers are no longer reloaded. “Rescan everything…” (with tags and covers) is now in the menu too. The status in the settings no longer stays at “Scanning …”.
-- **Windows: tooltips are cleanly rounded again** – small grey corners showed around them.
+- **Windows: square tooltips instead of rounded ones** – the rounded ones showed small grey corners depending on the window.
 - **Windows: tooltips also appear when the player is not the active window.** The playlist button in the title bar shows again whether the list is open. The setup window shows the right version.
 - **Start screen and setup window always in NeoNote blue** – matching the first window before them, whatever theme is set.
 - **Messages also with the command bar hidden:** errors, scanning and the online lookup then appear in the title bar next to the search field, with a progress bar – and disappear afterwards.

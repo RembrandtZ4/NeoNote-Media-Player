@@ -1120,7 +1120,8 @@ class GlassDialogs(QObject):
             # Kurzinfos fast deckend: gut lesbar und überall gleich hell – je nach Zeitpunkt bekommt das Fenster
             # unter KDE/XWayland mal keinen Alphakanal, dann würde eine stark durchscheinende Farbe auf einem hellen
             # Grund landen und die Kurzinfo heller wirken als sonst
-            r = max(GlassDialogs.RADIUS - 4, 4)
+            # Windows: eckig – runde Kurzinfos zeigten dort je nach Fenster graue Ecken oder einen Systemrahmen
+            r = 0 if IS_WIN else max(GlassDialogs.RADIUS - 4, 4)
             bg.setAlphaF(0.93 if glass else 1.0)
             pal = tip.palette()                    # Untergrund ohne Alphakanal: dieselbe dunkle Farbe statt Hellgrau
             for role in (QPalette.ToolTipBase, QPalette.Window, QPalette.Base):

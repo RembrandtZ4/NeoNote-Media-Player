@@ -6,7 +6,7 @@
 
 ### ⚡ Verbesserungen
 - **Bibliothek aktualisieren mit Rückmeldung:** Organisieren ▸ „Bibliothek aktualisieren“ (neu: **F5**) zeigt „Prüfe Bibliothek …“ und meldet am Ende kurz „3 neu, 1 entfernt“ oder „Bibliothek ist aktuell“. Hat sich nichts geändert, werden die Cover nicht mehr neu geladen. „Komplett neu einlesen…“ (mit Tags und Covern) gibt es jetzt auch im Menü. In den Einstellungen bleibt „Wird eingelesen …“ nicht mehr stehen.
-- **Windows: Infofenster wieder sauber rund** – drumherum waren kleine graue Ecken zu sehen.
+- **Windows: Infofenster eckig statt rund** – die runden zeigten je nach Fenster kleine graue Ecken.
 - **Windows: Infofenster erscheinen auch, wenn der Player nicht das aktive Fenster ist.** Der Button für die Wiedergabeliste oben in der Titelleiste zeigt wieder, ob sie offen ist. Das Setup-Fenster zeigt die richtige Version.
 - **Startbild und Setup-Fenster immer im NeoNote-Blau** – passend zum ersten Fenster davor, egal welches Design eingestellt ist.
 - **Meldungen auch bei ausgeblendeter Befehlsleiste:** Fehler, Einlesen und die Online-Suche erscheinen dann oben in der Titelleiste neben dem Suchfeld, mit Fortschrittsbalken – und verschwinden danach wieder.
