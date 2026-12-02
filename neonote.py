@@ -20074,6 +20074,8 @@ QSlider::groove:horizontal {{ height: 4px; background: {css(T.ov(0.14))}; border
 QSlider::sub-page:horizontal {{ background: {acc}; border-radius: 2px; }}
 QSlider::handle:horizontal {{ width: 12px; height: 12px; margin: -4px 0; border-radius: 6px; background: {fg}; }}
 QSlider::handle:horizontal:hover {{ background: {css(T.accent.lighter(130))}; }}
+QSlider::sub-page:horizontal:disabled {{ background: {css(T.ov(0.18))}; }}
+QSlider::handle:horizontal:disabled {{ background: {css(T.ov(0.30))}; }}
 QSlider::groove:vertical {{ width: 4px; background: {css(T.ov(0.14))}; border-radius: 2px; }}
 QSlider::add-page:vertical {{ background: {acc}; border-radius: 2px; }}
 QSlider::sub-page:vertical {{ background: {css(T.ov(0.14))}; border-radius: 2px; }}
@@ -20090,6 +20092,9 @@ QCheckBox {{ color: {fg}; spacing: 8px; background: transparent; }}
 QCheckBox::indicator {{ width: 16px; height: 16px; border-radius: 3px; border: 1px solid {css(T.ov(0.3))};
              background: {css(T.ov(0.05))}; }}
 QCheckBox::indicator:checked {{ background: {acc}; border-color: {acc}; }}
+QCheckBox:disabled, QLabel:disabled, QRadioButton:disabled {{ color: {css(T.ov(0.38))}; }}
+QCheckBox::indicator:disabled {{ background: {css(T.ov(0.03))}; border-color: {css(T.ov(0.14))}; }}
+QCheckBox::indicator:checked:disabled {{ background: {css(T.ov(0.22))}; border-color: {css(T.ov(0.22))}; }}
 QLabel#hint {{ color: {dim}; font-size: 9pt; }}
 QMenu {{ background: {css(T.solid)}; color: {fg}; border: 1px solid {css(T.ov(0.14))}; padding: 4px; }}
 QMenu::item {{ padding: 6px 26px 6px 22px; border-radius: 3px; background: transparent; }}

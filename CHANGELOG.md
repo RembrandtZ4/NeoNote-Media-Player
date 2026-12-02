@@ -14,6 +14,7 @@
 - **Windows: “Start NeoNote” after installing brings NeoNote to the front** – it used to end up behind other windows.
 - **Settings open smoothly:** the window is fully laid out before it appears – on Windows the fade-in otherwise stalled half-transparent for a moment.
 - **“Close quits the player” can be chosen even with “start in the background”** – preloading is then switched off instead of the option being locked.
+- **Disabled settings are visibly greyed out** (checkboxes, sliders, labels) – e.g. opacity and blur on GNOME.
 - **Rename an artist or genre by right-clicking** its tile – for all tracks at once, undoable with Ctrl+Z.
 - **Undo tag changes with Ctrl+Z** (also in the Organize menu): the last 20 changes can be undone – the file gets exactly its old tag back.
 - **Long messages in the title bar scroll back and forth** instead of being cut off.
