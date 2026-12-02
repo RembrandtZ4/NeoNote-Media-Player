@@ -7,6 +7,8 @@
 ### ⚡ Improvements
 - **“Recently played” can be cleared:** a “Clear list” button in the view (and in the right-click menu of the navigation entry). Play counts and ratings are kept.
 
+- **Continuing long tracks can be set separately for videos and music:** Settings ▸ Video for videos, Settings ▸ System ▸ Playback for music and audiobooks – so a 50-minute mix can start from the beginning while films still continue.
+
 ### 🐞 Bug fixes
 - **Opening a file from the file manager started it in the middle:** when NeoNote was started that way, the position of the last session's track was applied to the newly opened file. It now starts from the beginning (long videos and audiobooks from 20 minutes still continue where you left off, if enabled under Settings ▸ Video).
 

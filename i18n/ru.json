@@ -381,7 +381,6 @@
  "Lade … {0:.1f} MB": "Загрузка … {0:.1f} МБ",
  "Ladebildschirm beim Start anzeigen": "Показывать экран загрузки при запуске",
  "Land": "Страна",
- "Lange Videos und Hörbücher (ab 20 Minuten) an der letzten Stelle fortsetzen": "Продолжать длинные видео и аудиокниги (20 минут и дольше) с места остановки",
  "Last.fm verlangt einen eigenen, kostenlosen API-Schlüssel: <a href=\"https://www.last.fm/api/account/create\">last.fm/api/account/create</a> (Name z. B. „NeoNote“, Rückruf-Adresse leer lassen). Das Passwort wird nicht gespeichert – NeoNote merkt sich nur die Sitzung, die Last.fm dafür ausstellt.": "Для Last.fm нужен собственный бесплатный ключ API: <a href=\"https://www.last.fm/api/account/create\">last.fm/api/account/create</a> (название, например, «NeoNote», URL обратного вызова оставьте пустым). Пароль не сохраняется – NeoNote хранит только сессию, выданную Last.fm.",
  "Lautstärke angleichen (ReplayGain)": "Выравнивать громкость (ReplayGain)",
  "Lautstärke trotzdem in NeoNote regeln (dann nicht mehr ganz bitgenau)": "Всё равно регулировать громкость в NeoNote (тогда уже не строго bit-perfect)",
@@ -1003,5 +1002,7 @@
  "„Zuletzt gespielt“ ist jetzt leer.": "Список «Недавно прослушанные» теперь пуст.",
  "Liste leeren": "Очистить список",
  "Die Liste „Zuletzt gespielt“ leeren?\n\nWie oft ein Titel gespielt wurde und deine Bewertungen bleiben erhalten.": "Очистить список «Недавно прослушанные»?\n\nСчётчики прослушиваний и ваши оценки сохранятся.",
- "Liste leeren…": "Очистить список…"
+ "Liste leeren…": "Очистить список…",
+ "Lange Videos (ab 20 Minuten) an der letzten Stelle fortsetzen": "Продолжать длинные видео (от 20 минут) с места остановки",
+ "Lange Musiktitel und Hörbücher (ab 20 Minuten) an der letzten Stelle fortsetzen": "Продолжать длинные треки и аудиокниги (от 20 минут) с места остановки"
 }

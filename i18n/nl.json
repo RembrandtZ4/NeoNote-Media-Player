@@ -381,7 +381,6 @@
  "Lade … {0:.1f} MB": "Laden … {0:.1f} MB",
  "Ladebildschirm beim Start anzeigen": "Laadscherm tonen bij het opstarten",
  "Land": "Land",
- "Lange Videos und Hörbücher (ab 20 Minuten) an der letzten Stelle fortsetzen": "Lange video's en luisterboeken (20 minuten of langer) hervatten waar je was gebleven",
  "Last.fm verlangt einen eigenen, kostenlosen API-Schlüssel: <a href=\"https://www.last.fm/api/account/create\">last.fm/api/account/create</a> (Name z. B. „NeoNote“, Rückruf-Adresse leer lassen). Das Passwort wird nicht gespeichert – NeoNote merkt sich nur die Sitzung, die Last.fm dafür ausstellt.": "Last.fm vereist een eigen gratis API-sleutel: <a href=\"https://www.last.fm/api/account/create\">last.fm/api/account/create</a> (naam bijv. ‘NeoNote’, callback-URL leeg laten). Het wachtwoord wordt niet opgeslagen – NeoNote bewaart alleen de sessie die Last.fm toekent.",
  "Lautstärke angleichen (ReplayGain)": "Volume gelijktrekken (ReplayGain)",
  "Lautstärke trotzdem in NeoNote regeln (dann nicht mehr ganz bitgenau)": "Volume toch in NeoNote regelen (dan niet meer strikt bit-perfect)",
@@ -1003,5 +1002,7 @@
  "„Zuletzt gespielt“ ist jetzt leer.": "‘Onlangs beluisterd’ is nu leeg.",
  "Liste leeren": "Lijst wissen",
  "Die Liste „Zuletzt gespielt“ leeren?\n\nWie oft ein Titel gespielt wurde und deine Bewertungen bleiben erhalten.": "De lijst ‘Onlangs beluisterd’ wissen?\n\nAfspeeltellingen en je beoordelingen blijven behouden.",
- "Liste leeren…": "Lijst wissen…"
+ "Liste leeren…": "Lijst wissen…",
+ "Lange Videos (ab 20 Minuten) an der letzten Stelle fortsetzen": "Lange video’s (vanaf 20 minuten) verder afspelen waar je was gebleven",
+ "Lange Musiktitel und Hörbücher (ab 20 Minuten) an der letzten Stelle fortsetzen": "Lange nummers en luisterboeken (vanaf 20 minuten) verder afspelen waar je was gebleven"
 }

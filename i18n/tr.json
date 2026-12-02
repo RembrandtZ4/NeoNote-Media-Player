@@ -381,7 +381,6 @@
  "Lade … {0:.1f} MB": "Yükleniyor … {0:.1f} MB",
  "Ladebildschirm beim Start anzeigen": "Başlangıçta yükleme ekranını göster",
  "Land": "Ülke",
- "Lange Videos und Hörbücher (ab 20 Minuten) an der letzten Stelle fortsetzen": "Uzun videoları ve sesli kitapları (20 dakika veya daha uzun) kaldığınız yerden sürdür",
  "Last.fm verlangt einen eigenen, kostenlosen API-Schlüssel: <a href=\"https://www.last.fm/api/account/create\">last.fm/api/account/create</a> (Name z. B. „NeoNote“, Rückruf-Adresse leer lassen). Das Passwort wird nicht gespeichert – NeoNote merkt sich nur die Sitzung, die Last.fm dafür ausstellt.": "Last.fm için kendi ücretsiz API anahtarınız gerekir: <a href=\"https://www.last.fm/api/account/create\">last.fm/api/account/create</a> (ad ör. «NeoNote», geri çağırma URL'sini boş bırakın). Parola kaydedilmez – NeoNote yalnızca Last.fm'in verdiği oturumu saklar.",
  "Lautstärke angleichen (ReplayGain)": "Ses düzeyini eşitle (ReplayGain)",
  "Lautstärke trotzdem in NeoNote regeln (dann nicht mehr ganz bitgenau)": "Sesi yine de NeoNote'ta ayarla (artık tam bit-perfect olmaz)",
@@ -1003,5 +1002,7 @@
  "„Zuletzt gespielt“ ist jetzt leer.": "“Son dinlenenler” artık boş.",
  "Liste leeren": "Listeyi temizle",
  "Die Liste „Zuletzt gespielt“ leeren?\n\nWie oft ein Titel gespielt wurde und deine Bewertungen bleiben erhalten.": "“Son dinlenenler” listesi temizlensin mi?\n\nÇalma sayıları ve puanlarınız korunur.",
- "Liste leeren…": "Listeyi temizle…"
+ "Liste leeren…": "Listeyi temizle…",
+ "Lange Videos (ab 20 Minuten) an der letzten Stelle fortsetzen": "Uzun videoları (20 dakikadan itibaren) kaldığın yerden sürdür",
+ "Lange Musiktitel und Hörbücher (ab 20 Minuten) an der letzten Stelle fortsetzen": "Uzun parçaları ve sesli kitapları (20 dakikadan itibaren) kaldığın yerden sürdür"
 }

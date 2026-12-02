@@ -381,7 +381,6 @@
  "Lade … {0:.1f} MB": "Loading … {0:.1f} MB",
  "Ladebildschirm beim Start anzeigen": "Show loading screen at startup",
  "Land": "Country",
- "Lange Videos und Hörbücher (ab 20 Minuten) an der letzten Stelle fortsetzen": "Resume long videos and audiobooks (20 minutes or more) where you left off",
  "Last.fm verlangt einen eigenen, kostenlosen API-Schlüssel: <a href=\"https://www.last.fm/api/account/create\">last.fm/api/account/create</a> (Name z. B. „NeoNote“, Rückruf-Adresse leer lassen). Das Passwort wird nicht gespeichert – NeoNote merkt sich nur die Sitzung, die Last.fm dafür ausstellt.": "Last.fm requires your own free API key: <a href=\"https://www.last.fm/api/account/create\">last.fm/api/account/create</a> (name e.g. “NeoNote”, leave the callback URL empty). Your password is not stored – NeoNote only keeps the session Last.fm issues for it.",
  "Lautstärke angleichen (ReplayGain)": "Normalize volume (ReplayGain)",
  "Lautstärke trotzdem in NeoNote regeln (dann nicht mehr ganz bitgenau)": "Still control the volume in NeoNote (then no longer strictly bit-perfect)",
@@ -1003,5 +1002,7 @@
  "„Zuletzt gespielt“ ist jetzt leer.": "“Recently played” is now empty.",
  "Liste leeren": "Clear list",
  "Die Liste „Zuletzt gespielt“ leeren?\n\nWie oft ein Titel gespielt wurde und deine Bewertungen bleiben erhalten.": "Clear the “Recently played” list?\n\nPlay counts and your ratings are kept.",
- "Liste leeren…": "Clear list…"
+ "Liste leeren…": "Clear list…",
+ "Lange Videos (ab 20 Minuten) an der letzten Stelle fortsetzen": "Continue long videos (20 minutes or more) where you left off",
+ "Lange Musiktitel und Hörbücher (ab 20 Minuten) an der letzten Stelle fortsetzen": "Continue long music tracks and audiobooks (20 minutes or more) where you left off"
 }

@@ -13265,6 +13265,9 @@ class SettingsDialog(QDialog):
         self.s_gapless = QCheckBox(tr_("Lückenlose Wiedergabe (Gapless)"))
         self.s_gapless.setChecked(win.settings.value("audio/gapless", True, type=bool))
         sv.addWidget(self.s_mpv); sv.addWidget(self.s_gapless)
+        self.s_resume_music = QCheckBox(tr_("Lange Musiktitel und Hörbücher (ab 20 Minuten) an der letzten Stelle fortsetzen"))
+        self.s_resume_music.setChecked(win.resume_enabled(video=False))
+        sv.addWidget(self.s_resume_music)
         self.s_nosleep = QCheckBox(tr_("Kein Standby, solange Musik oder ein Video läuft"))
         self.s_nosleep.setChecked(win.settings.value("system/no_sleep", True, type=bool))
         sv.addWidget(self.s_nosleep)
@@ -13566,6 +13569,7 @@ class SettingsDialog(QDialog):
         w.settings.setValue("video/subs", self.v_subs.currentData())
         w.settings.setValue("video/srt_auto", self.v_srt.isChecked())
         w.settings.setValue("video/resume", self.v_resume.isChecked())
+        w.settings.setValue("playback/resume_music", self.s_resume_music.isChecked())
         w.settings.setValue("video/restore_on_start", self.v_restore.isChecked())
         w.update_sleep_guard()
         w.apply_nav_layout(self._layout_from_list(), save=True)
@@ -13674,7 +13678,7 @@ class SettingsDialog(QDialog):
                   tr_("Sprache der Untertitel"))) + 16
         g.setColumnMinimumWidth(0, lw); g2.setColumnMinimumWidth(0, lw)
         v.addLayout(g2)
-        self.v_resume = QCheckBox(tr_("Lange Videos und Hörbücher (ab 20 Minuten) an der letzten Stelle fortsetzen"))
+        self.v_resume = QCheckBox(tr_("Lange Videos (ab 20 Minuten) an der letzten Stelle fortsetzen"))
         self.v_resume.setChecked(st.value("video/resume", True, type=bool))
         self.v_restore = QCheckBox(tr_("Beim Start das zuletzt gespielte Video wieder öffnen (Standbild an der letzten Stelle)"))
         self.v_restore.setChecked(st.value("video/restore_on_start", False, type=bool))
@@ -18464,11 +18468,21 @@ class MainWindow(QMainWindow):
     # ── Wiedergabe ────────────────────────────────────────────────────────
     RESUME_MIN_LEN = 20 * 60 * 1000          # ab 20 Minuten Länge merkt sich NeoNote die Stelle
 
+    def resume_enabled(self, path=None, video=None):
+        """Lange Titel an der letzten Stelle fortsetzen – für Videos und Musik getrennt einstellbar
+        (ein 50-Minuten-Mix soll vielleicht von vorn beginnen, ein Film nicht)."""
+        if video is None:
+            video = Path(path or "").suffix.lower() in VIDEO_EXT
+        vid = self.settings.value("video/resume", True, type=bool)
+        if video:
+            return vid
+        return self.settings.value("playback/resume_music", vid, type=bool)   # bisher galt die Video-Einstellung für alles
+
     def _save_resume(self):
         """Stelle des laufenden langen Titels merken (Filme, Hörbücher) – oder vergessen, wenn er fast zu Ende war."""
         if self.cur is None or not getattr(self, "player", None) or self.cur["t"].get("stream"):
             return
-        if not self.settings.value("video/resume", True, type=bool):
+        if not self.resume_enabled(path=self.cur["t"]["path"]):
             return
         d, pos = self.player.duration(), self.player.position()
         if d < self.RESUME_MIN_LEN:
@@ -18520,7 +18534,7 @@ class MainWindow(QMainWindow):
         self._end_handled = False
         self._end_watchdog.stop()
         crash_note(f"Öffne {src}")
-        res = self.stats.resume(t["path"]) if self.settings.value("video/resume", True, type=bool) else 0
+        res = self.stats.resume(t["path"]) if self.resume_enabled(path=t["path"]) else 0
         if res and not self._pending_pos:
             self._pending_pos = res
             self._resume_note = res

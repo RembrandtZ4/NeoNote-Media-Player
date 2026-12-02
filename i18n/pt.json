@@ -381,7 +381,6 @@
  "Lade … {0:.1f} MB": "Carregando … {0:.1f} MB",
  "Ladebildschirm beim Start anzeigen": "Mostrar tela de carregamento ao iniciar",
  "Land": "País",
- "Lange Videos und Hörbücher (ab 20 Minuten) an der letzten Stelle fortsetzen": "Retomar vídeos longos e audiolivros (20 minutos ou mais) de onde você parou",
  "Last.fm verlangt einen eigenen, kostenlosen API-Schlüssel: <a href=\"https://www.last.fm/api/account/create\">last.fm/api/account/create</a> (Name z. B. „NeoNote“, Rückruf-Adresse leer lassen). Das Passwort wird nicht gespeichert – NeoNote merkt sich nur die Sitzung, die Last.fm dafür ausstellt.": "O Last.fm exige uma chave de API gratuita própria: <a href=\"https://www.last.fm/api/account/create\">last.fm/api/account/create</a> (nome ex.: «NeoNote», deixe a URL de callback vazia). A senha não é salva – o NeoNote guarda apenas a sessão que o Last.fm concede.",
  "Lautstärke angleichen (ReplayGain)": "Nivelar o volume (ReplayGain)",
  "Lautstärke trotzdem in NeoNote regeln (dann nicht mehr ganz bitgenau)": "Ainda assim ajustar o volume no NeoNote (deixa de ser estritamente bit-perfect)",
@@ -1003,5 +1002,7 @@
  "„Zuletzt gespielt“ ist jetzt leer.": "“Recém-ouvidas” está agora vazia.",
  "Liste leeren": "Limpar lista",
  "Die Liste „Zuletzt gespielt“ leeren?\n\nWie oft ein Titel gespielt wurde und deine Bewertungen bleiben erhalten.": "Limpar a lista “Recém-ouvidas”?\n\nAs contagens de reprodução e as tuas classificações mantêm-se.",
- "Liste leeren…": "Limpar lista…"
+ "Liste leeren…": "Limpar lista…",
+ "Lange Videos (ab 20 Minuten) an der letzten Stelle fortsetzen": "Continuar vídeos longos (a partir de 20 minutos) onde paraste",
+ "Lange Musiktitel und Hörbücher (ab 20 Minuten) an der letzten Stelle fortsetzen": "Continuar faixas longas e audiolivros (a partir de 20 minutos) onde paraste"
 }

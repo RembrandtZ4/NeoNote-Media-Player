@@ -381,7 +381,6 @@
  "Lade … {0:.1f} MB": "Chargement … {0:.1f} Mo",
  "Ladebildschirm beim Start anzeigen": "Afficher l'écran de chargement au démarrage",
  "Land": "Pays",
- "Lange Videos und Hörbücher (ab 20 Minuten) an der letzten Stelle fortsetzen": "Reprendre les longues vidéos et les livres audio (20 minutes ou plus) là où vous vous êtes arrêté",
  "Last.fm verlangt einen eigenen, kostenlosen API-Schlüssel: <a href=\"https://www.last.fm/api/account/create\">last.fm/api/account/create</a> (Name z. B. „NeoNote“, Rückruf-Adresse leer lassen). Das Passwort wird nicht gespeichert – NeoNote merkt sich nur die Sitzung, die Last.fm dafür ausstellt.": "Last.fm exige votre propre clé API gratuite : <a href=\"https://www.last.fm/api/account/create\">last.fm/api/account/create</a> (nom p. ex. « NeoNote », laisser l'URL de rappel vide). Votre mot de passe n'est pas enregistré – NeoNote ne conserve que la session que Last.fm lui attribue.",
  "Lautstärke angleichen (ReplayGain)": "Normaliser le volume (ReplayGain)",
  "Lautstärke trotzdem in NeoNote regeln (dann nicht mehr ganz bitgenau)": "Régler quand même le volume dans NeoNote (alors plus strictement bit-perfect)",
@@ -1003,5 +1002,7 @@
  "„Zuletzt gespielt“ ist jetzt leer.": "« Écoutés récemment » est maintenant vide.",
  "Liste leeren": "Vider la liste",
  "Die Liste „Zuletzt gespielt“ leeren?\n\nWie oft ein Titel gespielt wurde und deine Bewertungen bleiben erhalten.": "Vider la liste « Écoutés récemment » ?\n\nLe nombre de lectures et tes notes sont conservés.",
- "Liste leeren…": "Vider la liste…"
+ "Liste leeren…": "Vider la liste…",
+ "Lange Videos (ab 20 Minuten) an der letzten Stelle fortsetzen": "Reprendre les longues vidéos (20 minutes ou plus) là où tu t’étais arrêté",
+ "Lange Musiktitel und Hörbücher (ab 20 Minuten) an der letzten Stelle fortsetzen": "Reprendre les longs morceaux et livres audio (20 minutes ou plus) là où tu t’étais arrêté"
 }
