@@ -976,5 +976,12 @@
  "beendet den Player": "chiude il lettore",
  "versteckt in die Systemleiste – Musik läuft weiter": "nasconde nell'area di notifica – la musica continua",
  "versteckt in die Systemleiste und pausiert die Musik": "nasconde nell'area di notifica e mette in pausa la musica",
- "Sender „{0}“ konnte nicht abgespielt werden – Adresse prüfen oder später erneut versuchen.": "Impossibile riprodurre la stazione «{0}» – controlla l'indirizzo o riprova più tardi."
+ "Sender „{0}“ konnte nicht abgespielt werden – Adresse prüfen oder später erneut versuchen.": "Impossibile riprodurre la stazione «{0}» – controlla l'indirizzo o riprova più tardi.",
+ "Prüfe die Adresse …": "Controllo dell'indirizzo …",
+ "Trotzdem speichern": "Salva comunque",
+ "Adresse ändern": "Cambia indirizzo",
+ "Unter dieser Adresse liegt eine Webseite, kein Radiostream. Die Stream-Adresse steht meist auf der Website des Senders (oft endet sie auf .mp3, .aac, .m3u oder .pls).": "Questo indirizzo è una pagina web, non uno stream radio. L'indirizzo dello stream di solito si trova sul sito della stazione (spesso termina con .mp3, .aac, .m3u o .pls).",
+ "Trotzdem speichern?": "Salvare comunque?",
+ "Der Sender antwortet mit einem Fehler ({0}).": "La stazione risponde con un errore ({0}).",
+ "Die Adresse ist gerade nicht erreichbar ({0}).": "L'indirizzo al momento non è raggiungibile ({0})."
 }

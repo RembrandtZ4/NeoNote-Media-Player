@@ -976,5 +976,12 @@
  "beendet den Player": "sluit de speler af",
  "versteckt in die Systemleiste – Musik läuft weiter": "verbergt in het systeemvak – muziek speelt door",
  "versteckt in die Systemleiste und pausiert die Musik": "verbergt in het systeemvak en pauzeert de muziek",
- "Sender „{0}“ konnte nicht abgespielt werden – Adresse prüfen oder später erneut versuchen.": "Zender ‘{0}’ kon niet worden afgespeeld – controleer het adres of probeer het later opnieuw."
+ "Sender „{0}“ konnte nicht abgespielt werden – Adresse prüfen oder später erneut versuchen.": "Zender ‘{0}’ kon niet worden afgespeeld – controleer het adres of probeer het later opnieuw.",
+ "Prüfe die Adresse …": "Adres controleren …",
+ "Trotzdem speichern": "Toch opslaan",
+ "Adresse ändern": "Adres wijzigen",
+ "Unter dieser Adresse liegt eine Webseite, kein Radiostream. Die Stream-Adresse steht meist auf der Website des Senders (oft endet sie auf .mp3, .aac, .m3u oder .pls).": "Dit adres is een webpagina, geen radiostream. Het streamadres staat meestal op de website van de zender (het eindigt vaak op .mp3, .aac, .m3u of .pls).",
+ "Trotzdem speichern?": "Toch opslaan?",
+ "Der Sender antwortet mit einem Fehler ({0}).": "De zender antwoordt met een fout ({0}).",
+ "Die Adresse ist gerade nicht erreichbar ({0}).": "Het adres is nu niet bereikbaar ({0})."
 }

@@ -10703,6 +10703,33 @@ class NavDelegate(QStyledItemDelegate):
         p.restore()
 
 
+def probe_stream(url, timeout=6):
+    """Kurz nachsehen, ob unter der Adresse ein Radiostream liegt. → ("ok"|"web"|"error"|"unreachable", Detail).
+    Liest nur die Kopfzeilen, nichts vom Ton."""
+    u = urllib.parse.urlsplit(url)
+    if u.scheme.lower() not in ("http", "https"):
+        return ("ok", "") if u.scheme else ("scheme", "")
+    req = urllib.request.Request(url, headers={"User-Agent": USER_AGENT, "Icy-MetaData": "1", "Accept": "*/*"})
+    try:
+        with urllib.request.urlopen(req, timeout=timeout) as r:
+            h = {k.lower(): v for k, v in r.headers.items()}
+            ctype = h.get("content-type", "").split(";")[0].strip().lower()
+            if any(k.startswith("icy-") for k in h):
+                return "ok", ctype
+            if (ctype.startswith(("audio/", "video/")) or "mpegurl" in ctype or "scpls" in ctype
+                    or ctype in ("application/ogg", "application/octet-stream", "application/dash+xml",
+                                 "application/pls+xml", "application/xspf+xml")):
+                return "ok", ctype
+            path = u.path.lower()
+            if ctype == "text/html" and not path.endswith((".m3u", ".m3u8", ".pls", ".xspf")):
+                return "web", ctype
+            return "ok", ctype
+    except urllib.error.HTTPError as e:
+        return "error", f"HTTP {e.code}"
+    except Exception as e:
+        return "unreachable", str(getattr(e, "reason", e))
+
+
 class StationDialog(QDialog):
     def __init__(self, parent, name="", url=""):
         super().__init__(parent)
@@ -10718,12 +10745,49 @@ class StationDialog(QDialog):
         form.addRow("", hint)
         bb = QDialogButtonBox(QDialogButtonBox.Ok | QDialogButtonBox.Cancel)
         bb.button(QDialogButtonBox.Ok).setText(tr_("Speichern")); bb.button(QDialogButtonBox.Cancel).setText(tr_("Abbrechen"))
-        bb.accepted.connect(self.accept); bb.rejected.connect(self.reject)
+        bb.accepted.connect(self._check); bb.rejected.connect(self.reject)
+        self.bb, self._orig_url = bb, url
+        self.status = QLabel(""); self.status.setObjectName("hint"); self.status.setWordWrap(True)
+        form.addRow("", self.status)
         form.addRow(bb)
 
     def values(self):
         url = self.e_url.text().strip()
         return (self.e_name.text().strip() or url), url
+
+    def _check(self):
+        """Vor dem Speichern prüfen, ob die Adresse ein Stream ist – sonst nachfragen."""
+        url = self.values()[1]
+        if not url or url == self._orig_url:
+            self.accept(); return
+        self.bb.setEnabled(False); self.status.setText(tr_("Prüfe die Adresse …"))
+        win = self.parent().win if hasattr(self.parent(), "win") else None
+
+        def done(res):
+            try:
+                self.bb.setEnabled(True); self.status.setText("")
+            except RuntimeError:
+                return
+            kind, detail = res
+            if kind == "ok":
+                self.accept(); return
+            text = {"web": tr_("Unter dieser Adresse liegt eine Webseite, kein Radiostream. Die Stream-Adresse "
+                               "steht meist auf der Website des Senders (oft endet sie auf .mp3, .aac, .m3u oder .pls)."),
+                    "scheme": tr_("Die Adresse muss mit http:// oder https:// beginnen."),
+                    "error": tr_("Der Sender antwortet mit einem Fehler ({0}).").format(detail),
+                    "unreachable": tr_("Die Adresse ist gerade nicht erreichbar ({0}).").format(detail)}[kind]
+            q = QMessageBox(QMessageBox.Warning, tr_("Radiosender"), text + "\n\n" + tr_("Trotzdem speichern?"),
+                            QMessageBox.NoButton, self)
+            keep = q.addButton(tr_("Trotzdem speichern"), QMessageBox.AcceptRole)
+            q.addButton(tr_("Adresse ändern"), QMessageBox.RejectRole)
+            q.exec()
+            if q.clickedButton() is keep:
+                self.accept()
+            else:
+                self.e_url.setFocus(); self.e_url.selectAll()
+        if win is None:
+            done(probe_stream(url)); return
+        win.run_job(lambda: probe_stream(url), done, lambda m: done(("unreachable", m)))
 
 
 class RadioPage(QWidget):

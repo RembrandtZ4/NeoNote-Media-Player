@@ -11,6 +11,7 @@
 - **Internet radio:** Next/Previous switch to the next/previous station (like a car radio) instead of restarting the stream. The progress bar is disabled for live streams and the time shows “Live · 12:34”. NeoNote no longer waits forever on a station that doesn't answer, and without a working sound output it says so instead of skipping track after track.
 - **Flatpak with automatic updates:** every version, betas included, now comes as a Flatpak – with its own update source, so Discover, GNOME Software or `flatpak update` keep it up to date (stable and beta channel). Automatic test builds now say so in “About” and no longer show update notices.
 - **Hang watchdog:** if the window stops responding for more than 5 seconds, the log records where exactly NeoNote was stuck and for how long – so a report like “it hung while playing radio” can be tracked down.
+- **Adding a radio station checks the address:** if it's a web page instead of a stream, unreachable or answers with an error, NeoNote says so right away and asks before saving.
 - **Close button (✕)** (Settings ▸ System): choose between quitting, hiding to the system tray with the music playing on, or hiding to the tray and pausing the music – so the quick start in the background works without the music running on.
 - “Recently played” and “Most played” update right away when a track is counted while you look at them.
 - **Drop-down lists** (e.g. streaming quality) now show a small arrow, so it's clear they open a menu.

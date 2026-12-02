@@ -976,5 +976,12 @@
  "beendet den Player": "zamyka odtwarzacz",
  "versteckt in die Systemleiste – Musik läuft weiter": "ukrywa w zasobniku systemowym – muzyka gra dalej",
  "versteckt in die Systemleiste und pausiert die Musik": "ukrywa w zasobniku systemowym i wstrzymuje muzykę",
- "Sender „{0}“ konnte nicht abgespielt werden – Adresse prüfen oder später erneut versuchen.": "Nie można odtworzyć stacji „{0}” – sprawdź adres lub spróbuj później."
+ "Sender „{0}“ konnte nicht abgespielt werden – Adresse prüfen oder später erneut versuchen.": "Nie można odtworzyć stacji „{0}” – sprawdź adres lub spróbuj później.",
+ "Prüfe die Adresse …": "Sprawdzanie adresu …",
+ "Trotzdem speichern": "Zapisz mimo to",
+ "Adresse ändern": "Zmień adres",
+ "Unter dieser Adresse liegt eine Webseite, kein Radiostream. Die Stream-Adresse steht meist auf der Website des Senders (oft endet sie auf .mp3, .aac, .m3u oder .pls).": "Pod tym adresem jest strona internetowa, a nie strumień radiowy. Adres strumienia zwykle znajduje się na stronie stacji (często kończy się na .mp3, .aac, .m3u lub .pls).",
+ "Trotzdem speichern?": "Zapisać mimo to?",
+ "Der Sender antwortet mit einem Fehler ({0}).": "Stacja odpowiada błędem ({0}).",
+ "Die Adresse ist gerade nicht erreichbar ({0}).": "Adres jest teraz nieosiągalny ({0})."
 }

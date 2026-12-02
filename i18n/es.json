@@ -976,5 +976,12 @@
  "beendet den Player": "cierra el reproductor",
  "versteckt in die Systemleiste – Musik läuft weiter": "oculta en la bandeja del sistema – la música sigue",
  "versteckt in die Systemleiste und pausiert die Musik": "oculta en la bandeja del sistema y pausa la música",
- "Sender „{0}“ konnte nicht abgespielt werden – Adresse prüfen oder später erneut versuchen.": "No se pudo reproducir la emisora «{0}»: revisa la dirección o inténtalo más tarde."
+ "Sender „{0}“ konnte nicht abgespielt werden – Adresse prüfen oder später erneut versuchen.": "No se pudo reproducir la emisora «{0}»: revisa la dirección o inténtalo más tarde.",
+ "Prüfe die Adresse …": "Comprobando la dirección …",
+ "Trotzdem speichern": "Guardar de todos modos",
+ "Adresse ändern": "Cambiar dirección",
+ "Unter dieser Adresse liegt eine Webseite, kein Radiostream. Die Stream-Adresse steht meist auf der Website des Senders (oft endet sie auf .mp3, .aac, .m3u oder .pls).": "Esta dirección es una página web, no una emisión de radio. La dirección del stream suele estar en la web de la emisora (a menudo termina en .mp3, .aac, .m3u o .pls).",
+ "Trotzdem speichern?": "¿Guardar de todos modos?",
+ "Der Sender antwortet mit einem Fehler ({0}).": "La emisora responde con un error ({0}).",
+ "Die Adresse ist gerade nicht erreichbar ({0}).": "La dirección no está accesible ahora ({0})."
 }
