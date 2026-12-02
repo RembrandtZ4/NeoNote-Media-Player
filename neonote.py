@@ -12,6 +12,37 @@ Start:           python3 neonote.py
 import sys
 
 
+def _boot_splash_pos():
+    """Windows: Wo steht das Startbild des Programmstarters (PyInstaller, Tk-Fenster dieses Prozesses)?
+    Das eigene Startbild legt sich genau darüber – sonst springt es beim Übergang."""
+    if not getattr(sys, "frozen", False):
+        return None
+    try:
+        from ctypes import wintypes
+        u = ctypes.windll.user32
+        pid, found = os.getpid(), []
+        proc = ctypes.WINFUNCTYPE(wintypes.BOOL, wintypes.HWND, wintypes.LPARAM)
+
+        def cb(h, _l):
+            p = wintypes.DWORD(); u.GetWindowThreadProcessId(h, ctypes.byref(p))
+            if p.value == pid and u.IsWindowVisible(h):
+                cls = ctypes.create_unicode_buffer(64); u.GetClassNameW(h, cls, 64)
+                if cls.value.startswith("Tk"):
+                    r = wintypes.RECT(); u.GetWindowRect(h, ctypes.byref(r))
+                    if 300 < r.right - r.left < 1200:
+                        found.append(r)
+                        return False
+            return True
+        u.EnumWindows(proc(cb), 0)
+        if found:
+            r = found[0]
+            dpr = QGuiApplication.primaryScreen().devicePixelRatio() or 1
+            return QPoint(int(r.left / dpr), int(r.top / dpr))
+    except Exception:
+        pass
+    return None
+
+
 def close_boot_splash():
     """Startbild des Programmstarters (erscheint sofort beim Klick, noch vor Python) schließen."""
     if getattr(sys, "frozen", False):
@@ -9320,7 +9351,8 @@ class Splash(QWidget):
         self.pct, self.shown_pct, self.text = 0, 0.0, tr_("Starte …")
         self.icon = app_icon().pixmap(84, 84)
         scr = QGuiApplication.primaryScreen().availableGeometry()
-        self.move(scr.center() - self.rect().center())
+        pos = _boot_splash_pos() if IS_WIN else None
+        self.move(pos if pos is not None else scr.center() - self.rect().center())   # genau über das Startbild des Starters
         self._anim = QTimer(self, interval=16); self._anim.timeout.connect(self._tick)
         self._anim.start()
 
@@ -15680,6 +15712,34 @@ class MainWindow(QMainWindow):
                     if (self.theme_dict.get("blur") and
                             self.settings.value("ui/blur_pause_move", False, type=bool)):
                         set_window_blur(self, msg.message == 0x0232, self.corner_radius())
+                elif msg.message == 0x0024:                       # WM_GETMINMAXINFO
+                    # Maximiert genau auf die Arbeitsfläche – nicht wie üblich 8 px über den Bildschirmrand hinaus.
+                    # Das durchscheinende Fenster (Qt zeichnet es als „layered window“ an die Qt-Position 0,0)
+                    # passte sonst nicht zum Fenster bei -8,-8: Inhalt blieb in der alten Größe stehen, Klicks gingen ins Leere
+                    u = ctypes.windll.user32
+                    class MONITORINFO(ctypes.Structure):
+                        _fields_ = [("cbSize", wintypes.DWORD), ("rcMonitor", wintypes.RECT),
+                                    ("rcWork", wintypes.RECT), ("dwFlags", wintypes.DWORD)]
+                    class MINMAXINFO(ctypes.Structure):
+                        _fields_ = [("ptReserved", wintypes.POINT), ("ptMaxSize", wintypes.POINT),
+                                    ("ptMaxPosition", wintypes.POINT), ("ptMinTrackSize", wintypes.POINT),
+                                    ("ptMaxTrackSize", wintypes.POINT)]
+                    u.MonitorFromWindow.restype = ctypes.c_void_p
+                    u.MonitorFromWindow.argtypes = [ctypes.c_void_p, wintypes.DWORD]
+                    mon = u.MonitorFromWindow(msg.hWnd, 2)
+                    mi = MONITORINFO(); mi.cbSize = ctypes.sizeof(MONITORINFO)
+                    if mon and u.GetMonitorInfoW(ctypes.c_void_p(mon), ctypes.byref(mi)):
+                        mm = MINMAXINFO.from_address(int(msg.lParam))
+                        wk, mo = mi.rcWork, mi.rcMonitor
+                        mm.ptMaxPosition.x, mm.ptMaxPosition.y = wk.left - mo.left, wk.top - mo.top
+                        mm.ptMaxSize.x, mm.ptMaxSize.y = wk.right - wk.left, wk.bottom - wk.top
+                        mm.ptMaxTrackSize.x = max(mm.ptMaxTrackSize.x, mm.ptMaxSize.x)
+                        mm.ptMaxTrackSize.y = max(mm.ptMaxTrackSize.y, mm.ptMaxSize.y)
+                        dpr = self.devicePixelRatioF()            # Mindestgröße selbst setzen – Qt bekommt die Meldung nicht mehr
+                        ms = self.minimumSize()
+                        mm.ptMinTrackSize.x = max(mm.ptMinTrackSize.x, int(ms.width() * dpr))
+                        mm.ptMinTrackSize.y = max(mm.ptMinTrackSize.y, int(ms.height() * dpr))
+                        return True, 0
                 elif msg.message == 0x0083 and msg.wParam:        # WM_NCCALCSIZE: ganze Fläche ist Inhalt
                     u = ctypes.windll.user32
                     if u.IsZoomed(msg.hWnd):
