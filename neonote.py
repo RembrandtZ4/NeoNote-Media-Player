@@ -15952,6 +15952,15 @@ class MainWindow(QMainWindow):
         x = fg.center().x() - d.width() // 2
         y = fg.center().y() - d.height() // 2
         d.move(max(scr.left(), min(x, scr.right() - d.width())), max(scr.top(), min(y, scr.bottom() - d.height())))
+        # Erster Bildaufbau (Layout, Stile, Schriften aller Reiter-Inhalte) schon vor dem Anzeigen: sonst hängt das
+        # Einblenden unter Windows eine Viertelsekunde halb durchsichtig und springt dann auf voll
+        t1 = time.perf_counter()
+        if d.layout() is not None:
+            d.layout().activate()
+        d.grab()
+        ms = (time.perf_counter() - t1) * 1000
+        if ms > 150:
+            crash_note(f"Einstellungen vorgezeichnet in {ms:.0f} ms")
         d.show()
 
     # ── Online-Informationen ──────────────────────────────────────────────

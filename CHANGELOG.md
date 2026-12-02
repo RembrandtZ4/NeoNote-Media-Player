@@ -10,6 +10,7 @@
 - **Windows: tooltips also appear when the player is not the active window.** The playlist button in the title bar shows again whether the list is open. The setup window shows the right version.
 - **Start screen and setup window always in NeoNote blue** – matching the first window before them, whatever theme is set. On Windows the start screen now sits exactly over the first one and uses the same font (Inter), so it no longer jumps.
 - **Selected text readable with light accent colours** (e.g. silver): selections in text fields now use dark text.
+- **Settings open smoothly:** the window is fully laid out before it appears – on Windows the fade-in otherwise stalled half-transparent for a moment.
 - **Undo tag changes with Ctrl+Z** (also in the Organize menu): the last 20 changes can be undone – the file gets exactly its old tag back.
 - **Long messages in the title bar scroll back and forth** instead of being cut off.
 - **Messages also with the command bar hidden:** errors, scanning and the online lookup then appear in the title bar next to the search field, with a progress bar – and disappear afterwards.
