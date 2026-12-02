@@ -15509,7 +15509,35 @@ class MainWindow(QMainWindow):
                 self.ovl_max.setIcon(make_icon("restore" if maxed else "maximize", 14))
                 self.ovl_max.setToolTip(tr_("Wiederherstellen") if maxed else tr_("Maximieren"))
             self._update_frame_margin()
+            if IS_WIN and self.frameless:
+                for ms in (0, 150):
+                    QTimer.singleShot(ms, self._win_sync_frame)
+                QTimer.singleShot(600, lambda: self._win_size_log("nach Maximieren" if self.isMaximized() else "nach Wiederherstellen"))
         super().changeEvent(e)
+
+    def _win_sync_frame(self):
+        """Windows: nach Maximieren/Wiederherstellen Rahmen und Fläche neu berechnen lassen – ohne das bekam Qt
+        bei der eigenen Titelleiste die neue Größe teils nicht mit (Inhalt blieb in der alten Größe stehen)."""
+        try:
+            u = ctypes.windll.user32
+            # SWP_FRAMECHANGED | SWP_NOMOVE | SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE
+            u.SetWindowPos(ctypes.c_void_p(int(self.winId())), None, 0, 0, 0, 0, 0x0020 | 0x0002 | 0x0001 | 0x0004 | 0x0010)
+        except Exception:
+            pass
+
+    def _win_size_log(self, why):
+        """Einmal ins Protokoll: passen Fenster, Fläche und Qt-Größe zusammen? (zur Fehlersuche beim Maximieren)"""
+        try:
+            from ctypes import wintypes
+            u = ctypes.windll.user32
+            h = ctypes.c_void_p(int(self.winId())); r = wintypes.RECT(); c = wintypes.RECT()
+            u.GetWindowRect(h, ctypes.byref(r)); u.GetClientRect(h, ctypes.byref(c))
+            g = self.geometry(); dpr = self.devicePixelRatioF()
+            crash_note(f"Fenster {why}: Windows {r.right - r.left}x{r.bottom - r.top} bei {r.left},{r.top}, "
+                       f"Fläche {c.right}x{c.bottom}; Qt {g.width()}x{g.height()} bei {g.x()},{g.y()} "
+                       f"(Faktor {dpr:g}), Inhalt {self.central.width()}x{self.central.height()}")
+        except Exception as ex:
+            crash_note(f"Fenster {why}: Größe nicht lesbar ({ex})")
 
     def _edges_at(self, pos):
         m, r = 7, self.central.rect()
