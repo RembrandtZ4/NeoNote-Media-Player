@@ -988,7 +988,7 @@ class GlassTitle(QFrame):
 
     def mousePressEvent(self, e):
         if e.button() == Qt.LeftButton and self.dlg.windowHandle():
-            self.__dict__.setdefault("_mover", SystemMoveStarter()).press(self.dlg.windowHandle(), e.globalPosition())
+            self.__dict__.setdefault("_mover", SystemMoveStarter()).press(self.dlg.windowHandle(), e.globalPosition(), self)
             return
         super().mousePressEvent(e)
 
@@ -9670,20 +9670,30 @@ class SystemMoveStarter:
 
     def __init__(self):
         self._press = None
+        self._grab = None
 
-    def press(self, window, global_pos):
+    def press(self, window, global_pos, widget=None):
         if not IS_WIN:
             window.startSystemMove()
             return
         self._press = QPointF(global_pos)
+        if widget is not None:                 # Bewegungen auch über Kindern (z. B. dem Pfad oben) hierher holen
+            self._grab = widget
+            widget.grabMouse()
 
     def move(self, window, global_pos):
         if self._press is not None and (QPointF(global_pos) - self._press).manhattanLength() >= self.THRESHOLD:
-            self._press = None
+            self.release()
             window.startSystemMove()
 
     def release(self):
         self._press = None
+        if self._grab is not None:
+            try:
+                self._grab.releaseMouse()
+            except RuntimeError:
+                pass
+            self._grab = None
 
 
 class DragBar(QFrame):
@@ -9696,7 +9706,7 @@ class DragBar(QFrame):
 
     def mousePressEvent(self, e):
         if e.button() == Qt.LeftButton and self.win.frameless and self.win.windowHandle():
-            self._mover.press(self.win.windowHandle(), e.globalPosition())
+            self._mover.press(self.win.windowHandle(), e.globalPosition(), self)
             return
         super().mousePressEvent(e)
 
@@ -10785,7 +10795,7 @@ class MiniPlayer(QWidget):
 
     def mousePressEvent(self, e):
         if e.button() == Qt.LeftButton and self.windowHandle():
-            self.__dict__.setdefault("_mover", SystemMoveStarter()).press(self.windowHandle(), e.globalPosition())
+            self.__dict__.setdefault("_mover", SystemMoveStarter()).press(self.windowHandle(), e.globalPosition(), self)
 
     def mouseMoveEvent(self, e):
         if e.buttons() & Qt.LeftButton and self.windowHandle() and "_mover" in self.__dict__:
@@ -15840,7 +15850,7 @@ class MainWindow(QMainWindow):
                 self._ctl_mover.release()
                 self.toggle_maximize()
             elif self.windowHandle():
-                self._ctl_mover.press(self.windowHandle(), ev.globalPosition())
+                self._ctl_mover.press(self.windowHandle(), ev.globalPosition(), obj)
             return True
         if obj is getattr(self, "controls", None) and ev.type() == QEvent.MouseMove and ev.buttons() & Qt.LeftButton \
                 and self.windowHandle():
@@ -20752,7 +20762,7 @@ class SetupWindow(QWidget):
 
     def mousePressEvent(self, e):
         if e.button() == Qt.LeftButton and e.position().y() < 300 and self.windowHandle():
-            self.__dict__.setdefault("_mover", SystemMoveStarter()).press(self.windowHandle(), e.globalPosition())
+            self.__dict__.setdefault("_mover", SystemMoveStarter()).press(self.windowHandle(), e.globalPosition(), self)
 
     def mouseMoveEvent(self, e):
         if e.buttons() & Qt.LeftButton and self.windowHandle() and "_mover" in self.__dict__:
