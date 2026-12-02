@@ -107,7 +107,7 @@ jobs:
           flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
           SIGN=""; [ -n "$KEYID" ] && SIGN="--gpg-sign=$KEYID"
           flatpak-builder --user --install-deps-from=flathub --disable-rofiles-fuse --force-clean \
-            --default-branch="$CHANNEL" --repo=/tmp/pub/repo $SIGN /tmp/build "src/flatpak/$APP_ID.yml"
+            --default-branch="$CHANNEL" --repo=/tmp/pub/repo $SIGN _build "src/flatpak/$APP_ID.yml"   # Bauordner neben .flatpak-builder: gleiches Dateisystem nötig
           flatpak build-update-repo $SIGN --generate-static-deltas --prune --prune-depth=3 \
             --title="NeoNote Media Player" /tmp/pub/repo
           URLS=""
