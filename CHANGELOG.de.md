@@ -9,6 +9,7 @@
 - **Windows: Infofenster wieder sauber rund** – drumherum waren kleine graue Ecken zu sehen.
 - **Windows: Infofenster erscheinen auch, wenn der Player nicht das aktive Fenster ist.** Der Button für die Wiedergabeliste oben in der Titelleiste zeigt wieder, ob sie offen ist. Das Setup-Fenster zeigt die richtige Version.
 - **Startbild und Setup-Fenster immer im NeoNote-Blau** – passend zum ersten Fenster davor, egal welches Design eingestellt ist.
+- **Meldungen auch bei ausgeblendeter Befehlsleiste:** Fehler, Einlesen und die Online-Suche erscheinen dann oben in der Titelleiste neben dem Suchfeld, mit Fortschrittsbalken – und verschwinden danach wieder.
 - **Radio: Die Fehlermeldung eines Senders bleibt ihre 10 Sekunden stehen** und wird nicht mehr von anderen Meldungen verdrängt.
 - **Fehlende Albuminfos suchen zeigt sofort den Fortschritt:** „Suche Infos für 12 Alben …“ mit laufendem Balken, auch solange das erste Album noch gesucht wird, und die Anzeige bleibt beim Wechseln der Ansicht stehen.
 - **Musik auf Netzlaufwerken** (NAS, Samba, NFS): Dort meldet Linux Änderungen nicht von selbst. NeoNote prüft diese Ordner jetzt, wenn du zum Fenster zurückkommst, die Bibliothek öffnest, nach dem Standby, beim Start und mit F5 – ohne Zeitplan, damit ein schlafendes NAS nicht unnötig geweckt wird. Ist das NAS aus, bleiben seine Titel in der Bibliothek, statt zu verschwinden.

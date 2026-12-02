@@ -10499,6 +10499,18 @@ class VideoView(QWidget, LyricsPainter):
         super().mouseMoveEvent(e)
 
 
+class StatusLabel(QLabel):
+    """Zählung/Meldungen unten rechts in der Befehlsleiste. Meldungen (show_msg) gibt sie zusätzlich weiter –
+    bei ausgeblendeter Befehlsleiste zeigt die Titelleiste sie an; die Zählung bleibt dort weg."""
+    changed = Signal(str, bool)
+
+    def setText(self, text):
+        super().setText(text); self.changed.emit(text, False)
+
+    def show_msg(self, text):
+        super().setText(text); self.changed.emit(text, True)
+
+
 class MiniPlayer(QWidget):
     """Kleiner Player, der über anderen Fenstern liegt."""
 
@@ -15950,20 +15962,20 @@ class MainWindow(QMainWindow):
         self.progress.setRange(0, 0); self.progress.show()          # gleich sichtbar: läuft, bis das erste Album fertig ist
         self.btn_cancel.show()
         self._batch_text = tr_("Suche Infos für {0} Alben …").format(len(todo)) if len(todo) != 1 else tr_("Suche Infos für 1 Album …")
-        self.count_label.setTextFormat(Qt.PlainText); self.count_label.setText(self._batch_text)
+        self.count_label.setTextFormat(Qt.PlainText); self.count_label.show_msg(self._batch_text)
         self.batch.start()
 
     def cancel_batch(self):
         if self.batch:
             self.batch.requestInterruption()
-            self.count_label.setText(tr_("Wird abgebrochen …"))
+            self.count_label.show_msg(tr_("Wird abgebrochen …"))
 
     def _batch_progress(self, i, n, title):
         if i > 0:                                                    # erstes Album: Balken läuft weiter durch
             self.progress.setRange(0, max(1, n)); self.progress.setValue(i)
         if title:
             self._batch_text = tr_("Suche Infos {0}/{1}: {2}").format(i + 1, n, title)
-            self.count_label.setText(self._batch_text)
+            self.count_label.show_msg(self._batch_text)
 
     def _batch_done(self, ok, missing, errors, msg):
         last_err = self.batch_last_err = msg
@@ -16010,7 +16022,12 @@ class MainWindow(QMainWindow):
         self._search_timer.timeout.connect(self.render)
         self.search.textChanged.connect(lambda: self._search_timer.start())
         tl.addWidget(self.btn_back); tl.addWidget(self.btn_fwd); tl.addSpacing(8)
-        tl.addWidget(self.crumb, 1); tl.addSpacing(8); tl.addWidget(self.search, 1)
+        # Meldungen und Fortschritt, wenn die Befehlsleiste ausgeblendet ist (sonst stehen sie dort)
+        self._top_prog = QWidget(); tpl = QHBoxLayout(self._top_prog); tpl.setContentsMargins(0, 0, 0, 0); tpl.setSpacing(4)
+        self.top_status = QLabel(); self.top_status.setObjectName("dim"); self.top_status.hide()
+        self.top_status.setMaximumWidth(420)
+        tl.addWidget(self.crumb, 1); tl.addWidget(self._top_prog); tl.addSpacing(6); tl.addWidget(self.top_status)
+        tl.addSpacing(8); tl.addWidget(self.search, 1)
         # wenn die Befehlsleiste ausgeblendet ist: ihre Funktionen über diese zwei Knöpfe oben
         self.top_queue = self._icon_btn("queue", 16, tr_("Wiedergabeliste rechts ein-/ausblenden (Strg+L)"),
                                         lambda on: self.set_queue_visible(on), checkable=True, obj="navbtn")
@@ -16091,7 +16108,8 @@ class MainWindow(QMainWindow):
         cl.addWidget(org); cl.addWidget(playall); cl.addStretch()
         self.progress = QProgressBar(); self.progress.setFixedSize(180, 6); self.progress.setTextVisible(False)
         self.progress.hide()
-        self.count_label = QLabel(); self.count_label.setObjectName("dim")
+        self.count_label = StatusLabel(); self.count_label.setObjectName("dim")
+        self.count_label.changed.connect(self._top_status_update)
         gear = self._icon_btn("gear", 18, tr_("Einstellungen"), self.open_settings)
         self.btn_queue = self._icon_btn("queue", 18, tr_("Wiedergabeliste rechts ein-/ausblenden (Strg+L)"),
                                         lambda on: self.set_queue_visible(on), checkable=True)
@@ -16099,7 +16117,9 @@ class MainWindow(QMainWindow):
         self.btn_cancel.hide()
         self.cmd_menu = self._icon_btn("menu", 18, tr_("Menü"), None)
         self.cmd_menu.setPopupMode(QToolButton.InstantPopup); self.cmd_menu.setMenu(tm)
-        cl.addWidget(self.progress); cl.addWidget(self.btn_cancel); cl.addSpacing(8); cl.addWidget(self.count_label); cl.addSpacing(6); cl.addWidget(self.btn_queue); cl.addWidget(gear); cl.addWidget(self.cmd_menu)
+        self._cmd_prog = QWidget(); pl = QHBoxLayout(self._cmd_prog); pl.setContentsMargins(0, 0, 0, 0); pl.setSpacing(4)
+        pl.addWidget(self.progress); pl.addWidget(self.btn_cancel)
+        cl.addWidget(self._cmd_prog); cl.addSpacing(8); cl.addWidget(self.count_label); cl.addSpacing(6); cl.addWidget(self.btn_queue); cl.addWidget(gear); cl.addWidget(self.cmd_menu)
         root.addWidget(cmd)
 
         # Hinweis auf eine neue Version (dezent, unter der Befehlsleiste)
@@ -16293,6 +16313,24 @@ class MainWindow(QMainWindow):
         if not (self.np_mode or self._fs):
             self.cmdbar.setVisible(on)
         self.top_queue.setVisible(not on); self.top_gear.setVisible(not on); self.top_menu.setVisible(not on)
+        # Fortschrittsbalken und Abbrechen dorthin, wo man sie sieht
+        box = self._cmd_prog if on else self._top_prog
+        if self.progress.parentWidget() is not box:
+            for wdg in (self.progress, self.btn_cancel):
+                box.layout().addWidget(wdg)
+        self._top_status_update(self.count_label.text(), getattr(self, "_status_is_msg", False))
+
+    def _top_status_update(self, text, is_msg):
+        """Titelleiste: nur Meldungen (Fehler, Einlesen, Online-Suche) – und nur bei ausgeblendeter Befehlsleiste."""
+        self._status_is_msg = is_msg
+        if not hasattr(self, "top_status"):
+            return
+        show = is_msg and bool(text) and not bool(self.theme_dict.get("cmdbar", True))
+        if show:
+            fm = self.top_status.fontMetrics()
+            self.top_status.setText(fm.elidedText(text, Qt.ElideRight, self.top_status.maximumWidth()))
+            self.top_status.setToolTip(text if fm.horizontalAdvance(text) > self.top_status.maximumWidth() else "")
+        self.top_status.setVisible(show)
 
     def set_queue_visible(self, on):
         """Wiedergabeliste rechts ein-/ausblenden (wird gemerkt)."""
@@ -16535,7 +16573,7 @@ class MainWindow(QMainWindow):
             QTimer.singleShot(int(hold * 1000) + 50, lambda: self.flash(msg, ms))
             return
         self.count_label.setTextFormat(Qt.PlainText)
-        self.count_label.setText(msg)
+        self.count_label.show_msg(msg)
         self._flash_err = err
         self._err_until = time.monotonic() + ms / 1000 - 0.05 if err else 0
         QTimer.singleShot(ms, self._update_count)
@@ -16933,7 +16971,7 @@ class MainWindow(QMainWindow):
             return
         if self.batch:                                 # Online-Suche läuft: ihren Stand zeigen, nicht die Zählung
             self.count_label.setTextFormat(Qt.PlainText)
-            self.count_label.setText(getattr(self, "_batch_text", ""))
+            self.count_label.show_msg(getattr(self, "_batch_text", ""))
             return
         if self.stack.currentWidget() is self.tracks:
             tl = self.track_model.tracks
@@ -17581,7 +17619,7 @@ class MainWindow(QMainWindow):
         self.scanner.dirs_found.connect(self._watch_dirs)
         if not quiet:
             self.progress.setRange(0, 0); self.progress.show()
-            self.count_label.setText(tr_("Prüfe Bibliothek …"))
+            self.count_label.show_msg(tr_("Prüfe Bibliothek …"))
         self.scanner.start()
         if not quiet:
             self.render()
@@ -17611,7 +17649,7 @@ class MainWindow(QMainWindow):
         if self._quiet_scan:
             return
         self.progress.setRange(0, max(1, total)); self.progress.setValue(i)
-        self.count_label.setText(tr_("Lese ein … {0}/{1}").format(i, total))
+        self.count_label.show_msg(tr_("Lese ein … {0}/{1}").format(i, total))
 
     def _scan_done(self, tracks):
         changed = self.scanner.changed or len(tracks) != len(self.local_lib.tracks)
