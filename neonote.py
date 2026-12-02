@@ -1234,6 +1234,10 @@ def win_popup_shape(widget, radius):
         hwnd = wintypes.HWND(int(widget.winId()))
         pref = ctypes.c_int(1)                                   # DWMWCP_DONOTROUND
         ctypes.windll.dwmapi.DwmSetWindowAttribute(hwnd, 33, ctypes.byref(pref), ctypes.sizeof(pref))
+        # Windows 11 zieht um jedes Fenster einen eckigen 1-px-Rahmen; in den durchsichtigen Ecken sah man ihn als
+        # kleine graue Ecken. DWMWA_BORDER_COLOR = 34, DWMWA_COLOR_NONE = 0xFFFFFFFE (Windows 10 ignoriert das)
+        nob = ctypes.c_uint(0xFFFFFFFE)
+        ctypes.windll.dwmapi.DwmSetWindowAttribute(hwnd, 34, ctypes.byref(nob), ctypes.sizeof(nob))
         get = user32.GetClassLongPtrW; get.restype = ctypes.c_size_t; get.argtypes = [wintypes.HWND, ctypes.c_int]
         put = user32.SetClassLongPtrW; put.restype = ctypes.c_size_t
         put.argtypes = [wintypes.HWND, ctypes.c_int, ctypes.c_size_t]
@@ -1304,11 +1308,11 @@ def set_win_blur(widget, on, radius=0):
         try:
             win = widget.window()
             rounded = not (win.isMaximized() or win.isFullScreen() or getattr(win, "_fs", False))
-            want = (int(widget.winId()), 2 if rounded else 1)
-            if getattr(widget, "_nn_corner", None) != want:
+            want = f"{int(widget.winId())}:{2 if rounded else 1}"
+            if widget.property("nnCorner") != want:
                 pref = ctypes.c_int(want[1])
                 ctypes.windll.dwmapi.DwmSetWindowAttribute(hwnd, 33, ctypes.byref(pref), ctypes.sizeof(pref))
-                widget._nn_corner = want
+                widget.setProperty("nnCorner", want)
         except Exception:
             pass
         # Nur ändern, was sich wirklich geändert hat: jedes erneute Setzen (vor allem SetWindowRgn)
@@ -1317,7 +1321,10 @@ def set_win_blur(widget, on, radius=0):
         w, h = int(widget.width() * dpr), int(widget.height() * dpr)
         r = int(round(radius * dpr))
         rgn_key = (w, h, r) if (on and r > 0) else None
-        last = getattr(widget, "_nn_win_blur", None)
+        last = widget.property("nnWinBlur")         # Qt-Eigenschaft: bleibt, auch wenn PySide ein neues Python-Objekt liefert
+        last = tuple(json.loads(last)) if last else None
+        if last and last[2] is not None:
+            last = (last[0], last[1], tuple(last[2]))
         key = (int(widget.winId()), bool(on), rgn_key)
         if last == key:
             return True
@@ -1329,9 +1336,11 @@ def set_win_blur(widget, on, radius=0):
         if rgn_key is not None:
             rgn = ctypes.windll.gdi32.CreateRoundRectRgn(0, 0, w + 1, h + 1, 2 * r, 2 * r)
             user32.SetWindowRgn(hwnd, rgn, True)
+            widget.setProperty("nnRgnKey", None)       # Bereich neu gesetzt: win_popup_shape soll seinen wieder setzen
         elif last is None or last[0] != key[0] or last[2] is not None:
             user32.SetWindowRgn(hwnd, None, True)
-        widget._nn_win_blur = key
+            widget.setProperty("nnRgnKey", None)
+        widget.setProperty("nnWinBlur", json.dumps(key))
         return True
     except Exception:
         return False
