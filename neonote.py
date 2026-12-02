@@ -10827,6 +10827,15 @@ class RadioPage(QWidget):
     def count(self):
         return len(self.stations())
 
+    def mark_current(self, url):
+        """Den gerade spielenden Sender in der Liste markieren (auch nach „Weiter“/„Zurück“)."""
+        for i, stn in enumerate(self.stations()):
+            if stn["url"] == url:
+                if self.list.currentRow() != i:
+                    self.list.setCurrentRow(i)
+                    self.list.scrollToItem(self.list.item(i))
+                return
+
     def reload(self):
         self.list.clear()
         icon = QIcon(CoverCache.placeholder(44))
@@ -17920,6 +17929,8 @@ class MainWindow(QMainWindow):
             self.player.setSource(QUrl(t["path"]))
             self.player.play()
             self._mark_current()
+            if hasattr(self, "radio"):
+                self.radio.mark_current(t["path"])     # Senderliste zeigt den spielenden Sender
             self._show_now_playing(t)
             return
         src = self.media_src(t)
