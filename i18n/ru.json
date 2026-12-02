@@ -990,5 +990,11 @@
  "Nichts zum Rückgängigmachen.": "Нечего отменять.",
  "Änderung rückgängig gemacht (1 Titel).": "Изменение отменено (1 трек).",
  "Änderung rückgängig gemacht ({0} Titel).": "Изменение отменено (треков: {0}).",
- "NeoNote startet …": "Запуск NeoNote …"
+ "NeoNote startet …": "Запуск NeoNote …",
+ "Interpret umbenennen": "Переименовать исполнителя",
+ "Genre umbenennen": "Переименовать жанр",
+ "Neuer Name für „{0}“ ({1} Titel):": "Новое имя для «{0}» (треков: {1}):",
+ "Interpret umbenennen…": "Переименовать исполнителя…",
+ "Genre umbenennen…": "Переименовать жанр…",
+ "„{0}“ heißt jetzt „{1}“ – Strg+Z macht es rückgängig.": "«{0}» теперь называется «{1}» – Ctrl+Z отменяет."
 }

@@ -990,5 +990,11 @@
  "Nichts zum Rückgängigmachen.": "Nada para desfazer.",
  "Änderung rückgängig gemacht (1 Titel).": "Alteração desfeita (1 faixa).",
  "Änderung rückgängig gemacht ({0} Titel).": "Alteração desfeita ({0} faixas).",
- "NeoNote startet …": "A iniciar o NeoNote …"
+ "NeoNote startet …": "A iniciar o NeoNote …",
+ "Interpret umbenennen": "Renomear artista",
+ "Genre umbenennen": "Renomear género",
+ "Neuer Name für „{0}“ ({1} Titel):": "Novo nome para “{0}” ({1} faixas):",
+ "Interpret umbenennen…": "Renomear artista…",
+ "Genre umbenennen…": "Renomear género…",
+ "„{0}“ heißt jetzt „{1}“ – Strg+Z macht es rückgängig.": "“{0}” chama-se agora “{1}” – Ctrl+Z desfaz."
 }

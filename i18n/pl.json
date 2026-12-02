@@ -990,5 +990,11 @@
  "Nichts zum Rückgängigmachen.": "Nie ma nic do cofnięcia.",
  "Änderung rückgängig gemacht (1 Titel).": "Zmiana cofnięta (1 utwór).",
  "Änderung rückgängig gemacht ({0} Titel).": "Zmiana cofnięta (utwory: {0}).",
- "NeoNote startet …": "Uruchamianie NeoNote …"
+ "NeoNote startet …": "Uruchamianie NeoNote …",
+ "Interpret umbenennen": "Zmień nazwę wykonawcy",
+ "Genre umbenennen": "Zmień nazwę gatunku",
+ "Neuer Name für „{0}“ ({1} Titel):": "Nowa nazwa dla „{0}” (utwory: {1}):",
+ "Interpret umbenennen…": "Zmień nazwę wykonawcy…",
+ "Genre umbenennen…": "Zmień nazwę gatunku…",
+ "„{0}“ heißt jetzt „{1}“ – Strg+Z macht es rückgängig.": "„{0}” nazywa się teraz „{1}” – Ctrl+Z cofa zmianę."
 }

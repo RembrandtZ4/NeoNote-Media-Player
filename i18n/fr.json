@@ -990,5 +990,11 @@
  "Nichts zum Rückgängigmachen.": "Rien à annuler.",
  "Änderung rückgängig gemacht (1 Titel).": "Modification annulée (1 titre).",
  "Änderung rückgängig gemacht ({0} Titel).": "Modification annulée ({0} titres).",
- "NeoNote startet …": "Démarrage de NeoNote …"
+ "NeoNote startet …": "Démarrage de NeoNote …",
+ "Interpret umbenennen": "Renommer l’artiste",
+ "Genre umbenennen": "Renommer le genre",
+ "Neuer Name für „{0}“ ({1} Titel):": "Nouveau nom pour « {0} » ({1} titres) :",
+ "Interpret umbenennen…": "Renommer l’artiste…",
+ "Genre umbenennen…": "Renommer le genre…",
+ "„{0}“ heißt jetzt „{1}“ – Strg+Z macht es rückgängig.": "« {0} » s’appelle maintenant « {1} » – Ctrl+Z annule."
 }

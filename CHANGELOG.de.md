@@ -13,6 +13,7 @@
 - **Windows: Hover und Infofenster bleiben nach einem Klick auf die Leisten.** Ein Klick auf eine freie Stelle oben oder unten (etwa beim Wechsel aus einem anderen Programm) startete schon das Fensterverschieben – danach reagierte NeoNote nicht mehr aufs Drüberfahren, bis man woanders hinklickte. Verschoben wird jetzt erst, wenn man die Maus wirklich zieht.
 - **Windows: „NeoNote starten“ nach der Installation holt NeoNote nach vorn** – es landete hinter anderen Fenstern.
 - **Einstellungen öffnen weich:** Das Fenster wird vor dem Anzeigen fertig aufgebaut – unter Windows hing das Einblenden sonst kurz halb durchsichtig.
+- **Interpret oder Genre umbenennen per Rechtsklick** auf die Kachel – für alle Titel auf einmal, mit Strg+Z rückgängig zu machen.
 - **Tag-Änderungen rückgängig machen mit Strg+Z** (auch im Menü „Organisieren“): Die letzten 20 Änderungen lassen sich zurücknehmen – in der Datei steht danach wieder genau der alte Tag.
 - **Lange Meldungen in der Titelleiste laufen als Lauftext** hin und her, statt abgeschnitten zu werden.
 - **Meldungen auch bei ausgeblendeter Befehlsleiste:** Fehler, Einlesen und die Online-Suche erscheinen dann oben in der Titelleiste neben dem Suchfeld, mit Fortschrittsbalken – und verschwinden danach wieder.

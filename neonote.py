@@ -16210,6 +16210,8 @@ class MainWindow(QMainWindow):
                 ch = {k: ((Path(path).stem if fall[k] is None else fall[k]) if v == "" and k in fall else v)
                       for k, v in ch.items()}
                 t = bypath.get(path)
+                if t and ch.get("albumartist") == "":     # kein Albuminterpret-Tag: wie beim Einlesen der Interpret
+                    ch["albumartist"] = ch.get("artist") or t.get("artist") or ""
                 if t:
                     t.update(ch)
                     if "albumartist" in ch:             # selbst gesetzt: keine automatische Sampler-Erkennung mehr
@@ -16961,6 +16963,7 @@ class MainWindow(QMainWindow):
         self.count_label.show_msg(msg)
         self._flash_err = err
         self._err_until = time.monotonic() + ms / 1000 - 0.05 if err else 0
+        self._flash_until = time.monotonic() + ms / 1000 - 0.05     # Zählung überschreibt die Meldung nicht vorzeitig
         QTimer.singleShot(ms, self._update_count)
 
     def _play_error(self, msg):
@@ -17352,8 +17355,9 @@ class MainWindow(QMainWindow):
         self.count_label.setText(tr_("0 Titel"))
 
     def _update_count(self):
-        if self.scanner or getattr(self, "_err_until", 0) > time.monotonic():   # Fehlermeldung bleibt ihre Zeit stehen
-            return
+        now = time.monotonic()
+        if self.scanner or getattr(self, "_err_until", 0) > now or getattr(self, "_flash_until", 0) > now:
+            return                                     # Meldung bleibt ihre Zeit stehen
         if self.batch:                                 # Online-Suche läuft: ihren Stand zeigen, nicht die Zählung
             self.count_label.setTextFormat(Qt.PlainText)
             self.count_label.show_msg(getattr(self, "_batch_text", ""))
@@ -17664,7 +17668,38 @@ class MainWindow(QMainWindow):
         group = None
         if kind in ("artist", "genre"):
             group = [a for a in self.lib.albums.values() if a["artist" if kind == "artist" else "genre"] == key]
-        self._track_menu(self.grid, tracks, pos, open_idx=idx, album=album, group=group)
+        rename = None
+        if (kind in ("artist", "genre") and self._src != "jf" and key and key != VARIOUS
+                and len(self.grid.selectionModel().selectedIndexes()) <= 1):
+            rename = (kind, key)
+        self._track_menu(self.grid, tracks, pos, open_idx=idx, album=album, group=group, rename=rename)
+
+    def rename_group(self, kind, key):
+        """Interpret oder Genre umbenennen – für alle seine Titel (Strg+Z macht es rückgängig)."""
+        tracks = self.tracks_for_item(kind, key)
+        if not tracks:
+            return
+        title = tr_("Interpret umbenennen") if kind == "artist" else tr_("Genre umbenennen")
+        label = tr_("Neuer Name für „{0}“ ({1} Titel):").format(disp(key), len(tracks))
+        new, ok = QInputDialog.getText(self, title, label, QLineEdit.Normal, "" if key in UNKNOWN else key)
+        new = (new or "").strip()
+        if not ok or not new or new == key:
+            return
+        changes = {}
+        for t in tracks:
+            ch = {}
+            if kind == "genre":
+                ch["genre"] = new
+            else:
+                if (t.get("albumartist") or "") == key:   # auch automatisch abgeleitet: sonst bliebe das Album beim alten Namen
+                    ch["albumartist"] = new
+                if t.get("artist") == key:
+                    ch["artist"] = new
+                if not ch:                          # über einen abweichenden Namen gruppiert
+                    ch["albumartist"] = new
+            changes[t["path"]] = ch
+        self.apply_tag_changes(tracks, changes,
+                               done_msg=tr_("„{0}“ heißt jetzt „{1}“ – Strg+Z macht es rückgängig.").format(disp(key), new))
 
     def _tracks_menu(self, pos):
         idx = self.tracks.indexAt(pos)
@@ -17672,7 +17707,7 @@ class MainWindow(QMainWindow):
         self._track_menu(self.tracks, self.tracks.selected_tracks(), pos, album=album,
                          info_line=self.tracks.info_line_at(pos))
 
-    def _track_menu(self, view, tracks, pos, open_idx=None, album=None, group=None, info_line=None):
+    def _track_menu(self, view, tracks, pos, open_idx=None, album=None, group=None, info_line=None, rename=None):
         if not tracks:
             return
         m = QMenu(self)
@@ -17718,6 +17753,9 @@ class MainWindow(QMainWindow):
             ca.setEnabled(mime_has_image(clip))
             cm.addSeparator()
             hint = cm.addAction(tr_("Tipp: Bild einfach auf das Cover ziehen")); hint.setEnabled(False)
+        if rename is not None:
+            m.addAction(make_icon("tag", 14), tr_("Interpret umbenennen…") if rename[0] == "artist" else tr_("Genre umbenennen…"),
+                        lambda: self.rename_group(*rename))
         if group:
             m.addAction(tr_("Fehlende Infos für alle {0} Alben suchen").format(len(group)), lambda: self.start_batch(group))
         first = tracks[0]["path"]
@@ -19064,7 +19102,7 @@ class MainWindow(QMainWindow):
         self.update_sleep_guard()
         if s == QMediaPlayer.PlayingState and getattr(self, "_flash_err", False):
             self._flash_err = False                   # nächster Titel/Sender spielt: alte Fehlermeldung weg
-            self._err_until = 0
+            self._err_until = self._flash_until = 0
             self._update_count()
         if s == QMediaPlayer.PlayingState and not getattr(self, "_ao_checked", False):
             self._ao_checked = True

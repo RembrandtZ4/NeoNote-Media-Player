@@ -13,6 +13,7 @@
 - **Windows: hover and tooltips keep working after clicking the bars.** A click on an empty spot of the top or bottom bar (e.g. when switching from another program) already started moving the window – afterwards NeoNote stopped reacting to hovering until you clicked elsewhere. Moving now only starts when you actually drag.
 - **Windows: “Start NeoNote” after installing brings NeoNote to the front** – it used to end up behind other windows.
 - **Settings open smoothly:** the window is fully laid out before it appears – on Windows the fade-in otherwise stalled half-transparent for a moment.
+- **Rename an artist or genre by right-clicking** its tile – for all tracks at once, undoable with Ctrl+Z.
 - **Undo tag changes with Ctrl+Z** (also in the Organize menu): the last 20 changes can be undone – the file gets exactly its old tag back.
 - **Long messages in the title bar scroll back and forth** instead of being cut off.
 - **Messages also with the command bar hidden:** errors, scanning and the online lookup then appear in the title bar next to the search field, with a progress bar – and disappear afterwards.

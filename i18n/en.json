@@ -990,5 +990,11 @@
  "Nichts zum Rückgängigmachen.": "Nothing to undo.",
  "Änderung rückgängig gemacht (1 Titel).": "Change undone (1 track).",
  "Änderung rückgängig gemacht ({0} Titel).": "Change undone ({0} tracks).",
- "NeoNote startet …": "Starting NeoNote …"
+ "NeoNote startet …": "Starting NeoNote …",
+ "Interpret umbenennen": "Rename artist",
+ "Genre umbenennen": "Rename genre",
+ "Neuer Name für „{0}“ ({1} Titel):": "New name for “{0}” ({1} tracks):",
+ "Interpret umbenennen…": "Rename artist…",
+ "Genre umbenennen…": "Rename genre…",
+ "„{0}“ heißt jetzt „{1}“ – Strg+Z macht es rückgängig.": "“{0}” is now “{1}” – Ctrl+Z undoes it."
 }

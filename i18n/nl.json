@@ -990,5 +990,11 @@
  "Nichts zum Rückgängigmachen.": "Niets om ongedaan te maken.",
  "Änderung rückgängig gemacht (1 Titel).": "Wijziging ongedaan gemaakt (1 nummer).",
  "Änderung rückgängig gemacht ({0} Titel).": "Wijziging ongedaan gemaakt ({0} nummers).",
- "NeoNote startet …": "NeoNote wordt gestart …"
+ "NeoNote startet …": "NeoNote wordt gestart …",
+ "Interpret umbenennen": "Artiest hernoemen",
+ "Genre umbenennen": "Genre hernoemen",
+ "Neuer Name für „{0}“ ({1} Titel):": "Nieuwe naam voor ‘{0}’ ({1} nummers):",
+ "Interpret umbenennen…": "Artiest hernoemen…",
+ "Genre umbenennen…": "Genre hernoemen…",
+ "„{0}“ heißt jetzt „{1}“ – Strg+Z macht es rückgängig.": "‘{0}’ heet nu ‘{1}’ – Ctrl+Z maakt het ongedaan."
 }
