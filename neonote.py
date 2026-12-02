@@ -15499,6 +15499,7 @@ class MainWindow(QMainWindow):
         # Sonst steht es nur in der Warteschlange; „Abspielen“ setzt dank Weiterschauen trotzdem dort fort.
         if not t.get("stream") and (not is_video or self.settings.value("video/restore_on_start", False, type=bool)):
             self._pending_pos = self.settings.value("session/position", 0, type=int)
+            self._pending_entry = self.cur          # die Stelle gilt nur für diesen Titel
             self.player.setSource(QUrl.fromLocalFile(t["path"]))
             self._resume_ready = True
         self._show_now_playing(t)
@@ -18486,6 +18487,11 @@ class MainWindow(QMainWindow):
         self._cast_deferred = None
         if e is not self.cur:
             self._save_resume()
+        pe, self._pending_entry = getattr(self, "_pending_entry", None), None
+        if pe is not None and e is not pe:
+            # Stelle aus der letzten Sitzung gehört zum alten Titel – nicht auf eine neu geöffnete Datei übertragen
+            # (z. B. Start per Doppelklick im Dateimanager: der Titel begann sonst mitten drin)
+            self._pending_pos = None
         self._resume_ready = False
         self.video.show_end(False)
         self.sub_mode, self._srt, self._srt_file, self._sub_auto_done = "off", None, None, False

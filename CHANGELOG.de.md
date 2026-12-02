@@ -7,6 +7,9 @@
 ### ⚡ Verbesserungen
 - **„Zuletzt gespielt“ lässt sich leeren:** Button „Liste leeren“ in der Ansicht (und im Rechtsklick-Menü des Eintrags in der Navigation). Wiedergabezahlen und Bewertungen bleiben erhalten.
 
+### 🐞 Behobene Fehler
+- **Aus dem Dateimanager geöffnete Titel begannen mittendrin:** Startete NeoNote auf diesem Weg, wurde die Stelle des Titels aus der letzten Sitzung auf die neu geöffnete Datei übertragen. Jetzt beginnt sie von vorn (lange Videos und Hörbücher ab 20 Minuten setzen weiterhin an der letzten Stelle fort, wenn das unter Einstellungen ▸ Video eingeschaltet ist).
+
 ## 1.3.4 – 02.12.2026
 
 ### ⚡ Verbesserungen

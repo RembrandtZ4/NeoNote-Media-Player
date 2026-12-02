@@ -7,6 +7,9 @@
 ### ⚡ Improvements
 - **“Recently played” can be cleared:** a “Clear list” button in the view (and in the right-click menu of the navigation entry). Play counts and ratings are kept.
 
+### 🐞 Bug fixes
+- **Opening a file from the file manager started it in the middle:** when NeoNote was started that way, the position of the last session's track was applied to the newly opened file. It now starts from the beginning (long videos and audiobooks from 20 minutes still continue where you left off, if enabled under Settings ▸ Video).
+
 ## 1.3.4 – 2026-12-02
 
 ### ⚡ Improvements
