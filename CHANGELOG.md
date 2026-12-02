@@ -7,6 +7,8 @@
 ### ⚡ Improvements
 - **Updating the library gives feedback:** Organize ▸ “Update library” (new: **F5**) shows “Checking library …” and ends with a short message – “3 new, 1 removed” or “Library is up to date”. If nothing changed, the covers are no longer reloaded. “Rescan everything…” (with tags and covers) is now in the menu too. The status in the settings no longer stays at “Scanning …”.
 - **Windows: tooltips are cleanly rounded again** – small grey corners showed around them.
+- **Windows: tooltips also appear when the player is not the active window.** The playlist button in the title bar shows again whether the list is open. The setup window shows the right version.
+- **Radio: a station error stays visible for its 10 seconds** and is no longer pushed away by other messages.
 - **Finding missing album info shows its progress right away:** “Looking up info for 12 albums …” with a running bar, even while the first album is still being looked up, and the status stays visible when you switch views.
 - **Music on network drives** (NAS, Samba, NFS): Linux doesn't report changes there, so NeoNote now checks those folders when you return to the window, open the library, after standby, at startup and with F5 – not on a timer, so a sleeping NAS isn't woken up needlessly. If the NAS is off, its tracks stay in the library instead of disappearing.
 - **Edit album info:** right-click on album, artist, genre or year next to the cover ▸ a small window changes all four for every track of the album (clicking them still opens the view as before).

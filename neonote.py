@@ -1127,7 +1127,7 @@ class GlassDialogs(QObject):
                 pal.setColor(role, QColor(T.solid))
             pal.setColor(QPalette.ToolTipText, QColor(T.fg))
             tip.setPalette(pal)
-            ss = (f"QToolTip {{ background: {css(bg)}; color: {css(T.fg)}; border: 1px solid {css(T.ov(0.09))};"
+            ss = (f"QToolTip {{ background: {css(bg)}; color: {css(T.fg)}; border: 1px solid {css(T.ov(0.05 if IS_WIN else 0.09))};"
                   f" border-radius: {r}px; padding: 1px 4px; }}")
         if tip.styleSheet() != ss:                 # nur bei Änderung – ein neuer Stil löst sonst wieder ein Polish aus
             tip.setStyleSheet(ss)
@@ -10502,6 +10502,7 @@ class MiniPlayer(QWidget):
 
     def __init__(self, win):
         super().__init__(None, Qt.Tool | Qt.FramelessWindowHint | Qt.WindowStaysOnTopHint)
+        self.setAttribute(Qt.WA_AlwaysShowToolTips)      # Windows: Kurzinfos auch, wenn das Fenster nicht aktiv ist
         self.win = win
         self.setAttribute(Qt.WA_TranslucentBackground)
         self.setWindowTitle(tr_("{0} – Mini-Player").format(APP_NAME))
@@ -10856,7 +10857,7 @@ class RadioPage(QWidget):
     def _save(self, st):
         self.win.settings.setValue("radio/stations", json.dumps(st))
         self.reload()
-        self.win._update_count() if self.win.state != "radio" else self.win.count_label.setText(tr_("{0} Sender").format(len(st)))
+        self.win._update_count()
 
     def count(self):
         return len(self.stations())
@@ -13829,6 +13830,7 @@ class MainWindow(QMainWindow):
 
     def __init__(self):
         super().__init__()
+        self.setAttribute(Qt.WA_AlwaysShowToolTips)      # Windows zeigt Kurzinfos sonst nur im aktiven Fenster
         self.setObjectName("main")
         self.setAttribute(Qt.WA_TranslucentBackground)
         self.setWindowTitle(APP_TITLE)
@@ -16525,20 +16527,24 @@ class MainWindow(QMainWindow):
         self._update_repeat_btn()
         self._update_vis()
 
-    def flash(self, msg, ms=6000):
+    def flash(self, msg, ms=6000, err=False):
+        hold = getattr(self, "_err_until", 0) - time.monotonic()
+        if not err and hold > 0:                       # Fehlermeldung steht noch: andere Meldung danach zeigen
+            QTimer.singleShot(int(hold * 1000) + 50, lambda: self.flash(msg, ms))
+            return
         self.count_label.setTextFormat(Qt.PlainText)
         self.count_label.setText(msg)
-        self._flash_err = False
+        self._flash_err = err
+        self._err_until = time.monotonic() + ms / 1000 - 0.05 if err else 0
         QTimer.singleShot(ms, self._update_count)
 
     def _play_error(self, msg):
         t = self.cur["t"] if self.cur else None
         if t and t.get("stream"):
             self.flash(tr_("Sender „{0}“ konnte nicht abgespielt werden – Adresse prüfen oder später "
-                           "erneut versuchen.").format(t.get("title") or t.get("path")), 10000)
+                           "erneut versuchen.").format(t.get("title") or t.get("path")), 10000, err=True)
         else:
-            self.flash(tr_("Wiedergabefehler: {0}").format(msg), 10000)
-        self._flash_err = True
+            self.flash(tr_("Wiedergabefehler: {0}").format(msg), 10000, err=True)
 
     # ── Navigation ────────────────────────────────────────────────────────
     def _remember_scroll(self):
@@ -16921,7 +16927,7 @@ class MainWindow(QMainWindow):
         self.count_label.setText(tr_("0 Titel"))
 
     def _update_count(self):
-        if self.scanner:
+        if self.scanner or getattr(self, "_err_until", 0) > time.monotonic():   # Fehlermeldung bleibt ihre Zeit stehen
             return
         if self.batch:                                 # Online-Suche läuft: ihren Stand zeigen, nicht die Zählung
             self.count_label.setTextFormat(Qt.PlainText)
@@ -16936,7 +16942,9 @@ class MainWindow(QMainWindow):
                 return
             noun = {"artists": tr_("Interpreten@n"), "genres": tr_("Genres@n")}.get(self.state.replace("jf:", "", 1), tr_("Alben@n"))
             self.count_label.setText(f"{getattr(self, '_grid_count', 0)} {noun}")
-        else:                                          # Radio, Jellyfin-Start usw.: keine Zählung, alte Meldung weg
+        elif self.state == "radio":
+            self.count_label.setText(tr_("{0} Sender").format(len(self.radio.stations())))
+        else:                                          # Jellyfin-Start usw.: keine Zählung, alte Meldung weg
             self.count_label.setText("")
 
     @staticmethod
@@ -18631,6 +18639,7 @@ class MainWindow(QMainWindow):
         self.update_sleep_guard()
         if s == QMediaPlayer.PlayingState and getattr(self, "_flash_err", False):
             self._flash_err = False                   # nächster Titel/Sender spielt: alte Fehlermeldung weg
+            self._err_until = 0
             self._update_count()
         if s == QMediaPlayer.PlayingState and not getattr(self, "_ao_checked", False):
             self._ao_checked = True
@@ -19705,6 +19714,8 @@ QMainWindow#main {{ background: transparent; }}
 #root QToolButton#navbtn {{ background: transparent; border: none; border-radius: 6px; padding: 6px; }}
 #root QToolButton#navbtn:hover {{ background: {css(T.ov(0.09))}; }}
 #root QToolButton#navbtn:pressed {{ background: {css(T.ov(0.15))}; }}
+#root QToolButton#navbtn:checked {{ background: {css(T.acc(0.25))}; }}
+#root QToolButton#navbtn:checked:hover {{ background: {css(T.acc(0.32))}; }}
 #root QToolButton#navbtn:disabled {{ background: transparent; }}
 #root QListWidget#radioList::item {{ padding: 6px 8px; border-bottom: 1px solid {css(T.ov(0.05))}; }}
 #root QListWidget#radioList::item:selected {{ background: {css(T.acc(0.30))}; }}

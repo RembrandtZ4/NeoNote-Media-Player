@@ -10,6 +10,14 @@ cd "$(dirname "$0")"
 VERSION=$(sed -n 's/^APP_VERSION = "\(.*\)"/\1/p' ../neonote.py)
 python make_version.py ../neonote.py
 python splash/make_start_splash.py ../neonote.py start_splash.png
+# Startfenster des Setups (zeigt die Version) – neu bauen, sonst steht dort die Version vom letzten Mal
+if command -v x86_64-w64-mingw32-gcc >/dev/null 2>&1; then
+    (cd splash && cp ../neonote.ico . && python make_splash.py "$VERSION" logo.png \
+        && x86_64-w64-mingw32-windres splash.rc -O coff -o splash_res.o \
+        && x86_64-w64-mingw32-gcc -O2 -municode -mwindows -o neonote-splash.exe splash.c splash_res.o -lm -s)
+else
+    echo "Hinweis: mingw fehlt – splash/neonote-splash.exe wird nicht neu gebaut (Version im Setup-Fenster prüfen)"
+fi
 python make_icons.py icons
 python -m PyInstaller --noconfirm --clean neonote.spec
 makensis -DVERSION="$VERSION" neonote.nsi
