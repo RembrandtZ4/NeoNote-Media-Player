@@ -13435,8 +13435,10 @@ class SettingsDialog(QDialog):
         super().showEvent(e)
         self._fit_tabs()           # nach dem Polieren (Schrift/Stil) noch einmal messen
         jobs, self._after_show = self._after_show, []
-        for job in jobs:
-            QTimer.singleShot(60, job)
+        # erst nach dem Einblenden (ca. 0,15 s) und einzeln nacheinander: Firewall, Audiogeräte und Dateizuordnungen
+        # abzufragen dauert unter Windows spürbar – mitten in der Animation blieb das Fenster sonst halb durchsichtig stehen
+        for i, job in enumerate(jobs):
+            QTimer.singleShot(320 + 90 * i, job)
 
     def done(self, r):
         gd = getattr(self.win, "_glass", None)
