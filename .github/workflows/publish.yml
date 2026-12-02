@@ -1,13 +1,14 @@
 # Veröffentlicht eine Release-Seite aus fertigen Dateien und baut danach Flatpak und AUR-Paket.
 # Inhalt dieses Zweigs: version.txt, commit.txt (Quellstand auf main), notes.md, files/*
 # Liegt zusätzlich eine Datei „prerelease“ im Zweig, wird es eine Testversion (Beta): Vorabversion, nicht „neueste“,
-# kein Flatpak und kein AUR-Upload. Der Updater bietet sie nur an, wer „Auch Testversionen (Beta) anbieten“ eingeschaltet hat.
+# kein AUR-Upload; das Flatpak kommt in den Beta-Zweig des Flatpak-Repositorys. Der Updater bietet sie nur an, wer „Auch Testversionen (Beta) anbieten“ eingeschaltet hat.
 name: Release veröffentlichen
 on:
   push:
     branches: [release]
 permissions:
   contents: write
+  actions: write        # Flatpak-Job startet danach den Pages-Workflow neu
 jobs:
   publish:
     runs-on: ubuntu-latest
@@ -52,28 +53,109 @@ jobs:
 
   flatpak:
     needs: publish
-    # Testversionen (Beta) gibt es nur für Windows; Linux-Tester nutzen das Flatpak der Vorabversion „test“
-    if: needs.publish.outputs.prerelease != 'true'
+    # Jede Version (auch Betas) als Flatpak: Bündel an der Release plus eigenes Repository für automatische Updates.
+    # Stabile Versionen landen im Zweig „stable“, Betas in „beta“ – wer die Beta installiert, bekommt Beta-Updates.
     runs-on: ubuntu-latest
     container:
       image: ghcr.io/flathub-infra/flatpak-github-actions:kde-6.9
       options: --privileged
+    env:
+      VER: ${{ needs.publish.outputs.version }}
+      CHANNEL: ${{ needs.publish.outputs.prerelease == 'true' && 'beta' || 'stable' }}
+      APP_ID: io.github.RembrandtZ4.NeoNote
+      PAGES_URL: https://rembrandtz4.github.io/NeoNote-Media-Player/flatpak
+      GPG_KEY: ${{ secrets.FLATPAK_GPG_KEY }}
+      GH_TOKEN: ${{ github.token }}
     steps:
       - uses: actions/checkout@v4
         with:
           ref: ${{ needs.publish.outputs.commit }}
-      - uses: flatpak/flatpak-github-actions/flatpak-builder@v6
+          path: src
+      - name: Version eintragen
+        run: |
+          sed -i "s/^APP_VERSION = .*/APP_VERSION = \"$VER\"/; s/^APP_DATE = .*/APP_DATE = \"$(date -u +%Y-%m-%d)\"/" src/neonote.py
+          grep -n "^APP_VERSION\|^APP_DATE" src/neonote.py
+      - name: Signierschlüssel laden
+        run: |
+          command -v gpg >/dev/null || dnf install -y gnupg2
+          if [ -z "$GPG_KEY" ]; then
+            echo "::warning::Kein Secret FLATPAK_GPG_KEY – nur Bündel ohne Update-Quelle."
+            exit 0
+          fi
+          printf '%s\n' "$GPG_KEY" | gpg --batch --import
+          KEYID=$(gpg --list-secret-keys --with-colons | awk -F: '/^fpr/{print $10; exit}')
+          echo "KEYID=$KEYID" >> "$GITHUB_ENV"
+          gpg --export "$KEYID" > /tmp/neonote.gpg
+      - name: Bisheriges Repository holen
+        run: |
+          git config --global --add safe.directory '*'
+          rm -rf /tmp/pub
+          REMOTE="https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+          if [ -n "$KEYID" ] && git ls-remote --exit-code "$REMOTE" flatpak-repo >/dev/null; then
+            git clone --depth 1 --branch flatpak-repo "$REMOTE" /tmp/pub
+            rm -rf /tmp/pub/.git
+          fi
+          mkdir -p /tmp/pub
+      - name: Zwischenstand der Bauschritte (libmpv usw.) wiederverwenden
+        uses: actions/cache@v4
         with:
-          bundle: NeoNote-${{ needs.publish.outputs.version }}-x86_64.flatpak
-          manifest-path: flatpak/io.github.RembrandtZ4.NeoNote.yml
-          cache-key: flatpak-builder-${{ hashFiles('flatpak/io.github.RembrandtZ4.NeoNote.yml') }}
+          path: .flatpak-builder
+          key: flatpak-repo-${{ hashFiles('src/flatpak/io.github.RembrandtZ4.NeoNote.yml') }}-${{ github.run_id }}
+          restore-keys: flatpak-repo-${{ hashFiles('src/flatpak/io.github.RembrandtZ4.NeoNote.yml') }}-
+      - name: Bauen
+        run: |
+          flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
+          SIGN=""; [ -n "$KEYID" ] && SIGN="--gpg-sign=$KEYID"
+          flatpak-builder --user --install-deps-from=flathub --disable-rofiles-fuse --force-clean \
+            --default-branch="$CHANNEL" --repo=/tmp/pub/repo $SIGN /tmp/build "src/flatpak/$APP_ID.yml"
+          flatpak build-update-repo $SIGN --generate-static-deltas --prune --prune-depth=3 \
+            --title="NeoNote Media Player" /tmp/pub/repo
+          URLS=""
+          [ -n "$KEYID" ] && URLS="--repo-url=$PAGES_URL/repo/ --gpg-keys=/tmp/neonote.gpg"
+          flatpak build-bundle $SIGN $URLS --runtime-repo=https://dl.flathub.org/repo/flathub.flatpakrepo \
+            /tmp/pub/repo "NeoNote-$VER-x86_64.flatpak" "$APP_ID" "$CHANNEL"
+          ls -la "NeoNote-$VER-x86_64.flatpak"
       - name: An die Release hängen
-        env:
-          GH_TOKEN: ${{ github.token }}
         run: |
           command -v gh >/dev/null || (dnf install -y gh || apt-get install -y gh)
-          gh release upload "v${{ needs.publish.outputs.version }}" \
-            "NeoNote-${{ needs.publish.outputs.version }}-x86_64.flatpak" --repo "$GITHUB_REPOSITORY" --clobber
+          gh release upload "v$VER" "NeoNote-$VER-x86_64.flatpak" --repo "$GITHUB_REPOSITORY" --clobber
+      - name: Repository veröffentlichen (Zweig flatpak-repo → GitHub Pages)
+        if: env.KEYID != ''
+        run: |
+          K=$(base64 --wrap=0 < /tmp/neonote.gpg)
+          cat > /tmp/pub/neonote.flatpakrepo <<EOR
+          [Flatpak Repo]
+          Title=NeoNote Media Player
+          Url=$PAGES_URL/repo/
+          Homepage=https://rembrandtz4.github.io/NeoNote-Media-Player/
+          Comment=Updates für NeoNote Media Player
+          Icon=https://rembrandtz4.github.io/NeoNote-Media-Player/img/icon-256.png
+          GPGKey=$K
+          EOR
+          for ch in stable beta; do
+            f=/tmp/pub/neonote.flatpakref; [ "$ch" = beta ] && f=/tmp/pub/neonote-beta.flatpakref
+            cat > "$f" <<EOR
+          [Flatpak Ref]
+          Title=NeoNote Media Player
+          Name=$APP_ID
+          Branch=$ch
+          Url=$PAGES_URL/repo/
+          SuggestRemoteName=neonote
+          Homepage=https://rembrandtz4.github.io/NeoNote-Media-Player/
+          RuntimeRepo=https://dl.flathub.org/repo/flathub.flatpakrepo
+          IsRuntime=false
+          GPGKey=$K
+          EOR
+          done
+          touch /tmp/pub/.nojekyll
+          cd /tmp/pub
+          git init -q -b flatpak-repo
+          git config user.name "RembrandtZ4"; git config user.email "RembrandtZ4@users.noreply.github.com"
+          git add -A
+          git commit -qm "Flatpak-Repository: $VER ($CHANNEL)"
+          # nur der aktuelle Stand – alte Stände würden den Zweig mit jedem Release größer machen
+          git push -f "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" flatpak-repo
+          gh workflow run pages.yml --repo "$GITHUB_REPOSITORY" --ref main
 
   aur:
     needs: publish
