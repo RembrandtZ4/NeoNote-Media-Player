@@ -10,6 +10,7 @@
 - **Windows: Infofenster erscheinen auch, wenn der Player nicht das aktive Fenster ist.** Der Button für die Wiedergabeliste oben in der Titelleiste zeigt wieder, ob sie offen ist. Das Setup-Fenster zeigt die richtige Version.
 - **Startbild und Setup-Fenster immer im NeoNote-Blau** – passend zum ersten Fenster davor, egal welches Design eingestellt ist. Unter Windows liegt das Startbild jetzt genau über dem ersten und nutzt dieselbe Schrift (Inter), es springt nicht mehr.
 - **Markierter Text bei hellen Akzentfarben lesbar** (z. B. Silber): Die Markierung in Eingabefeldern nimmt jetzt dunkle Schrift.
+- **Tag-Änderungen rückgängig machen mit Strg+Z** (auch im Menü „Organisieren“): Die letzten 20 Änderungen lassen sich zurücknehmen – in der Datei steht danach wieder genau der alte Tag.
 - **Lange Meldungen in der Titelleiste laufen als Lauftext** hin und her, statt abgeschnitten zu werden.
 - **Meldungen auch bei ausgeblendeter Befehlsleiste:** Fehler, Einlesen und die Online-Suche erscheinen dann oben in der Titelleiste neben dem Suchfeld, mit Fortschrittsbalken – und verschwinden danach wieder.
 - **Windows: Maximieren funktioniert wieder** – der Inhalt blieb in der alten Größe stehen und der Player ließ sich nicht bedienen. Das Protokollfenster schließt sich mit dem Player, auch wenn NeoNote in die Systemleiste geht.

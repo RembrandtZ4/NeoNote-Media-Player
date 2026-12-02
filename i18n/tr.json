@@ -985,5 +985,9 @@
  "Der Sender antwortet mit einem Fehler ({0}).": "İstasyon bir hatayla yanıt veriyor ({0}).",
  "Die Adresse ist gerade nicht erreichbar ({0}).": "Adrese şu anda ulaşılamıyor ({0}).",
  "Suche Infos für 1 Album …": "1 albüm için bilgi aranıyor …",
- "Suche Infos für {0} Alben …": "{0} albüm için bilgi aranıyor …"
+ "Suche Infos für {0} Alben …": "{0} albüm için bilgi aranıyor …",
+ "Tag-Änderung rückgängig machen\tStrg+Z": "Etiket değişikliğini geri al\tCtrl+Z",
+ "Nichts zum Rückgängigmachen.": "Geri alınacak bir şey yok.",
+ "Änderung rückgängig gemacht (1 Titel).": "Değişiklik geri alındı (1 parça).",
+ "Änderung rückgängig gemacht ({0} Titel).": "Değişiklik geri alındı ({0} parça)."
 }

@@ -985,5 +985,9 @@
  "Der Sender antwortet mit einem Fehler ({0}).": "Stacja odpowiada błędem ({0}).",
  "Die Adresse ist gerade nicht erreichbar ({0}).": "Adres jest teraz nieosiągalny ({0}).",
  "Suche Infos für 1 Album …": "Szukam informacji dla 1 albumu …",
- "Suche Infos für {0} Alben …": "Szukam informacji dla albumów: {0} …"
+ "Suche Infos für {0} Alben …": "Szukam informacji dla albumów: {0} …",
+ "Tag-Änderung rückgängig machen\tStrg+Z": "Cofnij zmianę tagów\tCtrl+Z",
+ "Nichts zum Rückgängigmachen.": "Nie ma nic do cofnięcia.",
+ "Änderung rückgängig gemacht (1 Titel).": "Zmiana cofnięta (1 utwór).",
+ "Änderung rückgängig gemacht ({0} Titel).": "Zmiana cofnięta (utwory: {0})."
 }

@@ -1796,6 +1796,38 @@ def normalize_jpeg(data, max_size=1200):
     return bytes(buf.data())
 
 
+def read_raw_tags(path, keys):
+    """Die Tags so, wie sie in der Datei stehen (fehlend = "") – für „Rückgängig“: nicht die Anzeigewerte
+    wie „Unbekanntes Genre“ oder den Dateinamen als Titel zurückschreiben."""
+    from mutagen.asf import ASF
+    from mutagen.id3 import ID3
+    f = mutagen.File(path)
+    out = {k: "" for k in keys}
+    if f is None or f.tags is None:
+        return out
+    if isinstance(f, ASF):
+        m = {"year": "WM/Year", "genre": "WM/Genre", "track": "WM/TrackNumber", "disc": "WM/PartOfSet", "title": "Title",
+             "artist": "Author", "albumartist": "WM/AlbumArtist", "album": "WM/AlbumTitle", "composer": "WM/Composer"}
+        for k in keys:
+            v = f.tags.get(m[k])
+            out[k] = str(v[0]) if v else ""
+        return out
+    if isinstance(f.tags, ID3):
+        frames = {"year": "TDRC", "genre": "TCON", "track": "TRCK", "disc": "TPOS", "title": "TIT2",
+                  "artist": "TPE1", "albumartist": "TPE2", "album": "TALB", "composer": "TCOM"}
+        for k in keys:
+            fr = f.tags.get(frames[k])
+            out[k] = str(fr.text[0]) if fr is not None and fr.text else ""
+        return out
+    e = mutagen.File(path, easy=True)
+    m = {"year": "date", "genre": "genre", "track": "tracknumber", "disc": "discnumber", "title": "title",
+         "artist": "artist", "albumartist": "albumartist", "album": "album", "composer": "composer"}
+    for k in keys:
+        v = (e.tags or {}).get(m[k]) if e is not None else None
+        out[k] = str(v[0]) if v else ""
+    return out
+
+
 def write_tags(path, ch):
     from mutagen.asf import ASF
     from mutagen.id3 import ID3, TALB, TCOM, TCON, TDRC, TIT2, TPE1, TPE2, TPOS, TRCK
@@ -1806,7 +1838,10 @@ def write_tags(path, ch):
         m = {"year": "WM/Year", "genre": "WM/Genre", "track": "WM/TrackNumber", "disc": "WM/PartOfSet", "title": "Title",
              "artist": "Author", "albumartist": "WM/AlbumArtist", "album": "WM/AlbumTitle", "composer": "WM/Composer"}
         for k, v in ch.items():
-            f.tags[m[k]] = [str(v)]
+            if v in ("", 0):
+                f.tags.pop(m[k], None)                                # leer: Tag entfernen (z. B. „Rückgängig“)
+            else:
+                f.tags[m[k]] = [str(v)]
         f.save()
         return
     if f.tags is None:
@@ -1816,7 +1851,10 @@ def write_tags(path, ch):
                   "artist": TPE1, "albumartist": TPE2, "album": TALB, "composer": TCOM}
         for k, v in ch.items():
             cls = frames[k]
-            f.tags.setall(cls.__name__, [cls(encoding=3, text=[str(v)])])
+            if v in ("", 0):
+                f.tags.delall(cls.__name__)                           # leer: Tag entfernen
+            else:
+                f.tags.setall(cls.__name__, [cls(encoding=3, text=[str(v)])])
         f.save()
         return
     e = mutagen.File(path, easy=True)                                 # FLAC, Ogg, Opus, M4A …
@@ -1825,7 +1863,7 @@ def write_tags(path, ch):
     m = {"year": "date", "genre": "genre", "track": "tracknumber", "disc": "discnumber", "title": "title",
          "artist": "artist", "albumartist": "albumartist", "album": "album", "composer": "composer"}
     for k, v in ch.items():
-        if v in ("", 0) and k in ("year", "track", "disc", "composer", "genre"):
+        if v in ("", 0):
             try:
                 del e[m[k]]
             except KeyError:
@@ -16020,10 +16058,31 @@ class MainWindow(QMainWindow):
         changes = {t["path"]: {key: value} for t in tracks if t.get(key) != value}
         self.apply_tag_changes(tracks, changes)
 
-    def apply_tag_changes(self, tracks, changes):
-        """Geänderte Tags übernehmen: {Pfad: {Feld: Wert, …}} – in die Dateien (falls eingestellt) und die Bibliothek."""
+    TAG_UNDO_MAX = 20
+
+    def apply_tag_changes(self, tracks, changes, undo=False, done_msg=""):
+        """Geänderte Tags übernehmen: {Pfad: {Feld: Wert, …}} – in die Dateien (falls eingestellt) und die Bibliothek.
+        Der alte Stand wird gemerkt: Strg+Z macht die letzte Änderung rückgängig."""
         if not changes:
             return
+        if not undo:
+            bypath = {t["path"]: t for t in self.local_lib.tracks}
+            old = {}
+            for path, ch in changes.items():
+                t = bypath.get(path)
+                if t is None:
+                    continue
+                old[path] = {k: ("" if t.get(k) in UNKNOWN else t.get(k, 0 if k in ("track", "disc") else ""))
+                             for k in ch}
+                for k in ("aa_auto", "aa_va"):           # automatisch erkannter Albuminterpret: wiederherstellbar
+                    if k in t:
+                        old[path]["~" + k] = t[k]
+            if old:
+                stack = self.__dict__.setdefault("_tag_undo", [])
+                stack.append(old)
+                del stack[:-self.TAG_UNDO_MAX]
+        flags = {p: {k[1:]: v for k, v in ch.items() if k.startswith("~")} for p, ch in changes.items()}
+        changes = {p: {k: v for k, v in ch.items() if not k.startswith("~")} for p, ch in changes.items()}
         # Albumwechsel: vorhandenes Cover für den neuen Albumschlüssel übernehmen
         for t in tracks:
             ch = changes.get(t["path"])
@@ -16039,10 +16098,20 @@ class MainWindow(QMainWindow):
                         pass
         write = self.settings.value("edit/write_files", True, type=bool)
 
+        undo_entry = None if undo else (getattr(self, "_tag_undo", None) or [None])[-1]
+
         def work():
             failed = []
             if write:
                 for path, ch in changes.items():
+                    if undo_entry and path in undo_entry:        # alter Stand genau aus der Datei
+                        try:
+                            raw = read_raw_tags(path, list(ch))
+                            for k, v in raw.items():
+                                undo_entry[path][k] = int(v.split("/")[0]) if k in ("track", "disc") and v.split("/")[0].isdigit() \
+                                    else (0 if k in ("track", "disc") else v)
+                        except Exception:
+                            pass
                     try:
                         write_tags(path, ch)
                     except Exception:
@@ -16051,12 +16120,18 @@ class MainWindow(QMainWindow):
 
         def done(failed):
             bypath = {t["path"]: t for t in self.local_lib.tracks}
+            fall = {"title": None, "album": "Unbekanntes Album", "artist": "Unbekannter Interpret",
+                    "genre": "Unbekanntes Genre"}
             for path, ch in changes.items():
+                # leere Werte (z. B. nach „Rückgängig“) wie beim Einlesen anzeigen: Dateiname, „Unbekanntes …“
+                ch = {k: ((Path(path).stem if fall[k] is None else fall[k]) if v == "" and k in fall else v)
+                      for k, v in ch.items()}
                 t = bypath.get(path)
                 if t:
                     t.update(ch)
                     if "albumartist" in ch:             # selbst gesetzt: keine automatische Sampler-Erkennung mehr
                         t.pop("aa_auto", None); t.pop("aa_va", None)
+                    t.update(flags.get(path) or {})       # rückgängig: alte Erkennung wieder da
                     try:
                         t["mtime"] = os.stat(path).st_mtime; t["size"] = os.stat(path).st_size
                     except OSError:
@@ -16072,7 +16147,23 @@ class MainWindow(QMainWindow):
             self._refresh_library()
             if self.cur and self.cur["t"]["path"] in changes:
                 self._show_now_playing(self.cur["t"])
+            if done_msg and not failed:
+                self.flash(done_msg)
         self.run_job(work, done)
+
+    def undo_tag_change(self):
+        """Strg+Z: letzte Tag-Änderung (Bearbeiten, Album-Infos, Ziehen auf Interpret/Genre …) zurücknehmen."""
+        stack = getattr(self, "_tag_undo", None)
+        if not stack:
+            self.flash(tr_("Nichts zum Rückgängigmachen."))
+            return
+        old = stack.pop()
+        bypath = {t["path"]: t for t in self.local_lib.tracks}
+        tracks = [bypath[p] for p in old if p in bypath]
+        n = len(tracks)
+        self.apply_tag_changes(tracks, old, undo=True,
+                               done_msg=tr_("Änderung rückgängig gemacht ({0} Titel).").format(n) if n != 1
+                               else tr_("Änderung rückgängig gemacht (1 Titel)."))
 
     def lookup_album(self, album):
         LookupDialog(self, album).exec()
@@ -16284,6 +16375,7 @@ class MainWindow(QMainWindow):
         m.addAction(tr_("Bibliothek aktualisieren\tF5"), self.update_library)
         m.addAction(tr_("Komplett neu einlesen…"), self.rescan_full_ask)
         m.addAction(tr_("Letztes Einsortieren rückgängig machen"), self.undo_organize)
+        m.addAction(tr_("Tag-Änderung rückgängig machen\tStrg+Z"), self.undo_tag_change)
         m.addSeparator()
         m.addAction(tr_("Fehlende Albuminfos und Cover suchen"), self.start_batch)
         m.addAction(tr_("Bibliothek prüfen…"), lambda: self.navigate("check"))
@@ -16511,7 +16603,7 @@ class MainWindow(QMainWindow):
                           (Qt.Key_MediaNext, self.next_track), (Qt.Key_MediaPrevious, self.prev_track),
                           (Qt.Key_MediaStop, self.stop),
                           ("Ctrl+PgDown", lambda: self.step_chapter(1)), ("Ctrl+PgUp", lambda: self.step_chapter(-1)),
-                          ("F5", self.update_library)):
+                          ("F5", self.update_library), ("Ctrl+Z", self.undo_tag_change)):
             QShortcut(QKeySequence(seq), self, slot)
 
     def set_cmdbar_visible(self, on):

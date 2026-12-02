@@ -985,5 +985,9 @@
  "Der Sender antwortet mit einem Fehler ({0}).": "A estação responde com um erro ({0}).",
  "Die Adresse ist gerade nicht erreichbar ({0}).": "O endereço não está acessível no momento ({0}).",
  "Suche Infos für 1 Album …": "A procurar informações para 1 álbum …",
- "Suche Infos für {0} Alben …": "A procurar informações para {0} álbuns …"
+ "Suche Infos für {0} Alben …": "A procurar informações para {0} álbuns …",
+ "Tag-Änderung rückgängig machen\tStrg+Z": "Desfazer alteração de tags\tCtrl+Z",
+ "Nichts zum Rückgängigmachen.": "Nada para desfazer.",
+ "Änderung rückgängig gemacht (1 Titel).": "Alteração desfeita (1 faixa).",
+ "Änderung rückgängig gemacht ({0} Titel).": "Alteração desfeita ({0} faixas)."
 }

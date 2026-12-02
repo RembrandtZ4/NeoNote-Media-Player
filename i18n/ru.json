@@ -985,5 +985,9 @@
  "Der Sender antwortet mit einem Fehler ({0}).": "Станция отвечает ошибкой ({0}).",
  "Die Adresse ist gerade nicht erreichbar ({0}).": "Адрес сейчас недоступен ({0}).",
  "Suche Infos für 1 Album …": "Поиск сведений для 1 альбома …",
- "Suche Infos für {0} Alben …": "Поиск сведений для альбомов: {0} …"
+ "Suche Infos für {0} Alben …": "Поиск сведений для альбомов: {0} …",
+ "Tag-Änderung rückgängig machen\tStrg+Z": "Отменить изменение тегов\tCtrl+Z",
+ "Nichts zum Rückgängigmachen.": "Нечего отменять.",
+ "Änderung rückgängig gemacht (1 Titel).": "Изменение отменено (1 трек).",
+ "Änderung rückgängig gemacht ({0} Titel).": "Изменение отменено (треков: {0})."
 }

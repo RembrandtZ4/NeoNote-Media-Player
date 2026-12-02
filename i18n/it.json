@@ -985,5 +985,9 @@
  "Der Sender antwortet mit einem Fehler ({0}).": "La stazione risponde con un errore ({0}).",
  "Die Adresse ist gerade nicht erreichbar ({0}).": "L'indirizzo al momento non è raggiungibile ({0}).",
  "Suche Infos für 1 Album …": "Ricerca info per 1 album …",
- "Suche Infos für {0} Alben …": "Ricerca info per {0} album …"
+ "Suche Infos für {0} Alben …": "Ricerca info per {0} album …",
+ "Tag-Änderung rückgängig machen\tStrg+Z": "Annulla modifica tag\tCtrl+Z",
+ "Nichts zum Rückgängigmachen.": "Niente da annullare.",
+ "Änderung rückgängig gemacht (1 Titel).": "Modifica annullata (1 brano).",
+ "Änderung rückgängig gemacht ({0} Titel).": "Modifica annullata ({0} brani)."
 }

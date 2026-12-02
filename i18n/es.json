@@ -985,5 +985,9 @@
  "Der Sender antwortet mit einem Fehler ({0}).": "La emisora responde con un error ({0}).",
  "Die Adresse ist gerade nicht erreichbar ({0}).": "La dirección no está accesible ahora ({0}).",
  "Suche Infos für 1 Album …": "Buscando información para 1 álbum …",
- "Suche Infos für {0} Alben …": "Buscando información para {0} álbumes …"
+ "Suche Infos für {0} Alben …": "Buscando información para {0} álbumes …",
+ "Tag-Änderung rückgängig machen\tStrg+Z": "Deshacer cambio de etiquetas\tCtrl+Z",
+ "Nichts zum Rückgängigmachen.": "Nada que deshacer.",
+ "Änderung rückgängig gemacht (1 Titel).": "Cambio deshecho (1 pista).",
+ "Änderung rückgängig gemacht ({0} Titel).": "Cambio deshecho ({0} pistas)."
 }

@@ -985,5 +985,9 @@
  "Der Sender antwortet mit einem Fehler ({0}).": "De zender antwoordt met een fout ({0}).",
  "Die Adresse ist gerade nicht erreichbar ({0}).": "Het adres is nu niet bereikbaar ({0}).",
  "Suche Infos für 1 Album …": "Info zoeken voor 1 album …",
- "Suche Infos für {0} Alben …": "Info zoeken voor {0} albums …"
+ "Suche Infos für {0} Alben …": "Info zoeken voor {0} albums …",
+ "Tag-Änderung rückgängig machen\tStrg+Z": "Tagwijziging ongedaan maken\tCtrl+Z",
+ "Nichts zum Rückgängigmachen.": "Niets om ongedaan te maken.",
+ "Änderung rückgängig gemacht (1 Titel).": "Wijziging ongedaan gemaakt (1 nummer).",
+ "Änderung rückgängig gemacht ({0} Titel).": "Wijziging ongedaan gemaakt ({0} nummers)."
 }

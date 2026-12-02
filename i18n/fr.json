@@ -985,5 +985,9 @@
  "Der Sender antwortet mit einem Fehler ({0}).": "La station répond par une erreur ({0}).",
  "Die Adresse ist gerade nicht erreichbar ({0}).": "L'adresse est injoignable pour le moment ({0}).",
  "Suche Infos für 1 Album …": "Recherche d’infos pour 1 album …",
- "Suche Infos für {0} Alben …": "Recherche d’infos pour {0} albums …"
+ "Suche Infos für {0} Alben …": "Recherche d’infos pour {0} albums …",
+ "Tag-Änderung rückgängig machen\tStrg+Z": "Annuler la modification des tags\tCtrl+Z",
+ "Nichts zum Rückgängigmachen.": "Rien à annuler.",
+ "Änderung rückgängig gemacht (1 Titel).": "Modification annulée (1 titre).",
+ "Änderung rückgängig gemacht ({0} Titel).": "Modification annulée ({0} titres)."
 }

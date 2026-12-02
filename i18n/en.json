@@ -985,5 +985,9 @@
  "Der Sender antwortet mit einem Fehler ({0}).": "The station answers with an error ({0}).",
  "Die Adresse ist gerade nicht erreichbar ({0}).": "The address can't be reached right now ({0}).",
  "Suche Infos für 1 Album …": "Looking up info for 1 album …",
- "Suche Infos für {0} Alben …": "Looking up info for {0} albums …"
+ "Suche Infos für {0} Alben …": "Looking up info for {0} albums …",
+ "Tag-Änderung rückgängig machen\tStrg+Z": "Undo tag change\tCtrl+Z",
+ "Nichts zum Rückgängigmachen.": "Nothing to undo.",
+ "Änderung rückgängig gemacht (1 Titel).": "Change undone (1 track).",
+ "Änderung rückgängig gemacht ({0} Titel).": "Change undone ({0} tracks)."
 }
