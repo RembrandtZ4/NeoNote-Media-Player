@@ -127,6 +127,7 @@ from datetime import timedelta
 import threading
 import time
 import unicodedata
+import http.client
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -10746,7 +10747,11 @@ def probe_stream(url, timeout=6):
             return "ok", ctype
     except urllib.error.HTTPError as e:
         return "error", f"HTTP {e.code}"
+    except http.client.BadStatusLine as e:          # alte Shoutcast-Server antworten mit „ICY 200 OK“
+        return ("ok", "icy") if "ICY" in str(e).upper() else ("unreachable", str(e))
     except Exception as e:
+        if "ICY" in str(getattr(e, "reason", e)).upper():
+            return "ok", "icy"
         return "unreachable", str(getattr(e, "reason", e))
 
 
@@ -15736,7 +15741,7 @@ class MainWindow(QMainWindow):
         if d.exec() != QDialog.Accepted:
             return
         new = [e.text().strip() for e in edits]
-        if not new[0] or not new[1]:
+        if (not new[0] and new[0] != vals[0]) or (not new[1] and new[1] != vals[1]):   # nur geleerte Felder anmeckern
             self.flash(tr_("Album und Interpret dürfen nicht leer sein.")); return
         if new[3] and not new[3].isdigit():
             self.flash(tr_("Bitte eine Jahreszahl eingeben.")); return
@@ -15761,7 +15766,7 @@ class MainWindow(QMainWindow):
         self.apply_tag_changes(tracks, changes)
         if album["key"] and self.state.endswith("album:" + album["key"]) and ("album" in next(iter(changes.values()))
                                                                              or "albumartist" in next(iter(changes.values()))):
-            na = album_key(new[1], new[0])
+            na = album_key(new[1] or album["artist"], new[0] or album["title"])
             QTimer.singleShot(300, lambda: self.navigate("album:" + na, push=False))
 
     def edit_tags(self, tracks, key, value):
