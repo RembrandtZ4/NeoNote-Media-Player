@@ -1308,9 +1308,10 @@ def set_win_blur(widget, on, radius=0):
         try:
             win = widget.window()
             rounded = not (win.isMaximized() or win.isFullScreen() or getattr(win, "_fs", False))
-            want = f"{int(widget.winId())}:{2 if rounded else 1}"
+            corner = 2 if rounded else 1
+            want = f"{int(widget.winId())}:{corner}"
             if widget.property("nnCorner") != want:
-                pref = ctypes.c_int(want[1])
+                pref = ctypes.c_int(corner)
                 ctypes.windll.dwmapi.DwmSetWindowAttribute(hwnd, 33, ctypes.byref(pref), ctypes.sizeof(pref))
                 widget.setProperty("nnCorner", want)
         except Exception:
