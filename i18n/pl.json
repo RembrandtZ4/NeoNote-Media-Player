@@ -996,5 +996,6 @@
  "Neuer Name für „{0}“ ({1} Titel):": "Nowa nazwa dla „{0}” (utwory: {1}):",
  "Interpret umbenennen…": "Zmień nazwę wykonawcy…",
  "Genre umbenennen…": "Zmień nazwę gatunku…",
- "„{0}“ heißt jetzt „{1}“ – Strg+Z macht es rückgängig.": "„{0}” nazywa się teraz „{1}” – Ctrl+Z cofa zmianę."
+ "„{0}“ heißt jetzt „{1}“ – Strg+Z macht es rückgängig.": "„{0}” nazywa się teraz „{1}” – Ctrl+Z cofa zmianę.",
+ "Gespeichert – Strg+Z macht es rückgängig.": "Zapisano – Ctrl+Z cofa zmianę."
 }

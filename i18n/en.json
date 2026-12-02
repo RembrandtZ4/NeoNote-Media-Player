@@ -996,5 +996,6 @@
  "Neuer Name für „{0}“ ({1} Titel):": "New name for “{0}” ({1} tracks):",
  "Interpret umbenennen…": "Rename artist…",
  "Genre umbenennen…": "Rename genre…",
- "„{0}“ heißt jetzt „{1}“ – Strg+Z macht es rückgängig.": "“{0}” is now “{1}” – Ctrl+Z undoes it."
+ "„{0}“ heißt jetzt „{1}“ – Strg+Z macht es rückgängig.": "“{0}” is now “{1}” – Ctrl+Z undoes it.",
+ "Gespeichert – Strg+Z macht es rückgängig.": "Saved – Ctrl+Z undoes it."
 }

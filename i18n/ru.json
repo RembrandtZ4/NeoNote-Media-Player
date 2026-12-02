@@ -996,5 +996,6 @@
  "Neuer Name für „{0}“ ({1} Titel):": "Новое имя для «{0}» (треков: {1}):",
  "Interpret umbenennen…": "Переименовать исполнителя…",
  "Genre umbenennen…": "Переименовать жанр…",
- "„{0}“ heißt jetzt „{1}“ – Strg+Z macht es rückgängig.": "«{0}» теперь называется «{1}» – Ctrl+Z отменяет."
+ "„{0}“ heißt jetzt „{1}“ – Strg+Z macht es rückgängig.": "«{0}» теперь называется «{1}» – Ctrl+Z отменяет.",
+ "Gespeichert – Strg+Z macht es rückgängig.": "Сохранено – Ctrl+Z отменяет."
 }

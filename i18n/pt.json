@@ -996,5 +996,6 @@
  "Neuer Name für „{0}“ ({1} Titel):": "Novo nome para “{0}” ({1} faixas):",
  "Interpret umbenennen…": "Renomear artista…",
  "Genre umbenennen…": "Renomear género…",
- "„{0}“ heißt jetzt „{1}“ – Strg+Z macht es rückgängig.": "“{0}” chama-se agora “{1}” – Ctrl+Z desfaz."
+ "„{0}“ heißt jetzt „{1}“ – Strg+Z macht es rückgängig.": "“{0}” chama-se agora “{1}” – Ctrl+Z desfaz.",
+ "Gespeichert – Strg+Z macht es rückgängig.": "Guardado – Ctrl+Z desfaz."
 }

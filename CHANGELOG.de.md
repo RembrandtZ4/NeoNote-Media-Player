@@ -16,7 +16,7 @@
 - **„Schließen beendet den Player“ ist auch bei „Im Hintergrund starten“ wählbar** – das Vorladen wird dann abgeschaltet, statt die Auswahl zu sperren.
 - **Abgeschaltete Einstellungen sind sichtbar ausgegraut** (Häkchen, Regler, Beschriftungen) – z. B. Deckkraft und Weichzeichner unter GNOME.
 - **Interpret oder Genre umbenennen per Rechtsklick** auf die Kachel – für alle Titel auf einmal, mit Strg+Z rückgängig zu machen.
-- **Tag-Änderungen rückgängig machen mit Strg+Z** (auch im Menü „Organisieren“): Die letzten 20 Änderungen lassen sich zurücknehmen – in der Datei steht danach wieder genau der alte Tag.
+- **Tag-Änderungen rückgängig machen mit Strg+Z** (auch im Menü „Organisieren“): Die letzten 20 Änderungen lassen sich zurücknehmen – in der Datei steht danach wieder genau der alte Tag. Beim ersten Bearbeiten nach dem Start weist NeoNote kurz darauf hin.
 - **Lange Meldungen in der Titelleiste laufen als Lauftext** hin und her, statt abgeschnitten zu werden.
 - **Meldungen auch bei ausgeblendeter Befehlsleiste:** Fehler, Einlesen und die Online-Suche erscheinen dann oben in der Titelleiste neben dem Suchfeld, mit Fortschrittsbalken – und verschwinden danach wieder.
 - **Windows: Maximieren funktioniert wieder** – der Inhalt blieb in der alten Größe stehen und der Player ließ sich nicht bedienen. Das Protokollfenster schließt sich mit dem Player, auch wenn NeoNote in die Systemleiste geht.

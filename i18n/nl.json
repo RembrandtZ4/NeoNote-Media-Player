@@ -996,5 +996,6 @@
  "Neuer Name für „{0}“ ({1} Titel):": "Nieuwe naam voor ‘{0}’ ({1} nummers):",
  "Interpret umbenennen…": "Artiest hernoemen…",
  "Genre umbenennen…": "Genre hernoemen…",
- "„{0}“ heißt jetzt „{1}“ – Strg+Z macht es rückgängig.": "‘{0}’ heet nu ‘{1}’ – Ctrl+Z maakt het ongedaan."
+ "„{0}“ heißt jetzt „{1}“ – Strg+Z macht es rückgängig.": "‘{0}’ heet nu ‘{1}’ – Ctrl+Z maakt het ongedaan.",
+ "Gespeichert – Strg+Z macht es rückgängig.": "Opgeslagen – Ctrl+Z maakt het ongedaan."
 }

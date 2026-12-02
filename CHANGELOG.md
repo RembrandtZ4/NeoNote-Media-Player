@@ -16,7 +16,7 @@
 - **“Close quits the player” can be chosen even with “start in the background”** – preloading is then switched off instead of the option being locked.
 - **Disabled settings are visibly greyed out** (checkboxes, sliders, labels) – e.g. opacity and blur on GNOME.
 - **Rename an artist or genre by right-clicking** its tile – for all tracks at once, undoable with Ctrl+Z.
-- **Undo tag changes with Ctrl+Z** (also in the Organize menu): the last 20 changes can be undone – the file gets exactly its old tag back.
+- **Undo tag changes with Ctrl+Z** (also in the Organize menu): the last 20 changes can be undone – the file gets exactly its old tag back. The first edit after starting shows a short hint.
 - **Long messages in the title bar scroll back and forth** instead of being cut off.
 - **Messages also with the command bar hidden:** errors, scanning and the online lookup then appear in the title bar next to the search field, with a progress bar – and disappear afterwards.
 - **Windows: maximizing works again** – the content stayed at the old size and the player could not be used. The log window closes with the player, also when NeoNote goes to the tray.

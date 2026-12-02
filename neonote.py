@@ -16145,7 +16145,11 @@ class MainWindow(QMainWindow):
         elif key in ("title", "album", "artist") and not value:
             self.flash(tr_("Das Feld darf nicht leer sein.")); return
         changes = {t["path"]: {key: value} for t in tracks if t.get(key) != value}
-        self.apply_tag_changes(tracks, changes)
+        if not changes:
+            return
+        first = not getattr(self, "_undo_hint_shown", False)      # einmal je Start: zeigen, dass es Strg+Z gibt
+        self._undo_hint_shown = True
+        self.apply_tag_changes(tracks, changes, done_msg=tr_("Gespeichert – Strg+Z macht es rückgängig.") if first else "")
 
     TAG_UNDO_MAX = 20
 

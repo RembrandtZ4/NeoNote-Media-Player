@@ -996,5 +996,6 @@
  "Neuer Name für „{0}“ ({1} Titel):": "“{0}” için yeni ad ({1} parça):",
  "Interpret umbenennen…": "Sanatçıyı yeniden adlandır…",
  "Genre umbenennen…": "Türü yeniden adlandır…",
- "„{0}“ heißt jetzt „{1}“ – Strg+Z macht es rückgängig.": "“{0}” artık “{1}” – Ctrl+Z geri alır."
+ "„{0}“ heißt jetzt „{1}“ – Strg+Z macht es rückgängig.": "“{0}” artık “{1}” – Ctrl+Z geri alır.",
+ "Gespeichert – Strg+Z macht es rückgängig.": "Kaydedildi – Ctrl+Z geri alır."
 }
