@@ -20829,8 +20829,23 @@ class SetupWindow(QWidget):
         exe = str(folder / "NeoNote.exe")
         # über den Explorer starten: so läuft NeoNote nicht mit Administratorrechten weiter.
         # Arbeitsordner = Installationsordner, nicht der Entpack-Ordner des Installers (der soll gelöscht werden)
+        try:                                          # das neue NeoNote darf sich nach vorn holen
+            ctypes.windll.user32.AllowSetForegroundWindow(-1)          # ASFW_ANY
+        except Exception:
+            pass
         subprocess.Popen(["explorer.exe", exe], cwd=str(folder) if folder.is_dir() else None)
-        self.close()
+        # offen bleiben, bis NeoNote erscheint: schließt das Setup sofort, gibt Windows den Vordergrund an ein anderes
+        # Fenster weiter – NeoNote landete dann dahinter
+        self.btn_go.setEnabled(False); self.btn_go.setText(tr_("NeoNote startet …"))
+        self._launch_t0 = time.monotonic()
+        self._launch_timer = QTimer(self, interval=200)
+        self._launch_timer.timeout.connect(self._launch_wait)
+        self._launch_timer.start()
+
+    def _launch_wait(self):
+        if _win_neonote_window_visible() or time.monotonic() - self._launch_t0 > 12:
+            self._launch_timer.stop()
+            QTimer.singleShot(300, self.close)
 
     def closeEvent(self, e):
         if getattr(self, "th", None) and self.th.isRunning():
@@ -20838,6 +20853,30 @@ class SetupWindow(QWidget):
             return
         QApplication.instance().exit(0 if self.result_ok else 1)
         super().closeEvent(e)
+
+
+def _win_neonote_window_visible():
+    """Windows: Ist ein sichtbares NeoNote-Hauptfenster eines anderen Prozesses da? (Setup wartet darauf.)"""
+    try:
+        from ctypes import wintypes
+        u = ctypes.windll.user32
+        me, found = os.getpid(), []
+        proc = ctypes.WINFUNCTYPE(wintypes.BOOL, wintypes.HWND, wintypes.LPARAM)
+
+        def cb(h, _l):
+            if u.IsWindowVisible(h):
+                p = wintypes.DWORD(); u.GetWindowThreadProcessId(h, ctypes.byref(p))
+                if p.value != me:
+                    buf = ctypes.create_unicode_buffer(256); u.GetWindowTextW(h, buf, 256)
+                    r = wintypes.RECT(); u.GetWindowRect(h, ctypes.byref(r))
+                    if buf.value.startswith(APP_NAME) and r.right - r.left > 600:
+                        found.append(h)
+                        return False
+            return True
+        u.EnumWindows(proc(cb), 0)
+        return bool(found)
+    except Exception:
+        return True
 
 
 def _win_has_desktop_link():

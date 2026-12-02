@@ -989,5 +989,6 @@
  "Tag-Änderung rückgängig machen\tStrg+Z": "Annulla modifica tag\tCtrl+Z",
  "Nichts zum Rückgängigmachen.": "Niente da annullare.",
  "Änderung rückgängig gemacht (1 Titel).": "Modifica annullata (1 brano).",
- "Änderung rückgängig gemacht ({0} Titel).": "Modifica annullata ({0} brani)."
+ "Änderung rückgängig gemacht ({0} Titel).": "Modifica annullata ({0} brani).",
+ "NeoNote startet …": "Avvio di NeoNote …"
 }

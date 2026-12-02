@@ -989,5 +989,6 @@
  "Tag-Änderung rückgängig machen\tStrg+Z": "Desfazer alteração de tags\tCtrl+Z",
  "Nichts zum Rückgängigmachen.": "Nada para desfazer.",
  "Änderung rückgängig gemacht (1 Titel).": "Alteração desfeita (1 faixa).",
- "Änderung rückgängig gemacht ({0} Titel).": "Alteração desfeita ({0} faixas)."
+ "Änderung rückgängig gemacht ({0} Titel).": "Alteração desfeita ({0} faixas).",
+ "NeoNote startet …": "A iniciar o NeoNote …"
 }

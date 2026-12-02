@@ -989,5 +989,6 @@
  "Tag-Änderung rückgängig machen\tStrg+Z": "Etiket değişikliğini geri al\tCtrl+Z",
  "Nichts zum Rückgängigmachen.": "Geri alınacak bir şey yok.",
  "Änderung rückgängig gemacht (1 Titel).": "Değişiklik geri alındı (1 parça).",
- "Änderung rückgängig gemacht ({0} Titel).": "Değişiklik geri alındı ({0} parça)."
+ "Änderung rückgängig gemacht ({0} Titel).": "Değişiklik geri alındı ({0} parça).",
+ "NeoNote startet …": "NeoNote başlatılıyor …"
 }

@@ -989,5 +989,6 @@
  "Tag-Änderung rückgängig machen\tStrg+Z": "Cofnij zmianę tagów\tCtrl+Z",
  "Nichts zum Rückgängigmachen.": "Nie ma nic do cofnięcia.",
  "Änderung rückgängig gemacht (1 Titel).": "Zmiana cofnięta (1 utwór).",
- "Änderung rückgängig gemacht ({0} Titel).": "Zmiana cofnięta (utwory: {0})."
+ "Änderung rückgängig gemacht ({0} Titel).": "Zmiana cofnięta (utwory: {0}).",
+ "NeoNote startet …": "Uruchamianie NeoNote …"
 }

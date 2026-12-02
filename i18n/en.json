@@ -989,5 +989,6 @@
  "Tag-Änderung rückgängig machen\tStrg+Z": "Undo tag change\tCtrl+Z",
  "Nichts zum Rückgängigmachen.": "Nothing to undo.",
  "Änderung rückgängig gemacht (1 Titel).": "Change undone (1 track).",
- "Änderung rückgängig gemacht ({0} Titel).": "Change undone ({0} tracks)."
+ "Änderung rückgängig gemacht ({0} Titel).": "Change undone ({0} tracks).",
+ "NeoNote startet …": "Starting NeoNote …"
 }

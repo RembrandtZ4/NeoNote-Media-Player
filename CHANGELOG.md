@@ -11,6 +11,7 @@
 - **Start screen and setup window always in NeoNote blue** – matching the first window before them, whatever theme is set. On Windows the start screen now sits exactly over the first one and uses the same font (Inter), so it no longer jumps.
 - **Selected text readable with light accent colours** (e.g. silver): selections in text fields now use dark text.
 - **Windows: hover and tooltips keep working after clicking the bars.** A click on an empty spot of the top or bottom bar (e.g. when switching from another program) already started moving the window – afterwards NeoNote stopped reacting to hovering until you clicked elsewhere. Moving now only starts when you actually drag.
+- **Windows: “Start NeoNote” after installing brings NeoNote to the front** – it used to end up behind other windows.
 - **Settings open smoothly:** the window is fully laid out before it appears – on Windows the fade-in otherwise stalled half-transparent for a moment.
 - **Undo tag changes with Ctrl+Z** (also in the Organize menu): the last 20 changes can be undone – the file gets exactly its old tag back.
 - **Long messages in the title bar scroll back and forth** instead of being cut off.

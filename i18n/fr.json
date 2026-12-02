@@ -989,5 +989,6 @@
  "Tag-Änderung rückgängig machen\tStrg+Z": "Annuler la modification des tags\tCtrl+Z",
  "Nichts zum Rückgängigmachen.": "Rien à annuler.",
  "Änderung rückgängig gemacht (1 Titel).": "Modification annulée (1 titre).",
- "Änderung rückgängig gemacht ({0} Titel).": "Modification annulée ({0} titres)."
+ "Änderung rückgängig gemacht ({0} Titel).": "Modification annulée ({0} titres).",
+ "NeoNote startet …": "Démarrage de NeoNote …"
 }
