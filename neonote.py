@@ -17359,8 +17359,14 @@ class MainWindow(QMainWindow):
 
     def _update_count(self):
         now = time.monotonic()
-        if self.scanner or getattr(self, "_err_until", 0) > now or getattr(self, "_flash_until", 0) > now:
-            return                                     # Meldung bleibt ihre Zeit stehen
+        hold = max(getattr(self, "_err_until", 0), getattr(self, "_flash_until", 0)) - now
+        if self.scanner or hold > 0:                   # Meldung bleibt ihre Zeit stehen bzw. es wird gerade eingelesen:
+            t = self.__dict__.get("_count_retry")      # später noch einmal – sonst bliebe die Meldung ewig stehen
+            if t is None:
+                t = self._count_retry = QTimer(self, singleShot=True)
+                t.timeout.connect(self._update_count)
+            t.start(int(max(hold, 0) * 1000) + (500 if self.scanner else 60))
+            return
         if self.batch:                                 # Online-Suche läuft: ihren Stand zeigen, nicht die Zählung
             self.count_label.setTextFormat(Qt.PlainText)
             self.count_label.show_msg(getattr(self, "_batch_text", ""))
