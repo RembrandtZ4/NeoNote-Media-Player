@@ -970,5 +970,6 @@
  "Bibliothek neu eingelesen ({0} Titel)": "Libreria riletta ({0} brani)",
  "Testversion ({0}) – hier gibt es keine Update-Hinweise.": "Versione di prova ({0}) – qui nessun avviso di aggiornamento.",
  "{0} neu": "{0} nuovi",
- "{0} entfernt": "{0} rimossi"
+ "{0} entfernt": "{0} rimossi",
+ "Bei Radiosendern gibt es keine Infos zum Interpreten.": "Per le stazioni radio non ci sono info sull'interprete."
 }

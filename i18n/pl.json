@@ -970,5 +970,6 @@
  "Bibliothek neu eingelesen ({0} Titel)": "Biblioteka wczytana od nowa ({0} utworów)",
  "Testversion ({0}) – hier gibt es keine Update-Hinweise.": "Wersja testowa ({0}) – tutaj bez powiadomień o aktualizacjach.",
  "{0} neu": "nowe: {0}",
- "{0} entfernt": "usunięte: {0}"
+ "{0} entfernt": "usunięte: {0}",
+ "Bei Radiosendern gibt es keine Infos zum Interpreten.": "Dla stacji radiowych nie ma informacji o wykonawcy."
 }

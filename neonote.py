@@ -10019,7 +10019,8 @@ class ArtistInfoView(QTextBrowser):
                f".dim{{color:{dim.name()};}} h2{{margin:0 0 4px 0;}} h3{{margin:14px 0 4px 0;}}</style>")
         if state == "loading" or info is None:
             msg = {"loading": tr_("Infos zum Interpreten werden geladen …"),
-                   "error": tr_("Keine Verbindung – Infos zum Interpreten konnten nicht geladen werden.")}.get(state, "")
+                   "error": tr_("Keine Verbindung – Infos zum Interpreten konnten nicht geladen werden."),
+                   "stream": tr_("Bei Radiosendern gibt es keine Infos zum Interpreten.")}.get(state, "")
             self.setHtml(css + f'<p class="dim">{e(msg)}</p>')
             return
         lib_artists = {_norm(a["artist"]): a["artist"] for a in self.win.local_lib.albums.values()}
@@ -15551,6 +15552,13 @@ class MainWindow(QMainWindow):
         self._settings_dlg = d
         d.finished.connect(lambda _r: (setattr(self, "_settings_dlg", None),
                                        setattr(self, "_dialog_closed_at", time.monotonic())))
+        # selbst mittig über den Player setzen: nicht modal setzt Qt bzw. der Fenstermanager das Fenster
+        # sonst teils in die linke obere Ecke
+        fg = self.frameGeometry()
+        scr = (self.screen() or QGuiApplication.primaryScreen()).availableGeometry()
+        x = fg.center().x() - d.width() // 2
+        y = fg.center().y() - d.height() // 2
+        d.move(max(scr.left(), min(x, scr.right() - d.width())), max(scr.top(), min(y, scr.bottom() - d.height())))
         d.show()
 
     # ── Online-Informationen ──────────────────────────────────────────────
@@ -18172,7 +18180,12 @@ class MainWindow(QMainWindow):
         self.video.update()
 
     def load_artist_info(self, t):
-        if not self.info_on or not t or t.get("stream"):
+        if not self.info_on or not t:
+            return
+        if t.get("stream"):                     # Radio: alte Meldung (z. B. „Keine Verbindung“) nicht stehen lassen
+            self._info_tok += 1
+            self.artist_info, self.artist_info_state, self._info_name = None, "stream", None
+            self._show_info()
             return
         name = main_artist(t.get("artist") if t.get("artist") not in UNKNOWN else t.get("albumartist", ""))
         if not name or name in UNKNOWN:

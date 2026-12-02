@@ -970,5 +970,6 @@
  "Bibliothek neu eingelesen ({0} Titel)": "Kitaplık yeniden okundu ({0} parça)",
  "Testversion ({0}) – hier gibt es keine Update-Hinweise.": "Test sürümü ({0}) – burada güncelleme bildirimi yok.",
  "{0} neu": "{0} yeni",
- "{0} entfernt": "{0} kaldırıldı"
+ "{0} entfernt": "{0} kaldırıldı",
+ "Bei Radiosendern gibt es keine Infos zum Interpreten.": "Radyo istasyonları için sanatçı bilgisi yok."
 }

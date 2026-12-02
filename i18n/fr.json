@@ -970,5 +970,6 @@
  "Bibliothek neu eingelesen ({0} Titel)": "Bibliothèque relue ({0} pistes)",
  "Testversion ({0}) – hier gibt es keine Update-Hinweise.": "Version de test ({0}) – pas d'avis de mise à jour ici.",
  "{0} neu": "{0} nouvelles",
- "{0} entfernt": "{0} supprimées"
+ "{0} entfernt": "{0} supprimées",
+ "Bei Radiosendern gibt es keine Infos zum Interpreten.": "Pas d'infos sur l'interprète pour les stations de radio."
 }

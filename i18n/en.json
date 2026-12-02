@@ -970,5 +970,6 @@
  "Bibliothek neu eingelesen ({0} Titel)": "Library rescanned ({0} tracks)",
  "Testversion ({0}) – hier gibt es keine Update-Hinweise.": "Test build ({0}) – no update notices here.",
  "{0} neu": "{0} new",
- "{0} entfernt": "{0} removed"
+ "{0} entfernt": "{0} removed",
+ "Bei Radiosendern gibt es keine Infos zum Interpreten.": "There's no artist info for radio stations."
 }

@@ -970,5 +970,6 @@
  "Bibliothek neu eingelesen ({0} Titel)": "Bibliotheek opnieuw ingelezen ({0} nummers)",
  "Testversion ({0}) – hier gibt es keine Update-Hinweise.": "Testversie ({0}) – hier geen updatemeldingen.",
  "{0} neu": "{0} nieuw",
- "{0} entfernt": "{0} verwijderd"
+ "{0} entfernt": "{0} verwijderd",
+ "Bei Radiosendern gibt es keine Infos zum Interpreten.": "Bij radiozenders is er geen artiestinfo."
 }

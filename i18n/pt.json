@@ -970,5 +970,6 @@
  "Bibliothek neu eingelesen ({0} Titel)": "Biblioteca relida ({0} faixas)",
  "Testversion ({0}) – hier gibt es keine Update-Hinweise.": "Versão de teste ({0}) – aqui não há avisos de atualização.",
  "{0} neu": "{0} novas",
- "{0} entfernt": "{0} removidas"
+ "{0} entfernt": "{0} removidas",
+ "Bei Radiosendern gibt es keine Infos zum Interpreten.": "Estações de rádio não têm informações do intérprete."
 }
