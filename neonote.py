@@ -15599,8 +15599,13 @@ class MainWindow(QMainWindow):
             # Wayland (GNOME & Co.): Programme dürfen sich nicht selbst obenauf halten – das kann nur der Desktop.
             # Statt eines Buttons ohne Wirkung den Weg über das Fenstermenü zeigen
             if not initial:
-                self.flash(tr_("Unter Wayland kann das nur der Desktop: Alt+Leertaste drücken und „Immer im "
-                               "Vordergrund“ wählen."), 12000)
+                desk = os.environ.get("XDG_CURRENT_DESKTOP", "").split(":")[-1].strip()
+                if "GNOME" in desk.upper():
+                    self.flash(tr_("GNOME erlaubt das Programmen nicht selbst: Alt+Leertaste drücken und „Immer im "
+                                   "Vordergrund“ wählen."), 12000)
+                else:
+                    self.flash(tr_("Dein Desktop erlaubt das Programmen nicht selbst – meist geht es über das "
+                                   "Fenstermenü (Alt+Leertaste)."), 12000)
             on = False
             self.btn_pin.setChecked(False)
             notify = False

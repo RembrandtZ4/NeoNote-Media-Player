@@ -998,5 +998,6 @@
  "Genre umbenennen…": "Türü yeniden adlandır…",
  "„{0}“ heißt jetzt „{1}“ – Strg+Z macht es rückgängig.": "“{0}” artık “{1}” – Ctrl+Z geri alır.",
  "Gespeichert – Strg+Z macht es rückgängig.": "Kaydedildi – Ctrl+Z geri alır.",
- "Unter Wayland kann das nur der Desktop: Alt+Leertaste drücken und „Immer im Vordergrund“ wählen.": "Wayland'de bunu yalnızca masaüstü yapabilir: Alt+Boşluk'a basıp “Her zaman üstte”yi seçin."
+ "GNOME erlaubt das Programmen nicht selbst: Alt+Leertaste drücken und „Immer im Vordergrund“ wählen.": "GNOME programların bunu kendisinin yapmasına izin vermez: Alt+Boşluk'a basıp “Her zaman üstte”yi seçin.",
+ "Dein Desktop erlaubt das Programmen nicht selbst – meist geht es über das Fenstermenü (Alt+Leertaste).": "Masaüstünüz programların bunu kendisinin yapmasına izin vermez – genellikle pencere menüsünden olur (Alt+Boşluk)."
 }

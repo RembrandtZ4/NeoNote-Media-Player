@@ -998,5 +998,6 @@
  "Genre umbenennen…": "Renombrar género…",
  "„{0}“ heißt jetzt „{1}“ – Strg+Z macht es rückgängig.": "«{0}» ahora se llama «{1}»: Ctrl+Z lo deshace.",
  "Gespeichert – Strg+Z macht es rückgängig.": "Guardado: Ctrl+Z lo deshace.",
- "Unter Wayland kann das nur der Desktop: Alt+Leertaste drücken und „Immer im Vordergrund“ wählen.": "En Wayland solo puede hacerlo el escritorio: pulsa Alt+Espacio y elige «Siempre encima»."
+ "GNOME erlaubt das Programmen nicht selbst: Alt+Leertaste drücken und „Immer im Vordergrund“ wählen.": "GNOME no permite que los programas lo hagan por sí mismos: pulsa Alt+Espacio y elige «Siempre encima».",
+ "Dein Desktop erlaubt das Programmen nicht selbst – meist geht es über das Fenstermenü (Alt+Leertaste).": "Tu escritorio no permite que los programas lo hagan por sí mismos; normalmente funciona desde el menú de la ventana (Alt+Espacio)."
 }
