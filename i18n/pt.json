@@ -997,5 +997,6 @@
  "Interpret umbenennen…": "Renomear artista…",
  "Genre umbenennen…": "Renomear género…",
  "„{0}“ heißt jetzt „{1}“ – Strg+Z macht es rückgängig.": "“{0}” chama-se agora “{1}” – Ctrl+Z desfaz.",
- "Gespeichert – Strg+Z macht es rückgängig.": "Guardado – Ctrl+Z desfaz."
+ "Gespeichert – Strg+Z macht es rückgängig.": "Guardado – Ctrl+Z desfaz.",
+ "Unter Wayland kann das nur der Desktop: Alt+Leertaste drücken und „Immer im Vordergrund“ wählen.": "No Wayland só o ambiente de trabalho o consegue: prime Alt+Espaço e escolhe “Sempre visível”."
 }

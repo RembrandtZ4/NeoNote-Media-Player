@@ -14,6 +14,7 @@
 - **Windows: „NeoNote starten“ nach der Installation holt NeoNote nach vorn** – es landete hinter anderen Fenstern.
 - **Einstellungen öffnen weich:** Das Fenster wird vor dem Anzeigen fertig aufgebaut – unter Windows hing das Einblenden sonst kurz halb durchsichtig.
 - **„Schließen beendet den Player“ ist auch bei „Im Hintergrund starten“ wählbar** – das Vorladen wird dann abgeschaltet, statt die Auswahl zu sperren.
+- **„Immer im Vordergrund“ unter GNOME (Wayland):** Das erlaubt nur der Desktop selbst – der Button erklärt jetzt den Weg über Alt+Leertaste, statt still nichts zu tun.
 - **Abgeschaltete Einstellungen sind sichtbar ausgegraut** (Häkchen, Regler, Beschriftungen) – z. B. Deckkraft und Weichzeichner unter GNOME.
 - **Interpret oder Genre umbenennen per Rechtsklick** auf die Kachel – für alle Titel auf einmal, mit Strg+Z rückgängig zu machen.
 - **Tag-Änderungen rückgängig machen mit Strg+Z** (auch im Menü „Organisieren“): Die letzten 20 Änderungen lassen sich zurücknehmen – in der Datei steht danach wieder genau der alte Tag. Beim ersten Bearbeiten nach dem Start weist NeoNote kurz darauf hin.

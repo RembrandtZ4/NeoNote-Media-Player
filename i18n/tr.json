@@ -997,5 +997,6 @@
  "Interpret umbenennen…": "Sanatçıyı yeniden adlandır…",
  "Genre umbenennen…": "Türü yeniden adlandır…",
  "„{0}“ heißt jetzt „{1}“ – Strg+Z macht es rückgängig.": "“{0}” artık “{1}” – Ctrl+Z geri alır.",
- "Gespeichert – Strg+Z macht es rückgängig.": "Kaydedildi – Ctrl+Z geri alır."
+ "Gespeichert – Strg+Z macht es rückgängig.": "Kaydedildi – Ctrl+Z geri alır.",
+ "Unter Wayland kann das nur der Desktop: Alt+Leertaste drücken und „Immer im Vordergrund“ wählen.": "Wayland'de bunu yalnızca masaüstü yapabilir: Alt+Boşluk'a basıp “Her zaman üstte”yi seçin."
 }

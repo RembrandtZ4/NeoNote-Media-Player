@@ -997,5 +997,6 @@
  "Interpret umbenennen…": "Переименовать исполнителя…",
  "Genre umbenennen…": "Переименовать жанр…",
  "„{0}“ heißt jetzt „{1}“ – Strg+Z macht es rückgängig.": "«{0}» теперь называется «{1}» – Ctrl+Z отменяет.",
- "Gespeichert – Strg+Z macht es rückgängig.": "Сохранено – Ctrl+Z отменяет."
+ "Gespeichert – Strg+Z macht es rückgängig.": "Сохранено – Ctrl+Z отменяет.",
+ "Unter Wayland kann das nur der Desktop: Alt+Leertaste drücken und „Immer im Vordergrund“ wählen.": "В Wayland это может только рабочий стол: нажмите Alt+Пробел и выберите «Поверх других окон»."
 }

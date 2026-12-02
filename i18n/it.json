@@ -997,5 +997,6 @@
  "Interpret umbenennen…": "Rinomina artista…",
  "Genre umbenennen…": "Rinomina genere…",
  "„{0}“ heißt jetzt „{1}“ – Strg+Z macht es rückgängig.": "«{0}» ora si chiama «{1}» – Ctrl+Z annulla.",
- "Gespeichert – Strg+Z macht es rückgängig.": "Salvato – Ctrl+Z annulla."
+ "Gespeichert – Strg+Z macht es rückgängig.": "Salvato – Ctrl+Z annulla.",
+ "Unter Wayland kann das nur der Desktop: Alt+Leertaste drücken und „Immer im Vordergrund“ wählen.": "Su Wayland può farlo solo il desktop: premi Alt+Spazio e scegli «Sempre in primo piano»."
 }

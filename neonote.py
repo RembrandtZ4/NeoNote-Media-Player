@@ -10450,7 +10450,9 @@ class VideoView(QWidget, LyricsPainter):
         # Spiegelung unter dem Cover
         refl = QImage(S, S // 3, QImage.Format_ARGB32_Premultiplied); refl.fill(Qt.transparent)
         rp = QPainter(refl)
-        rp.drawImage(0, 0, pm.toImage().mirrored(False, True).copy(0, 0, S, S // 3))
+        img = pm.toImage()                                   # Qt ≥ 6.9: flipped(), mirrored() ist veraltet
+        img = img.flipped(Qt.Vertical) if hasattr(img, "flipped") else img.mirrored(False, True)
+        rp.drawImage(0, 0, img.copy(0, 0, S, S // 3))
         rp.setCompositionMode(QPainter.CompositionMode_DestinationIn)
         g = QLinearGradient(0, 0, 0, S // 3); g.setColorAt(0, QColor(0, 0, 0, 90)); g.setColorAt(1, QColor(0, 0, 0, 0))
         rp.fillRect(refl.rect(), g); rp.end()
@@ -15593,6 +15595,15 @@ class MainWindow(QMainWindow):
 
     def set_on_top(self, on, initial=False, notify=False):
         on = bool(on)
+        if on and QGuiApplication.platformName() == "wayland":
+            # Wayland (GNOME & Co.): Programme dürfen sich nicht selbst obenauf halten – das kann nur der Desktop.
+            # Statt eines Buttons ohne Wirkung den Weg über das Fenstermenü zeigen
+            if not initial:
+                self.flash(tr_("Unter Wayland kann das nur der Desktop: Alt+Leertaste drücken und „Immer im "
+                               "Vordergrund“ wählen."), 12000)
+            on = False
+            self.btn_pin.setChecked(False)
+            notify = False
         if notify or (not initial and on != self.on_top):   # nie unbemerkt umschalten
             self.flash(tr_("Immer im Vordergrund: an") if on else tr_("Immer im Vordergrund: aus"))
         self.settings.setValue("ui/on_top", on)

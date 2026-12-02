@@ -997,5 +997,6 @@
  "Interpret umbenennen…": "Artiest hernoemen…",
  "Genre umbenennen…": "Genre hernoemen…",
  "„{0}“ heißt jetzt „{1}“ – Strg+Z macht es rückgängig.": "‘{0}’ heet nu ‘{1}’ – Ctrl+Z maakt het ongedaan.",
- "Gespeichert – Strg+Z macht es rückgängig.": "Opgeslagen – Ctrl+Z maakt het ongedaan."
+ "Gespeichert – Strg+Z macht es rückgängig.": "Opgeslagen – Ctrl+Z maakt het ongedaan.",
+ "Unter Wayland kann das nur der Desktop: Alt+Leertaste drücken und „Immer im Vordergrund“ wählen.": "Onder Wayland kan alleen de desktop dit: druk op Alt+Spatie en kies ‘Altijd bovenop’."
 }
