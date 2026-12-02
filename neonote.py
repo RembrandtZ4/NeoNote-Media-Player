@@ -15547,6 +15547,22 @@ class MainWindow(QMainWindow):
                 QTimer.singleShot(600, lambda: self._win_size_log("nach Maximieren" if self.isMaximized() else "nach Wiederherstellen"))
         super().changeEvent(e)
 
+    @staticmethod
+    def _win_work_rect(hwnd):
+        """Arbeitsfläche (ohne Taskleiste) des Bildschirms, auf dem das Fenster liegt."""
+        from ctypes import wintypes
+        u = ctypes.windll.user32
+        class MONITORINFO(ctypes.Structure):
+            _fields_ = [("cbSize", wintypes.DWORD), ("rcMonitor", wintypes.RECT),
+                        ("rcWork", wintypes.RECT), ("dwFlags", wintypes.DWORD)]
+        u.MonitorFromWindow.restype = ctypes.c_void_p
+        u.MonitorFromWindow.argtypes = [ctypes.c_void_p, wintypes.DWORD]
+        mon = u.MonitorFromWindow(hwnd, 2)
+        mi = MONITORINFO(); mi.cbSize = ctypes.sizeof(MONITORINFO)
+        if mon and u.GetMonitorInfoW(ctypes.c_void_p(mon), ctypes.byref(mi)):
+            return mi.rcWork
+        return None
+
     def _win_sync_frame(self):
         """Windows: nach Maximieren/Wiederherstellen Rahmen und Fläche neu berechnen lassen – ohne das bekam Qt
         bei der eigenen Titelleiste die neue Größe teils nicht mit (Inhalt blieb in der alten Größe stehen)."""
@@ -15712,6 +15728,24 @@ class MainWindow(QMainWindow):
                     if (self.theme_dict.get("blur") and
                             self.settings.value("ui/blur_pause_move", False, type=bool)):
                         set_window_blur(self, msg.message == 0x0232, self.corner_radius())
+                elif msg.message == 0x0046:                       # WM_WINDOWPOSCHANGING
+                    # maximiert: Fenster genau auf die Arbeitsfläche legen (Windows will 8 px über den Rand hinaus)
+                    u = ctypes.windll.user32
+                    if u.IsZoomed(msg.hWnd):
+                        class WINDOWPOS(ctypes.Structure):
+                            _fields_ = [("hwnd", wintypes.HWND), ("hwndInsertAfter", wintypes.HWND),
+                                        ("x", ctypes.c_int), ("y", ctypes.c_int), ("cx", ctypes.c_int),
+                                        ("cy", ctypes.c_int), ("flags", wintypes.UINT)]
+                        wp = WINDOWPOS.from_address(int(msg.lParam))
+                        wk = self._win_work_rect(msg.hWnd)
+                        if wk is not None and not (wp.flags & 0x0001 and wp.flags & 0x0002):   # nicht NOSIZE+NOMOVE
+                            before = (wp.x, wp.y, wp.cx, wp.cy)
+                            wp.x, wp.y = wk.left, wk.top
+                            wp.cx, wp.cy = wk.right - wk.left, wk.bottom - wk.top
+                            wp.flags &= ~0x0003                     # Lage und Größe gelten jetzt
+                            if not getattr(self, "_wpc_logged", False):
+                                self._wpc_logged = True
+                                crash_note(f"Maximieren: Windows wollte {before}, gesetzt {(wp.x, wp.y, wp.cx, wp.cy)}")
                 elif msg.message == 0x0024:                       # WM_GETMINMAXINFO
                     # Maximiert genau auf die Arbeitsfläche – nicht wie üblich 8 px über den Bildschirmrand hinaus.
                     # Das durchscheinende Fenster (Qt zeichnet es als „layered window“ an die Qt-Position 0,0)
@@ -15730,6 +15764,10 @@ class MainWindow(QMainWindow):
                     mi = MONITORINFO(); mi.cbSize = ctypes.sizeof(MONITORINFO)
                     if mon and u.GetMonitorInfoW(ctypes.c_void_p(mon), ctypes.byref(mi)):
                         mm = MINMAXINFO.from_address(int(msg.lParam))
+                        if not getattr(self, "_mmi_logged", False):
+                            self._mmi_logged = True
+                            crash_note(f"Maximieren: Größenvorgabe von Windows angekommen ({mm.ptMaxPosition.x},{mm.ptMaxPosition.y} "
+                                       f"{mm.ptMaxSize.x}x{mm.ptMaxSize.y})")
                         wk, mo = mi.rcWork, mi.rcMonitor
                         mm.ptMaxPosition.x, mm.ptMaxPosition.y = wk.left - mo.left, wk.top - mo.top
                         mm.ptMaxSize.x, mm.ptMaxSize.y = wk.right - wk.left, wk.bottom - wk.top
