@@ -971,5 +971,9 @@
  "Testversion ({0}) – hier gibt es keine Update-Hinweise.": "Wersja testowa ({0}) – tutaj bez powiadomień o aktualizacjach.",
  "{0} neu": "nowe: {0}",
  "{0} entfernt": "usunięte: {0}",
- "Bei Radiosendern gibt es keine Infos zum Interpreten.": "Dla stacji radiowych nie ma informacji o wykonawcy."
+ "Bei Radiosendern gibt es keine Infos zum Interpreten.": "Dla stacji radiowych nie ma informacji o wykonawcy.",
+ "Schließen-Button (✕):": "Przycisk zamykania (✕):",
+ "beendet den Player": "zamyka odtwarzacz",
+ "versteckt in die Systemleiste – Musik läuft weiter": "ukrywa w zasobniku systemowym – muzyka gra dalej",
+ "versteckt in die Systemleiste und pausiert die Musik": "ukrywa w zasobniku systemowym i wstrzymuje muzykę"
 }

@@ -971,5 +971,9 @@
  "Testversion ({0}) – hier gibt es keine Update-Hinweise.": "Testversie ({0}) – hier geen updatemeldingen.",
  "{0} neu": "{0} nieuw",
  "{0} entfernt": "{0} verwijderd",
- "Bei Radiosendern gibt es keine Infos zum Interpreten.": "Bij radiozenders is er geen artiestinfo."
+ "Bei Radiosendern gibt es keine Infos zum Interpreten.": "Bij radiozenders is er geen artiestinfo.",
+ "Schließen-Button (✕):": "Sluitknop (✕):",
+ "beendet den Player": "sluit de speler af",
+ "versteckt in die Systemleiste – Musik läuft weiter": "verbergt in het systeemvak – muziek speelt door",
+ "versteckt in die Systemleiste und pausiert die Musik": "verbergt in het systeemvak en pauzeert de muziek"
 }

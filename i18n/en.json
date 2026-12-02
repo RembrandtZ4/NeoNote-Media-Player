@@ -971,5 +971,9 @@
  "Testversion ({0}) – hier gibt es keine Update-Hinweise.": "Test build ({0}) – no update notices here.",
  "{0} neu": "{0} new",
  "{0} entfernt": "{0} removed",
- "Bei Radiosendern gibt es keine Infos zum Interpreten.": "There's no artist info for radio stations."
+ "Bei Radiosendern gibt es keine Infos zum Interpreten.": "There's no artist info for radio stations.",
+ "Schließen-Button (✕):": "Close button (✕):",
+ "beendet den Player": "quits the player",
+ "versteckt in die Systemleiste – Musik läuft weiter": "hides to the system tray – music keeps playing",
+ "versteckt in die Systemleiste und pausiert die Musik": "hides to the system tray and pauses the music"
 }

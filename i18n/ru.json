@@ -971,5 +971,9 @@
  "Testversion ({0}) – hier gibt es keine Update-Hinweise.": "Тестовая сборка ({0}) — здесь нет уведомлений об обновлениях.",
  "{0} neu": "новых: {0}",
  "{0} entfernt": "удалено: {0}",
- "Bei Radiosendern gibt es keine Infos zum Interpreten.": "Для радиостанций нет сведений об исполнителе."
+ "Bei Radiosendern gibt es keine Infos zum Interpreten.": "Для радиостанций нет сведений об исполнителе.",
+ "Schließen-Button (✕):": "Кнопка закрытия (✕):",
+ "beendet den Player": "закрывает плеер",
+ "versteckt in die Systemleiste – Musik läuft weiter": "сворачивает в системный лоток — музыка играет дальше",
+ "versteckt in die Systemleiste und pausiert die Musik": "сворачивает в системный лоток и ставит музыку на паузу"
 }

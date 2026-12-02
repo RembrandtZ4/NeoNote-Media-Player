@@ -971,5 +971,9 @@
  "Testversion ({0}) – hier gibt es keine Update-Hinweise.": "Versão de teste ({0}) – aqui não há avisos de atualização.",
  "{0} neu": "{0} novas",
  "{0} entfernt": "{0} removidas",
- "Bei Radiosendern gibt es keine Infos zum Interpreten.": "Estações de rádio não têm informações do intérprete."
+ "Bei Radiosendern gibt es keine Infos zum Interpreten.": "Estações de rádio não têm informações do intérprete.",
+ "Schließen-Button (✕):": "Botão de fechar (✕):",
+ "beendet den Player": "fecha o player",
+ "versteckt in die Systemleiste – Musik läuft weiter": "oculta na bandeja do sistema – a música continua",
+ "versteckt in die Systemleiste und pausiert die Musik": "oculta na bandeja do sistema e pausa a música"
 }

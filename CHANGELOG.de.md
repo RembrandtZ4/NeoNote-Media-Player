@@ -11,6 +11,7 @@
 - **Internetradio:** Weiter/Zurück wechseln zum nächsten/vorherigen Sender (wie am Autoradio), statt den Stream neu zu starten. Der Fortschrittsbalken ist bei Live-Sendern aus, die Zeit zeigt „Live · 12:34“. NeoNote wartet nicht mehr ewig auf einen Sender, der nicht antwortet, und ohne funktionierende Tonausgabe sagt es Bescheid, statt Titel um Titel zu überspringen.
 - **Flatpak mit automatischen Updates:** Jede Version, auch Betas, gibt es jetzt als Flatpak – mit eigener Update-Quelle, sodass Discover, GNOME Software oder `flatpak update` es aktuell halten (stabiler und Beta-Kanal). Automatische Testbauten weisen sich unter „Über“ als solche aus und zeigen keine Update-Hinweise mehr.
 - **Hänger-Wächter:** Reagiert das Fenster länger als 5 Sekunden nicht, steht im Protokoll, wo genau NeoNote hing und wie lange – so lässt sich ein Bericht wie „hängt beim Radio“ aufklären.
+- **Schließen-Button (✕)** (Einstellungen ▸ System): wahlweise beenden, in die Systemleiste verstecken und weiterspielen, oder verstecken und die Musik pausieren – so geht der Schnellstart im Hintergrund, ohne dass die Musik weiterläuft.
 - „Zuletzt gespielt“ und „Meistgespielt“ aktualisieren sich sofort, wenn ein Titel gezählt wird, während man sie ansieht.
 - **Auswahllisten** (z. B. die Qualität beim Streamen) zeigen jetzt einen kleinen Pfeil, damit man sieht, dass sie ein Menü öffnen.
 - **Lautsprechersymbol** zeigt die Lautstärke wie unter Windows: ein, zwei oder drei Schallbögen, durchgestrichen bei „stumm“ oder 0 %. Beim Stummschalten geht auch der Lautstärkeregler auf 0 und danach wieder zurück; wer den Regler während „stumm“ bewegt, schaltet den Ton wieder ein.
@@ -26,6 +27,8 @@
 
 ### 🐞 Behobene Fehler
 - **GNOME, XFCE, Cinnamon & Co.:** Das Fenster konnte komplett durchsichtig sein (nur Text und Buttons sichtbar). Ohne Weichzeichner im Hintergrund – den es nur unter KDE Plasma und Windows gibt – bleibt NeoNote jetzt deckend; Deckkraft und Weichzeichner sind dort mit kurzer Erklärung ausgegraut.
+- **Einstellungsfenster** öffnet wieder mittig über dem Player (es erschien teils links oben).
+- **Radio:** Eine alte „Keine Verbindung“-Meldung bei den Interpreten-Infos bleibt beim Senderwechsel nicht mehr stehen.
 - **Umbenennen in der Titelliste** (F2): Das Eingabefeld hatte keinen Hintergrund, der alte Name schimmerte durch den neuen Text. Behoben.
 - **Kurzinfos** haben links und rechts jetzt den gleichen Abstand (rechts konnten sie etwas breiter sein).
 - **Kein Systembereich** (z. B. GNOME ohne AppIndicator-Erweiterung): Die Optionen dafür sind mit Hinweis ausgegraut, statt einfach nichts zu bewirken.

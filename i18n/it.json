@@ -971,5 +971,9 @@
  "Testversion ({0}) – hier gibt es keine Update-Hinweise.": "Versione di prova ({0}) – qui nessun avviso di aggiornamento.",
  "{0} neu": "{0} nuovi",
  "{0} entfernt": "{0} rimossi",
- "Bei Radiosendern gibt es keine Infos zum Interpreten.": "Per le stazioni radio non ci sono info sull'interprete."
+ "Bei Radiosendern gibt es keine Infos zum Interpreten.": "Per le stazioni radio non ci sono info sull'interprete.",
+ "Schließen-Button (✕):": "Pulsante di chiusura (✕):",
+ "beendet den Player": "chiude il lettore",
+ "versteckt in die Systemleiste – Musik läuft weiter": "nasconde nell'area di notifica – la musica continua",
+ "versteckt in die Systemleiste und pausiert die Musik": "nasconde nell'area di notifica e mette in pausa la musica"
 }

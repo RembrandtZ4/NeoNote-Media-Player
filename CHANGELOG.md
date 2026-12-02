@@ -11,6 +11,7 @@
 - **Internet radio:** Next/Previous switch to the next/previous station (like a car radio) instead of restarting the stream. The progress bar is disabled for live streams and the time shows “Live · 12:34”. NeoNote no longer waits forever on a station that doesn't answer, and without a working sound output it says so instead of skipping track after track.
 - **Flatpak with automatic updates:** every version, betas included, now comes as a Flatpak – with its own update source, so Discover, GNOME Software or `flatpak update` keep it up to date (stable and beta channel). Automatic test builds now say so in “About” and no longer show update notices.
 - **Hang watchdog:** if the window stops responding for more than 5 seconds, the log records where exactly NeoNote was stuck and for how long – so a report like “it hung while playing radio” can be tracked down.
+- **Close button (✕)** (Settings ▸ System): choose between quitting, hiding to the system tray with the music playing on, or hiding to the tray and pausing the music – so the quick start in the background works without the music running on.
 - “Recently played” and “Most played” update right away when a track is counted while you look at them.
 - **Drop-down lists** (e.g. streaming quality) now show a small arrow, so it's clear they open a menu.
 - **Volume icon** shows the level like in Windows: one, two or three sound waves, and crossed out when muted or at 0 %. Muting also moves the volume slider to 0 and back again; dragging the slider while muted unmutes.
@@ -26,6 +27,8 @@
 
 ### 🐞 Bug fixes
 - **GNOME, XFCE, Cinnamon & co.:** the window could be completely see-through (only text and buttons visible). Without background blur – which only KDE Plasma and Windows offer – NeoNote now stays opaque; opacity and blur are greyed out there with a short explanation.
+- **Settings window** opens centered over the player again (it sometimes appeared in the top-left corner).
+- **Radio:** an old “No connection” message from the artist info no longer stays when switching stations.
 - **Renaming in the track list** (F2): the edit field had no background, so the old name showed through what you typed. Fixed.
 - **Tooltips** now have the same spacing left and right (they could be a bit wider on the right).
 - **No system tray** (e.g. GNOME without the AppIndicator extension): the tray options are greyed out with a hint instead of doing nothing.

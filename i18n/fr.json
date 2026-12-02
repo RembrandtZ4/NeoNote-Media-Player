@@ -971,5 +971,9 @@
  "Testversion ({0}) – hier gibt es keine Update-Hinweise.": "Version de test ({0}) – pas d'avis de mise à jour ici.",
  "{0} neu": "{0} nouvelles",
  "{0} entfernt": "{0} supprimées",
- "Bei Radiosendern gibt es keine Infos zum Interpreten.": "Pas d'infos sur l'interprète pour les stations de radio."
+ "Bei Radiosendern gibt es keine Infos zum Interpreten.": "Pas d'infos sur l'interprète pour les stations de radio.",
+ "Schließen-Button (✕):": "Bouton de fermeture (✕) :",
+ "beendet den Player": "quitte le lecteur",
+ "versteckt in die Systemleiste – Musik läuft weiter": "masque dans la zone de notification – la musique continue",
+ "versteckt in die Systemleiste und pausiert die Musik": "masque dans la zone de notification et met la musique en pause"
 }

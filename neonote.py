@@ -12734,20 +12734,40 @@ class SettingsDialog(QDialog):
         sv.addWidget(QLabel(tr_("<b>Systemleiste</b>")))
         self.s_tray = QCheckBox(tr_("Symbol in der Systemleiste anzeigen"))
         self.s_tray.setChecked(win.settings.value("system/tray", True, type=bool))
-        self.s_close = QCheckBox(tr_("Schließen-Button minimiert in die Systemleiste, statt den Player zu beenden"))
-        self.s_close.setChecked(win.settings.value("system/close_to_tray", False, type=bool))
-        self.s_tray.toggled.connect(lambda v: self.s_close.setEnabled(v))
-        self.s_close.setEnabled(self.s_tray.isChecked())
-        sv.addWidget(self.s_tray); sv.addWidget(self.s_close)
+        self.s_close = QComboBox()
+        for txt, val in ((tr_("beendet den Player"), "quit"),
+                         (tr_("versteckt in die Systemleiste – Musik läuft weiter"), "tray"),
+                         (tr_("versteckt in die Systemleiste und pausiert die Musik"), "tray_pause")):
+            self.s_close.addItem(txt, val)
+        self.s_close.setCurrentIndex(max(0, self.s_close.findData(win.close_action())))
+        crow = QHBoxLayout(); crow.setSpacing(8)
+        self.s_close_lbl = QLabel(tr_("Schließen-Button (✕):"))
+        crow.addWidget(self.s_close_lbl); crow.addWidget(self.s_close); crow.addStretch()
+
+        def tray_toggled(v):
+            if not v and self.s_close.currentData() != "quit":
+                self.s_close.setCurrentIndex(self.s_close.findData("quit"))
+            self.s_close.setEnabled(v); self.s_close_lbl.setEnabled(v)
+        self.s_tray.toggled.connect(tray_toggled)
+        self.s_close.setEnabled(self.s_tray.isChecked()); self.s_close_lbl.setEnabled(self.s_tray.isChecked())
+        sv.addWidget(self.s_tray); sv.addLayout(crow)
         self.s_pre = QCheckBox(tr_("Beim Anmelden im Hintergrund starten – NeoNote öffnet sich dann sofort"))
         self.s_pre.setChecked(win.settings.value("system/preload", False, type=bool))
         self.s_pre.setToolTip(tr_("NeoNote lädt beim Anmelden unsichtbar in die Systemleiste. Schließen versteckt das "
                                   "Fenster nur, beendet wird über das Menü des Symbols."))
 
         def pre_toggled(v):
-            if v:                                  # vorgeladen bleibt NeoNote nur mit Symbol und „Schließen versteckt“
-                self.s_tray.setChecked(True); self.s_close.setChecked(True)
-            self.s_tray.setEnabled(not v); self.s_close.setEnabled(not v and self.s_tray.isChecked())
+            # vorgeladen bleibt NeoNote nur mit Symbol und „Schließen versteckt“ – pausieren oder nicht, frei wählbar
+            if v:
+                self.s_tray.setChecked(True)
+                if self.s_close.currentData() == "quit":
+                    self.s_close.setCurrentIndex(self.s_close.findData("tray"))
+            self.s_tray.setEnabled(not v)
+            item = self.s_close.model().item(self.s_close.findData("quit"))
+            if item is not None:
+                item.setEnabled(not v)
+            on = self.s_tray.isChecked()
+            self.s_close.setEnabled(on); self.s_close_lbl.setEnabled(on)
         self.s_pre.toggled.connect(pre_toggled)
         pre_toggled(self.s_pre.isChecked())
         sv.addWidget(self.s_pre)
@@ -12755,7 +12775,7 @@ class SettingsDialog(QDialog):
                     "Über das Menü des Symbols kannst du den Player jederzeit ganz beenden."))
         th.setObjectName("hint"); th.setWordWrap(True); sv.addWidget(th)
         if not QSystemTrayIcon.isSystemTrayAvailable():   # z. B. GNOME ohne AppIndicator-Erweiterung
-            for cb in (self.s_tray, self.s_close, self.s_pre):
+            for cb in (self.s_tray, self.s_close, self.s_close_lbl, self.s_pre):
                 cb.setEnabled(False)
             th.setText(tr_("Dein Desktop hat keinen Systembereich (Infobereich neben der Uhr) – diese Einstellungen "
                            "wirken hier nicht. Unter GNOME hilft die Erweiterung „AppIndicator and KStatusNotifierItem "
@@ -13130,7 +13150,8 @@ class SettingsDialog(QDialog):
                 w.settings.setValue("edit/ratings_synced", False)
                 w.sync_ratings_to_files()
         w.settings.setValue("system/tray", self.s_tray.isChecked())
-        w.settings.setValue("system/close_to_tray", self.s_close.isChecked())
+        w.settings.setValue("system/close_action", self.s_close.currentData())
+        w.settings.setValue("system/close_to_tray", self.s_close.currentData() != "quit")   # für ältere Versionen
         if self.s_pre.isChecked() != w.settings.value("system/preload", False, type=bool):
             if set_autostart(self.s_pre.isChecked()):
                 w.settings.setValue("system/preload", self.s_pre.isChecked())
@@ -19312,14 +19333,25 @@ class MainWindow(QMainWindow):
                 and self.player.playbackState() == QMediaPlayer.PlayingState):
             self._track_ended()
 
+    def close_action(self):
+        """Was der Schließen-Button tut: „quit“, „tray“ (Musik läuft weiter) oder „tray_pause“."""
+        a = self.settings.value("system/close_action", "", type=str)
+        if a in ("quit", "tray", "tray_pause"):
+            return a
+        return "tray" if self.settings.value("system/close_to_tray", False, type=bool) else "quit"
+
     def closeEvent(self, e):
         why = getattr(self, "_quit_why", "") or (
             "Fenster geschlossen (von außen: ✕, Alt+F4, Taskleiste oder System)" if e.spontaneous()
             else "Fenster geschlossen (im Programm)")
         self._quit_why = ""
+        action = self.close_action()
         if (not self._really_quit and getattr(self, "tray", None) and self.tray.isVisible()
-                and self.settings.value("system/close_to_tray", False, type=bool)):
+                and action != "quit"):
             crash_note(f"In die Systemleiste: {why}")
+            if action == "tray_pause" and self.player.playbackState() == QMediaPlayer.PlayingState:
+                self.toggle_play()
+                crash_note("Musik pausiert, weil das Fenster geschlossen wurde")
             if self.video.has_video:                    # Fenster zu = Video zu; nur Musik läuft im Hintergrund weiter
                 self.player.stop()
                 if self.np_mode:
