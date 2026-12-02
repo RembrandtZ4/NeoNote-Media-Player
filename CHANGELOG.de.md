@@ -28,7 +28,7 @@
 ### 🐞 Behobene Fehler
 - **GNOME, XFCE, Cinnamon & Co.:** Das Fenster konnte komplett durchsichtig sein (nur Text und Buttons sichtbar). Ohne Weichzeichner im Hintergrund – den es nur unter KDE Plasma und Windows gibt – bleibt NeoNote jetzt deckend; Deckkraft und Weichzeichner sind dort mit kurzer Erklärung ausgegraut.
 - **Einstellungsfenster** öffnet wieder mittig über dem Player (es erschien teils links oben).
-- **Radio:** Eine alte „Keine Verbindung“-Meldung bei den Interpreten-Infos bleibt beim Senderwechsel nicht mehr stehen.
+- **Radio:** Eine alte „Keine Verbindung“-Meldung bei den Interpreten-Infos bleibt beim Senderwechsel nicht mehr stehen, und ein Sender, der nicht spielt, wird als solcher gemeldet („Sender … konnte nicht abgespielt werden“ statt „Datei konnte nicht abgespielt werden“) – die Meldung verschwindet, sobald der nächste Sender spielt.
 - **Umbenennen in der Titelliste** (F2): Das Eingabefeld hatte keinen Hintergrund, der alte Name schimmerte durch den neuen Text. Behoben.
 - **Kurzinfos** haben links und rechts jetzt den gleichen Abstand (rechts konnten sie etwas breiter sein).
 - **Kein Systembereich** (z. B. GNOME ohne AppIndicator-Erweiterung): Die Optionen dafür sind mit Hinweis ausgegraut, statt einfach nichts zu bewirken.

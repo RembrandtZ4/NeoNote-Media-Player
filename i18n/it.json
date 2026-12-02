@@ -975,5 +975,6 @@
  "Schließen-Button (✕):": "Pulsante di chiusura (✕):",
  "beendet den Player": "chiude il lettore",
  "versteckt in die Systemleiste – Musik läuft weiter": "nasconde nell'area di notifica – la musica continua",
- "versteckt in die Systemleiste und pausiert die Musik": "nasconde nell'area di notifica e mette in pausa la musica"
+ "versteckt in die Systemleiste und pausiert die Musik": "nasconde nell'area di notifica e mette in pausa la musica",
+ "Sender „{0}“ konnte nicht abgespielt werden – Adresse prüfen oder später erneut versuchen.": "Impossibile riprodurre la stazione «{0}» – controlla l'indirizzo o riprova più tardi."
 }

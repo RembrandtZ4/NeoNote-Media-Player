@@ -975,5 +975,6 @@
  "Schließen-Button (✕):": "Close button (✕):",
  "beendet den Player": "quits the player",
  "versteckt in die Systemleiste – Musik läuft weiter": "hides to the system tray – music keeps playing",
- "versteckt in die Systemleiste und pausiert die Musik": "hides to the system tray and pauses the music"
+ "versteckt in die Systemleiste und pausiert die Musik": "hides to the system tray and pauses the music",
+ "Sender „{0}“ konnte nicht abgespielt werden – Adresse prüfen oder später erneut versuchen.": "Station “{0}” couldn't be played – check the address or try again later."
 }

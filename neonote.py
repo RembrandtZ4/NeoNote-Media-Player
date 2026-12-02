@@ -16407,7 +16407,7 @@ class MainWindow(QMainWindow):
         self.sleep_guard = SleepGuard()
         self.player.hasVideoChanged.connect(self.update_sleep_guard)
         self.player.mediaStatusChanged.connect(self._status_changed)
-        self.player.errorOccurred.connect(lambda _e, msg: self.flash(tr_("Wiedergabefehler: {0}").format(msg)))
+        self.player.errorOccurred.connect(lambda _e, msg: self._play_error(msg))
         self.vol.setValue(self.settings.value("volume", 70, type=int))
         self._set_volume(self.vol.value())
         self.btn_shuffle.setChecked(self.shuffle)
@@ -16417,7 +16417,17 @@ class MainWindow(QMainWindow):
     def flash(self, msg, ms=6000):
         self.count_label.setTextFormat(Qt.PlainText)
         self.count_label.setText(msg)
+        self._flash_err = False
         QTimer.singleShot(ms, self._update_count)
+
+    def _play_error(self, msg):
+        t = self.cur["t"] if self.cur else None
+        if t and t.get("stream"):
+            self.flash(tr_("Sender „{0}“ konnte nicht abgespielt werden – Adresse prüfen oder später "
+                           "erneut versuchen.").format(t.get("title") or t.get("path")), 10000)
+        else:
+            self.flash(tr_("Wiedergabefehler: {0}").format(msg), 10000)
+        self._flash_err = True
 
     # ── Navigation ────────────────────────────────────────────────────────
     def _remember_scroll(self):
@@ -16811,6 +16821,8 @@ class MainWindow(QMainWindow):
                 return
             noun = {"artists": tr_("Interpreten@n"), "genres": tr_("Genres@n")}.get(self.state.replace("jf:", "", 1), tr_("Alben@n"))
             self.count_label.setText(f"{getattr(self, '_grid_count', 0)} {noun}")
+        else:                                          # Radio, Jellyfin-Start usw.: keine Zählung, alte Meldung weg
+            self.count_label.setText("")
 
     @staticmethod
     def _fmt_duration(sec):
@@ -18500,6 +18512,9 @@ class MainWindow(QMainWindow):
 
     def _state_hook(self, s):
         self.update_sleep_guard()
+        if s == QMediaPlayer.PlayingState and getattr(self, "_flash_err", False):
+            self._flash_err = False                   # nächster Titel/Sender spielt: alte Fehlermeldung weg
+            self._update_count()
         if s == QMediaPlayer.PlayingState and not getattr(self, "_ao_checked", False):
             self._ao_checked = True
             QTimer.singleShot(2000, self._check_audio_out)

@@ -975,5 +975,6 @@
  "Schließen-Button (✕):": "Botón de cerrar (✕):",
  "beendet den Player": "cierra el reproductor",
  "versteckt in die Systemleiste – Musik läuft weiter": "oculta en la bandeja del sistema – la música sigue",
- "versteckt in die Systemleiste und pausiert die Musik": "oculta en la bandeja del sistema y pausa la música"
+ "versteckt in die Systemleiste und pausiert die Musik": "oculta en la bandeja del sistema y pausa la música",
+ "Sender „{0}“ konnte nicht abgespielt werden – Adresse prüfen oder später erneut versuchen.": "No se pudo reproducir la emisora «{0}»: revisa la dirección o inténtalo más tarde."
 }

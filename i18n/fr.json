@@ -975,5 +975,6 @@
  "Schließen-Button (✕):": "Bouton de fermeture (✕) :",
  "beendet den Player": "quitte le lecteur",
  "versteckt in die Systemleiste – Musik läuft weiter": "masque dans la zone de notification – la musique continue",
- "versteckt in die Systemleiste und pausiert die Musik": "masque dans la zone de notification et met la musique en pause"
+ "versteckt in die Systemleiste und pausiert die Musik": "masque dans la zone de notification et met la musique en pause",
+ "Sender „{0}“ konnte nicht abgespielt werden – Adresse prüfen oder später erneut versuchen.": "Impossible de lire la station « {0} » – vérifie l'adresse ou réessaie plus tard."
 }

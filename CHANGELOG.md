@@ -28,7 +28,7 @@
 ### 🐞 Bug fixes
 - **GNOME, XFCE, Cinnamon & co.:** the window could be completely see-through (only text and buttons visible). Without background blur – which only KDE Plasma and Windows offer – NeoNote now stays opaque; opacity and blur are greyed out there with a short explanation.
 - **Settings window** opens centered over the player again (it sometimes appeared in the top-left corner).
-- **Radio:** an old “No connection” message from the artist info no longer stays when switching stations.
+- **Radio:** an old “No connection” message from the artist info no longer stays when switching stations, and a station that can't be played now says so (“Station … couldn't be played”) instead of “File could not be played” – the message disappears as soon as the next station plays.
 - **Renaming in the track list** (F2): the edit field had no background, so the old name showed through what you typed. Fixed.
 - **Tooltips** now have the same spacing left and right (they could be a bit wider on the right).
 - **No system tray** (e.g. GNOME without the AppIndicator extension): the tray options are greyed out with a hint instead of doing nothing.

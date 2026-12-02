@@ -975,5 +975,6 @@
  "Schließen-Button (✕):": "Przycisk zamykania (✕):",
  "beendet den Player": "zamyka odtwarzacz",
  "versteckt in die Systemleiste – Musik läuft weiter": "ukrywa w zasobniku systemowym – muzyka gra dalej",
- "versteckt in die Systemleiste und pausiert die Musik": "ukrywa w zasobniku systemowym i wstrzymuje muzykę"
+ "versteckt in die Systemleiste und pausiert die Musik": "ukrywa w zasobniku systemowym i wstrzymuje muzykę",
+ "Sender „{0}“ konnte nicht abgespielt werden – Adresse prüfen oder später erneut versuchen.": "Nie można odtworzyć stacji „{0}” – sprawdź adres lub spróbuj później."
 }

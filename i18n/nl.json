@@ -975,5 +975,6 @@
  "Schließen-Button (✕):": "Sluitknop (✕):",
  "beendet den Player": "sluit de speler af",
  "versteckt in die Systemleiste – Musik läuft weiter": "verbergt in het systeemvak – muziek speelt door",
- "versteckt in die Systemleiste und pausiert die Musik": "verbergt in het systeemvak en pauzeert de muziek"
+ "versteckt in die Systemleiste und pausiert die Musik": "verbergt in het systeemvak en pauzeert de muziek",
+ "Sender „{0}“ konnte nicht abgespielt werden – Adresse prüfen oder später erneut versuchen.": "Zender ‘{0}’ kon niet worden afgespeeld – controleer het adres of probeer het later opnieuw."
 }

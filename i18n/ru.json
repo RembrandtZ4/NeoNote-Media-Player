@@ -975,5 +975,6 @@
  "Schließen-Button (✕):": "Кнопка закрытия (✕):",
  "beendet den Player": "закрывает плеер",
  "versteckt in die Systemleiste – Musik läuft weiter": "сворачивает в системный лоток — музыка играет дальше",
- "versteckt in die Systemleiste und pausiert die Musik": "сворачивает в системный лоток и ставит музыку на паузу"
+ "versteckt in die Systemleiste und pausiert die Musik": "сворачивает в системный лоток и ставит музыку на паузу",
+ "Sender „{0}“ konnte nicht abgespielt werden – Adresse prüfen oder später erneut versuchen.": "Не удалось воспроизвести станцию «{0}» — проверьте адрес или попробуйте позже."
 }
