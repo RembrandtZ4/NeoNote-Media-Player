@@ -988,9 +988,19 @@ class GlassTitle(QFrame):
 
     def mousePressEvent(self, e):
         if e.button() == Qt.LeftButton and self.dlg.windowHandle():
-            self.dlg.windowHandle().startSystemMove()
+            self.__dict__.setdefault("_mover", SystemMoveStarter()).press(self.dlg.windowHandle(), e.globalPosition())
             return
         super().mousePressEvent(e)
+
+    def mouseMoveEvent(self, e):
+        if e.buttons() & Qt.LeftButton and self.dlg.windowHandle() and "_mover" in self.__dict__:
+            self._mover.move(self.dlg.windowHandle(), e.globalPosition())
+        super().mouseMoveEvent(e)
+
+    def mouseReleaseEvent(self, e):
+        if "_mover" in self.__dict__:
+            self._mover.release()
+        super().mouseReleaseEvent(e)
 
 
 
@@ -9651,18 +9661,53 @@ class SmoothScroll(QObject):
         return True
 
 
+class SystemMoveStarter:
+    """Fenster an einer freien Stelle verschieben. Windows: erst, wenn die Maus mit gedrückter Taste ein paar Pixel
+    bewegt wurde – startet man das Verschieben schon beim Drücken, schluckt Windows das Loslassen. Qt hält die Taste
+    dann für gedrückt: kein Hover und keine Kurzinfos mehr, bis man woanders hinklickt (z. B. beim Aktivieren aus
+    einem anderen Programm heraus mit einem Klick auf die Leiste)."""
+    THRESHOLD = 4
+
+    def __init__(self):
+        self._press = None
+
+    def press(self, window, global_pos):
+        if not IS_WIN:
+            window.startSystemMove()
+            return
+        self._press = QPointF(global_pos)
+
+    def move(self, window, global_pos):
+        if self._press is not None and (QPointF(global_pos) - self._press).manhattanLength() >= self.THRESHOLD:
+            self._press = None
+            window.startSystemMove()
+
+    def release(self):
+        self._press = None
+
+
 class DragBar(QFrame):
     """Leiste, an der sich ein rahmenloses Fenster verschieben lässt (Doppelklick = maximieren)."""
 
     def __init__(self, win):
         super().__init__()
         self.win = win
+        self._mover = SystemMoveStarter()
 
     def mousePressEvent(self, e):
         if e.button() == Qt.LeftButton and self.win.frameless and self.win.windowHandle():
-            self.win.windowHandle().startSystemMove()
+            self._mover.press(self.win.windowHandle(), e.globalPosition())
             return
         super().mousePressEvent(e)
+
+    def mouseMoveEvent(self, e):
+        if e.buttons() & Qt.LeftButton and self.win.windowHandle():
+            self._mover.move(self.win.windowHandle(), e.globalPosition())
+        super().mouseMoveEvent(e)
+
+    def mouseReleaseEvent(self, e):
+        self._mover.release()
+        super().mouseReleaseEvent(e)
 
     def mouseDoubleClickEvent(self, e):
         if self.win.frameless and e.button() == Qt.LeftButton:
@@ -10740,7 +10785,17 @@ class MiniPlayer(QWidget):
 
     def mousePressEvent(self, e):
         if e.button() == Qt.LeftButton and self.windowHandle():
-            self.windowHandle().startSystemMove()
+            self.__dict__.setdefault("_mover", SystemMoveStarter()).press(self.windowHandle(), e.globalPosition())
+
+    def mouseMoveEvent(self, e):
+        if e.buttons() & Qt.LeftButton and self.windowHandle() and "_mover" in self.__dict__:
+            self._mover.move(self.windowHandle(), e.globalPosition())
+        super().mouseMoveEvent(e)
+
+    def mouseReleaseEvent(self, e):
+        if "_mover" in self.__dict__:
+            self._mover.release()
+        super().mouseReleaseEvent(e)
 
     def mouseDoubleClickEvent(self, e):
         self.win.leave_mini()
@@ -15780,10 +15835,17 @@ class MainWindow(QMainWindow):
         if obj is getattr(self, "controls", None) and self.frameless and not self._fs and \
                 ev.type() in (QEvent.MouseButtonPress, QEvent.MouseButtonDblClick) and ev.button() == Qt.LeftButton:
             if ev.type() == QEvent.MouseButtonDblClick:
+                self._ctl_mover.release()
                 self.toggle_maximize()
             elif self.windowHandle():
-                self.windowHandle().startSystemMove()
+                self._ctl_mover.press(self.windowHandle(), ev.globalPosition())
             return True
+        if obj is getattr(self, "controls", None) and ev.type() == QEvent.MouseMove and ev.buttons() & Qt.LeftButton \
+                and self.windowHandle():
+            self._ctl_mover.move(self.windowHandle(), ev.globalPosition())
+            return False
+        if obj is getattr(self, "controls", None) and ev.type() == QEvent.MouseButtonRelease:
+            self._ctl_mover.release()
         if obj is getattr(self, "central", None) and ev.type() == QEvent.Resize and (self._overlay or self._winbox_on):
             QTimer.singleShot(0, self._place_overlay)
         if obj is getattr(self, "central", None) and self.frameless and not self.isMaximized():
@@ -16587,6 +16649,7 @@ class MainWindow(QMainWindow):
         split.splitterMoved.connect(lambda *_: self._split_timer.start())
         root.addWidget(split, 1)
 
+        self._ctl_mover = SystemMoveStarter()
         self.controls = self._build_controls()
         root.addWidget(self.controls)
         # weiches Scrollen in den Listen
@@ -20687,7 +20750,17 @@ class SetupWindow(QWidget):
 
     def mousePressEvent(self, e):
         if e.button() == Qt.LeftButton and e.position().y() < 300 and self.windowHandle():
-            self.windowHandle().startSystemMove()
+            self.__dict__.setdefault("_mover", SystemMoveStarter()).press(self.windowHandle(), e.globalPosition())
+
+    def mouseMoveEvent(self, e):
+        if e.buttons() & Qt.LeftButton and self.windowHandle() and "_mover" in self.__dict__:
+            self._mover.move(self.windowHandle(), e.globalPosition())
+        super().mouseMoveEvent(e)
+
+    def mouseReleaseEvent(self, e):
+        if "_mover" in self.__dict__:
+            self._mover.release()
+        super().mouseReleaseEvent(e)
 
     def paintEvent(self, _e):
         p = QPainter(self); p.setRenderHint(QPainter.Antialiasing)
