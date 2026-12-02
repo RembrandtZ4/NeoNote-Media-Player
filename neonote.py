@@ -9340,32 +9340,33 @@ class Splash(QWidget):
         a.start()
 
     def paintEvent(self, _e):
+        t = Theme(DEFAULT_THEME)                   # immer NeoNote-Blau – wie das Startbild des Starters davor
         p = QPainter(self); p.setRenderHint(QPainter.Antialiasing)
         r = QRectF(self.rect()).adjusted(1, 1, -1, -1)
-        bg = mix(T.bg, QColor("#000000"), 0.15) if T.dark else QColor(T.bg)
+        bg = mix(t.bg, QColor("#000000"), 0.15) if t.dark else QColor(t.bg)
         bg.setAlphaF(0.97)
-        p.setPen(QPen(T.ov(0.12), 1)); p.setBrush(bg)
+        p.setPen(QPen(t.ov(0.12), 1)); p.setBrush(bg)
         p.drawRoundedRect(r, 14, 14)
         # Neon-Schimmer hinter dem Symbol
         g = QRadialGradient(QPointF(r.center().x(), 92), 90)
-        g.setColorAt(0, T.acc(0.28)); g.setColorAt(1, T.acc(0.0))
+        g.setColorAt(0, t.acc(0.28)); g.setColorAt(1, t.acc(0.0))
         p.setPen(Qt.NoPen); p.setBrush(g); p.drawEllipse(QPointF(r.center().x(), 92), 90, 70)
         p.drawPixmap(int(r.center().x() - 42), 36, self.icon)
         f = QFont(self.font()); f.setPointSizeF(19); f.setWeight(QFont.DemiBold)
-        p.setFont(f); p.setPen(T.fg)
+        p.setFont(f); p.setPen(t.fg)
         p.drawText(QRectF(0, 128, self.width(), 34), Qt.AlignCenter, APP_NAME)
         f2 = QFont(self.font()); f2.setPointSizeF(9.5)
-        p.setFont(f2); p.setPen(T.dim)
+        p.setFont(f2); p.setPen(t.dim)
         p.drawText(QRectF(0, 160, self.width(), 20), Qt.AlignCenter, tr_("Media Player  ·  Version {0}").format(version_label()))
         # Fortschrittsbalken
         bar = QRectF(48, 206, self.width() - 96, 4)
-        p.setBrush(T.ov(0.10)); p.drawRoundedRect(bar, 2, 2)
+        p.setBrush(t.ov(0.10)); p.drawRoundedRect(bar, 2, 2)
         done = QRectF(bar.left(), bar.top(), bar.width() * min(100, self.shown_pct) / 100, bar.height())
         if done.width() > 0:
             gl = QRectF(done).adjusted(-2, -3, 2, 3)
-            p.setBrush(T.acc(0.25)); p.drawRoundedRect(gl, 4, 4)
-            p.setBrush(T.accent); p.drawRoundedRect(done, 2, 2)
-        p.setFont(f2); p.setPen(T.dim)
+            p.setBrush(t.acc(0.25)); p.drawRoundedRect(gl, 4, 4)
+            p.setBrush(t.accent); p.drawRoundedRect(done, 2, 2)
+        p.setFont(f2); p.setPen(t.dim)
         p.drawText(QRectF(48, 220, self.width() - 96, 22), Qt.AlignLeft | Qt.AlignVCenter, self.text)
         p.drawText(QRectF(48, 220, self.width() - 96, 22), Qt.AlignRight | Qt.AlignVCenter, f"{int(round(self.shown_pct))} %")
 
@@ -20465,8 +20466,7 @@ def run_setup():
         src = Path(args[args.index("--src") + 1])
     app = QApplication(sys.argv)
     app.setStyle(NeoStyle())
-    st = QSettings(APP_NAME, APP_NAME)        # Farben des Benutzers übernehmen, falls schon eingestellt
-    T.update({k: st.value(f"theme/{k}", v, type=type(v)) for k, v in DEFAULT_THEME.items()})
+    T.update(dict(DEFAULT_THEME))              # immer NeoNote-Blau – wie das Startfenster des Setups davor
     w = SetupWindow(src, version)
     if "--silent" in args:                     # NeoNote-Setup.exe /S (z. B. Update aus NeoNote): ohne Fenster
         # Bestehende Einrichtung beibehalten: Desktop-Verknüpfung und „Öffnen mit“ nur, wenn schon vorhanden
@@ -20791,7 +20791,6 @@ def main():
     global _SPLASH
     background = "--background" in sys.argv          # Vorladen beim Anmelden: kein Startbild, kein Fenster
     if s.value("ui/splash", True, type=bool) and not os.environ.get("NEONOTE_NOSPLASH") and not background:
-        T.update({k: s.value(f"theme/{k}", v, type=type(v)) for k, v in DEFAULT_THEME.items()})
         _SPLASH = Splash(); _SPLASH.show()
         QApplication.processEvents()
         close_boot_splash()                       # nahtlos vom Startbild des Starters übernehmen
