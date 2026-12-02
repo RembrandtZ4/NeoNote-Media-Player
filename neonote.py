@@ -1045,7 +1045,10 @@ class GlassDialogs(QObject):
                 and self.win.settings.value("ui/glass_dialogs", True, type=bool))
 
     def animations(self):
-        return self.win.settings.value("ui/animations", True, type=bool)
+        # Wayland: Fenster lassen sich weder ein-/ausblenden noch selbst verschieben – Qt meldete das bei jedem
+        # Animationsschritt („This plugin does not support setting window opacity“)
+        return (self.win.settings.value("ui/animations", True, type=bool)
+                and QGuiApplication.platformName() != "wayland")
 
     def animate_in(self, d):
         """Dialog weich einblenden und dabei ein Stück nach oben gleiten lassen (ca. 0,18 s)."""
