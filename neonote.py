@@ -20879,7 +20879,8 @@ def _win_neonote_window_visible():
                 if p.value != me:
                     buf = ctypes.create_unicode_buffer(256); u.GetWindowTextW(h, buf, 256)
                     r = wintypes.RECT(); u.GetWindowRect(h, ctypes.byref(r))
-                    if buf.value.startswith(APP_NAME) and r.right - r.left > 600:
+                    t = buf.value                    # „NeoNote Media Player“ oder „Titel – Interpret  |  NeoNote“
+                    if (t.startswith(APP_NAME) or t.endswith("|  " + APP_NAME)) and r.right - r.left > 600:
                         found.append(h)
                         return False
             return True
