@@ -1048,9 +1048,11 @@ class GlassDialogs(QObject):
         if t in (QEvent.Polish, QEvent.Show, QEvent.Resize) and obj.isWidgetType() and (obj.inherits("QTipLabel") or isinstance(obj, QMenu)):
             if t == QEvent.Resize:
                 if obj.property("nnTip") is True and obj.isVisible() and self.tips_active():
-                    win_popup_shape(obj, getattr(obj, "_nn_r", 0))
+                    win_popup_shape(obj, (obj.property("nnR") or 0))
                 return False
             self.tooltip(obj, t)
+            if t == QEvent.Show and not IS_WIN and obj.property("nnTip") is True and self.tips_active():
+                win_popup_shape(obj, (obj.property("nnR") or 0))
             return False
         if t == QEvent.Polish:
             if (isinstance(obj, QDialog) and obj.isWindow() and obj.property("nnGlass") is None
@@ -1122,6 +1124,7 @@ class GlassDialogs(QObject):
         if tip.styleSheet() != ss:                 # nur bei Änderung – ein neuer Stil löst sonst wieder ein Polish aus
             tip.setStyleSheet(ss)
         tip._nn_r = r
+        tip.setProperty("nnR", r)                  # Qt-Eigenschaft: bleibt, auch wenn PySide ein neues Python-Objekt liefert
         if isinstance(tip, QLabel) and not tip.alignment() & Qt.AlignHCenter:
             tip.setAlignment(Qt.AlignCenter)       # gleicher Abstand links und rechts, auch wenn Qt großzügig misst
         if t == QEvent.Show and not isinstance(tip, QMenu):
@@ -1204,8 +1207,18 @@ class GlassDialogs(QObject):
 
 def win_popup_shape(widget, radius):
     """Windows: Kurzinfo/Menü selbst abrunden – eigener runder Fensterbereich statt der DWM-Ecken (die bei
-    durchscheinenden Fenstern eckig bleiben) und ohne den harten Klassen-Schatten (CS_DROPSHADOW)."""
+    durchscheinenden Fenstern eckig bleiben) und ohne den harten Klassen-Schatten (CS_DROPSHADOW).
+    Linux: zusätzlich in die runde Form zuschneiden – kommt das Fenster einmal ohne Durchsichtigkeit an
+    (KDE über XWayland, je nach Zeitpunkt), bleiben die Ecken trotzdem rund statt eckig gefüllt."""
     if not IS_WIN:
+        if radius <= 0 or widget.width() < 4:
+            return
+        key = f"{widget.width()}x{widget.height()}r{radius}"
+        if widget.property("nnMaskKey") != key:
+            path = QPainterPath()
+            path.addRoundedRect(QRectF(0, 0, widget.width(), widget.height()), radius, radius)
+            widget.setMask(QRegion(path.toFillPolygon().toPolygon()))
+            widget.setProperty("nnMaskKey", key)
         return
     try:
         from ctypes import wintypes
@@ -1221,11 +1234,11 @@ def win_popup_shape(widget, radius):
             put(hwnd, -26, style & ~0x00020000)
         dpr = widget.devicePixelRatioF()
         w, h, r = int(widget.width() * dpr), int(widget.height() * dpr), int(round(radius * dpr))
-        key = (int(widget.winId()), w, h, r)
-        if getattr(widget, "_nn_popup_rgn", None) != key:
+        key = f"{int(widget.winId())}:{w}x{h}r{r}"
+        if widget.property("nnRgnKey") != key:
             rgn = ctypes.windll.gdi32.CreateRoundRectRgn(0, 0, w + 1, h + 1, 2 * r, 2 * r)
             user32.SetWindowRgn(hwnd, rgn, True)
-            widget._nn_popup_rgn = key
+            widget.setProperty("nnRgnKey", key)
     except Exception:
         pass
 
