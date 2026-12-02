@@ -1305,7 +1305,11 @@ def set_win_blur(widget, on, radius=0):
             _fields_ = [("Attribute", ctypes.c_int), ("Data", ctypes.c_void_p), ("SizeOfData", ctypes.c_size_t)]
 
         # Windows 11: runde Ecken vom System (DWMWA_WINDOW_CORNER_PREFERENCE = 33, DWMWCP_ROUND = 2)
+        # Nicht für Kurzinfos und Menüs: die rundet win_popup_shape selbst – mit DWM-Rundung kämen
+        # dort graue Ecken und ein Systemrahmen dazu
         try:
+            if widget.windowType() in (Qt.ToolTip, Qt.Popup):
+                raise StopIteration
             win = widget.window()
             rounded = not (win.isMaximized() or win.isFullScreen() or getattr(win, "_fs", False))
             corner = 2 if rounded else 1
@@ -1314,7 +1318,7 @@ def set_win_blur(widget, on, radius=0):
                 pref = ctypes.c_int(corner)
                 ctypes.windll.dwmapi.DwmSetWindowAttribute(hwnd, 33, ctypes.byref(pref), ctypes.sizeof(pref))
                 widget.setProperty("nnCorner", want)
-        except Exception:
+        except (Exception, StopIteration):
             pass
         # Nur ändern, was sich wirklich geändert hat: jedes erneute Setzen (vor allem SetWindowRgn)
         # zeichnet das ganze Fenster neu – beim Ziehen der Fenstergröße sah man das als Flackern.
