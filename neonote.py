@@ -15494,7 +15494,12 @@ class MainWindow(QMainWindow):
             self._blur_timer.start()
 
     def toggle_maximize(self):
-        self.showNormal() if self.isMaximized() else self.showMaximized()
+        if self.isMaximized():
+            if IS_WIN:
+                self._win_anim_style(caption=True)        # Rahmen zurück, damit Windows das Verkleinern animiert
+            self.showNormal()
+        else:
+            self.showMaximized()
 
     def net_check(self, why=""):
         """Musikordner auf Netzlaufwerken bei Gelegenheit abgleichen (Fenster aktiv, Bibliothek geöffnet,
@@ -15542,8 +15547,7 @@ class MainWindow(QMainWindow):
                 self.ovl_max.setToolTip(tr_("Wiederherstellen") if maxed else tr_("Maximieren"))
             self._update_frame_margin()
             if IS_WIN and self.frameless:
-                for ms in (0, 150):
-                    QTimer.singleShot(ms, self._win_sync_frame)
+                QTimer.singleShot(0, self._win_anim_style)       # maximiert ohne, sonst mit Systemrahmen
                 QTimer.singleShot(600, lambda: self._win_size_log("nach Maximieren" if self.isMaximized() else "nach Wiederherstellen"))
         super().changeEvent(e)
 
@@ -15562,16 +15566,6 @@ class MainWindow(QMainWindow):
         if mon and u.GetMonitorInfoW(ctypes.c_void_p(mon), ctypes.byref(mi)):
             return mi.rcWork
         return None
-
-    def _win_sync_frame(self):
-        """Windows: nach Maximieren/Wiederherstellen Rahmen und Fläche neu berechnen lassen – ohne das bekam Qt
-        bei der eigenen Titelleiste die neue Größe teils nicht mit (Inhalt blieb in der alten Größe stehen)."""
-        try:
-            u = ctypes.windll.user32
-            # SWP_FRAMECHANGED | SWP_NOMOVE | SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE
-            u.SetWindowPos(ctypes.c_void_p(int(self.winId())), None, 0, 0, 0, 0, 0x0020 | 0x0002 | 0x0001 | 0x0004 | 0x0010)
-        except Exception:
-            pass
 
     def _win_size_log(self, why):
         """Einmal ins Protokoll: passen Fenster, Fläche und Qt-Größe zusammen? (zur Fehlersuche beim Maximieren)"""
@@ -15699,9 +15693,16 @@ class MainWindow(QMainWindow):
     # bei normalen Programmen; WM_NCCALCSIZE sorgt dafür, dass trotzdem keine Systemtitelleiste erscheint.
     _WS_CAPTION, _WS_SYSMENU, _WS_MINBOX, _WS_MAXBOX = 0x00C00000, 0x00080000, 0x00020000, 0x00010000
 
-    def _win_anim_style(self):
+    _WS_THICKFRAME = 0x00040000
+
+    def _win_anim_style(self, caption=None):
+        """Systemrahmen (WS_CAPTION) für die Fensteranimationen – aber nicht im maximierten Zustand: Fenster mit
+        Systemrahmen legt Windows maximiert immer 8 px über den Bildschirmrand (−8,−8). Das durchscheinende Fenster,
+        das Qt an 0,0 zeichnet, passte dann nicht dazu: Inhalt blieb in der alten Größe, Klicks gingen ins Leere."""
         if not (IS_WIN and self.frameless) or self._fs:
             return
+        if caption is None:
+            caption = not self.isMaximized()
         try:
             u = ctypes.windll.user32
             hwnd = ctypes.c_void_p(int(self.winId()))
@@ -15710,11 +15711,20 @@ class MainWindow(QMainWindow):
             get.restype = ctypes.c_ssize_t; get.argtypes = [ctypes.c_void_p, ctypes.c_int]
             setl.restype = ctypes.c_ssize_t; setl.argtypes = [ctypes.c_void_p, ctypes.c_int, ctypes.c_ssize_t]
             style = get(hwnd, -16)
-            want = style | self._WS_CAPTION | self._WS_SYSMENU | self._WS_MINBOX | self._WS_MAXBOX
+            if caption:
+                want = style | self._WS_CAPTION | self._WS_SYSMENU | self._WS_MINBOX | self._WS_MAXBOX
+            else:
+                want = style & ~(self._WS_CAPTION | self._WS_THICKFRAME)
             if want != style:
                 setl(hwnd, -16, want)
-                # SWP_FRAMECHANGED | SWP_NOMOVE | SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE
-                u.SetWindowPos(hwnd, None, 0, 0, 0, 0, 0x0020 | 0x0002 | 0x0001 | 0x0004 | 0x0010)
+                if caption or not self.isMaximized():
+                    # SWP_FRAMECHANGED | SWP_NOMOVE | SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE
+                    u.SetWindowPos(hwnd, None, 0, 0, 0, 0, 0x0020 | 0x0002 | 0x0001 | 0x0004 | 0x0010)
+                else:
+                    wk = self._win_work_rect(hwnd)         # ohne Rahmen: genau auf die Arbeitsfläche
+                    if wk is not None:
+                        u.SetWindowPos(hwnd, None, wk.left, wk.top, wk.right - wk.left, wk.bottom - wk.top,
+                                       0x0020 | 0x0004 | 0x0010)
         except Exception:
             pass
 
@@ -15728,36 +15738,6 @@ class MainWindow(QMainWindow):
                     if (self.theme_dict.get("blur") and
                             self.settings.value("ui/blur_pause_move", False, type=bool)):
                         set_window_blur(self, msg.message == 0x0232, self.corner_radius())
-                elif msg.message == 0x0046:                       # WM_WINDOWPOSCHANGING
-                    # maximiert: Fenster genau auf die Arbeitsfläche legen (Windows will 8 px über den Rand hinaus)
-                    u = ctypes.windll.user32
-                    if u.IsZoomed(msg.hWnd):
-                        class WINDOWPOS(ctypes.Structure):
-                            _fields_ = [("hwnd", wintypes.HWND), ("hwndInsertAfter", wintypes.HWND),
-                                        ("x", ctypes.c_int), ("y", ctypes.c_int), ("cx", ctypes.c_int),
-                                        ("cy", ctypes.c_int), ("flags", wintypes.UINT)]
-                        wp = WINDOWPOS.from_address(int(msg.lParam))
-                        wk = self._win_work_rect(msg.hWnd)
-                        if wk is not None:
-                            before = (wp.x, wp.y, wp.cx, wp.cy, hex(wp.flags))
-                            want = (wk.left, wk.top, wk.right - wk.left, wk.bottom - wk.top)
-                            r = wintypes.RECT(); u.GetWindowRect(msg.hWnd, ctypes.byref(r))
-                            cur = (r.left, r.top, r.right - r.left, r.bottom - r.top)
-                            # auch bei „nicht bewegen/nicht ändern“: steht das Fenster noch falsch, jetzt richtig setzen
-                            if (wp.flags & 0x0003) != 0x0003 or cur != want:
-                                wp.x, wp.y, wp.cx, wp.cy = want
-                                wp.flags &= ~0x0003
-                            n = getattr(self, "_wpc_logged", 0)
-                            if n < 6:
-                                self._wpc_logged = n + 1
-                                crash_note(f"Maximieren {n + 1}: Windows wollte {before}, stand bei {cur}, "
-                                           f"jetzt {(wp.x, wp.y, wp.cx, wp.cy, hex(wp.flags))}")
-                elif msg.message == 0x0047 and ctypes.windll.user32.IsZoomed(msg.hWnd):   # WM_WINDOWPOSCHANGED
-                    n = getattr(self, "_wpd_logged", 0)
-                    if n < 6:
-                        self._wpd_logged = n + 1
-                        xs = (ctypes.c_int * 6).from_address(int(msg.lParam) + 2 * ctypes.sizeof(ctypes.c_void_p))
-                        crash_note(f"Maximiert {n + 1}: Fenster steht bei {xs[0]},{xs[1]} {xs[2]}x{xs[3]} (flags {hex(xs[4])})")
                 elif msg.message == 0x0024:                       # WM_GETMINMAXINFO
                     # Maximiert genau auf die Arbeitsfläche – nicht wie üblich 8 px über den Bildschirmrand hinaus.
                     # Das durchscheinende Fenster (Qt zeichnet es als „layered window“ an die Qt-Position 0,0)
@@ -15776,10 +15756,6 @@ class MainWindow(QMainWindow):
                     mi = MONITORINFO(); mi.cbSize = ctypes.sizeof(MONITORINFO)
                     if mon and u.GetMonitorInfoW(ctypes.c_void_p(mon), ctypes.byref(mi)):
                         mm = MINMAXINFO.from_address(int(msg.lParam))
-                        if not getattr(self, "_mmi_logged", False):
-                            self._mmi_logged = True
-                            crash_note(f"Maximieren: Größenvorgabe von Windows angekommen ({mm.ptMaxPosition.x},{mm.ptMaxPosition.y} "
-                                       f"{mm.ptMaxSize.x}x{mm.ptMaxSize.y})")
                         wk, mo = mi.rcWork, mi.rcMonitor
                         mm.ptMaxPosition.x, mm.ptMaxPosition.y = wk.left - mo.left, wk.top - mo.top
                         mm.ptMaxSize.x, mm.ptMaxSize.y = wk.right - wk.left, wk.bottom - wk.top

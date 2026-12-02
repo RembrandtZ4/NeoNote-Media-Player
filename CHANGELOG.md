@@ -10,6 +10,7 @@
 - **Windows: tooltips also appear when the player is not the active window.** The playlist button in the title bar shows again whether the list is open. The setup window shows the right version.
 - **Start screen and setup window always in NeoNote blue** – matching the first window before them, whatever theme is set.
 - **Messages also with the command bar hidden:** errors, scanning and the online lookup then appear in the title bar next to the search field, with a progress bar – and disappear afterwards.
+- **Windows: maximizing works again** – the content stayed at the old size and the player could not be used. The log window closes with the player, also when NeoNote goes to the tray.
 - **Radio: a station error stays visible for its 10 seconds** and is no longer pushed away by other messages.
 - **Finding missing album info shows its progress right away:** “Looking up info for 12 albums …” with a running bar, even while the first album is still being looked up, and the status stays visible when you switch views.
 - **Music on network drives** (NAS, Samba, NFS): Linux doesn't report changes there, so NeoNote now checks those folders when you return to the window, open the library, after standby, at startup and with F5 – not on a timer, so a sleeping NAS isn't woken up needlessly. If the NAS is off, its tracks stay in the library instead of disappearing.
