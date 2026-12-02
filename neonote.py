@@ -12,6 +12,25 @@ Start:           python3 neonote.py
 import sys
 
 
+_SPLASH_FONT = None
+
+
+def splash_font_family():
+    """Schrift des Startbilds: Inter – dieselbe, mit der das Startbild des Programmstarters gezeichnet wird
+    (Windows liefert sie mit NeoNote mit). Sonst wirkte das zweite Bild mit Segoe UI kleiner und dünner."""
+    global _SPLASH_FONT
+    if _SPLASH_FONT is None:
+        _SPLASH_FONT = ""
+        here = Path(__file__).resolve().parent
+        for d in (Path(getattr(sys, "_MEIPASS", here)) / "fonts", here / "windows" / "fonts"):
+            for f in ("Inter-Regular.otf", "Inter-SemiBold.otf"):
+                if (d / f).exists():
+                    QFontDatabase.addApplicationFont(str(d / f))
+        if "Inter" in QFontDatabase.families():
+            _SPLASH_FONT = "Inter"
+    return _SPLASH_FONT
+
+
 def _boot_splash_pos():
     """Windows: Wo steht das Startbild des Programmstarters (PyInstaller, Tk-Fenster dieses Prozesses)?
     Das eigene Startbild legt sich genau darüber – sonst springt es beim Übergang."""
@@ -9350,6 +9369,9 @@ class Splash(QWidget):
         self.setFixedSize(460, 270)
         self.pct, self.shown_pct, self.text = 0, 0.0, tr_("Starte …")
         self.icon = app_icon().pixmap(84, 84)
+        fam = splash_font_family()
+        if fam:
+            f = QFont(self.font()); f.setFamily(fam); self.setFont(f)
         scr = QGuiApplication.primaryScreen().availableGeometry()
         pos = _boot_splash_pos() if IS_WIN else None
         self.move(pos if pos is not None else scr.center() - self.rect().center())   # genau über das Startbild des Starters
@@ -10534,6 +10556,73 @@ class VideoView(QWidget, LyricsPainter):
             self.win.windowHandle().startSystemMove()
             return
         super().mouseMoveEvent(e)
+
+
+class TickerLabel(QLabel):
+    """Einzeilige Meldung, die bei zu wenig Platz langsam hin und her läuft (mit kurzer Pause an den Enden)."""
+    SPEED, PAUSE = 35.0, 1400                     # Pixel pro Sekunde, Pause in ms
+
+    def __init__(self, parent=None):
+        super().__init__(parent)
+        self._full, self._off, self._dir, self._hold = "", 0.0, 1, 0
+        self._t = QTimer(self, interval=30); self._t.timeout.connect(self._step)
+        self._last = time.monotonic()
+
+    def setText(self, text):
+        if text == self._full:
+            return
+        self._full, self._off, self._dir = text, 0.0, 1
+        self._hold = time.monotonic() + self.PAUSE / 1000
+        super().setText(text)
+        self.setToolTip(text)
+        self.updateGeometry(); self._restart()
+
+    def sizeHint(self):
+        h = super().sizeHint()
+        return QSize(min(self.fontMetrics().horizontalAdvance(self._full) + 2, self.maximumWidth()), h.height())
+
+    def minimumSizeHint(self):
+        return QSize(min(80, self.sizeHint().width()), super().minimumSizeHint().height())
+
+    def _overflow(self):
+        return max(0, self.fontMetrics().horizontalAdvance(self._full) - self.width())
+
+    def _restart(self):
+        self._last = time.monotonic()
+        if self._overflow() > 0 and self.isVisible():
+            self._t.start()
+        else:
+            self._t.stop(); self._off = 0.0
+        self.update()
+
+    def resizeEvent(self, e):
+        super().resizeEvent(e); self._restart()
+
+    def showEvent(self, e):
+        super().showEvent(e); self._restart()
+
+    def hideEvent(self, e):
+        super().hideEvent(e); self._t.stop()
+
+    def _step(self):
+        now = time.monotonic(); dt = now - self._last; self._last = now
+        if now < self._hold:
+            return
+        ov = self._overflow()
+        self._off += self._dir * self.SPEED * dt
+        if self._off >= ov or self._off <= 0:
+            self._off = max(0.0, min(float(ov), self._off))
+            self._dir = -self._dir
+            self._hold = now + self.PAUSE / 1000
+        self.update()
+
+    def paintEvent(self, _e):
+        p = QPainter(self)
+        p.setPen(self.palette().color(QPalette.WindowText))
+        p.setFont(self.font())
+        p.setClipRect(self.rect())
+        p.drawText(QRectF(-self._off, 0, self.fontMetrics().horizontalAdvance(self._full) + 4, self.height()),
+                   Qt.AlignLeft | Qt.AlignVCenter, self._full)
 
 
 class StatusLabel(QLabel):
@@ -15575,6 +15664,9 @@ class MainWindow(QMainWindow):
             h = ctypes.c_void_p(int(self.winId())); r = wintypes.RECT(); c = wintypes.RECT()
             u.GetWindowRect(h, ctypes.byref(r)); u.GetClientRect(h, ctypes.byref(c))
             g = self.geometry(); dpr = self.devicePixelRatioF()
+            if u.IsIconic(h) or ((r.left, r.top, r.right - r.left, r.bottom - r.top)
+                                 == (round(g.x() * dpr), round(g.y() * dpr), round(g.width() * dpr), round(g.height() * dpr))):
+                return                                   # passt (oder minimiert): nichts zu melden
             crash_note(f"Fenster {why}: Windows {r.right - r.left}x{r.bottom - r.top} bei {r.left},{r.top}, "
                        f"Fläche {c.right}x{c.bottom}; Qt {g.width()}x{g.height()} bei {g.x()},{g.y()} "
                        f"(Faktor {dpr:g}), Inhalt {self.central.width()}x{self.central.height()}")
@@ -16143,7 +16235,7 @@ class MainWindow(QMainWindow):
         tl.addWidget(self.btn_back); tl.addWidget(self.btn_fwd); tl.addSpacing(8)
         # Meldungen und Fortschritt, wenn die Befehlsleiste ausgeblendet ist (sonst stehen sie dort)
         self._top_prog = QWidget(); tpl = QHBoxLayout(self._top_prog); tpl.setContentsMargins(0, 0, 0, 0); tpl.setSpacing(4)
-        self.top_status = QLabel(); self.top_status.setObjectName("dim"); self.top_status.hide()
+        self.top_status = TickerLabel(); self.top_status.setObjectName("dim"); self.top_status.hide()
         self.top_status.setMaximumWidth(420)
         tl.addWidget(self.crumb, 1); tl.addWidget(self._top_prog); tl.addSpacing(6); tl.addWidget(self.top_status)
         tl.addSpacing(8); tl.addWidget(self.search, 1)
@@ -16446,9 +16538,7 @@ class MainWindow(QMainWindow):
             return
         show = is_msg and bool(text) and not bool(self.theme_dict.get("cmdbar", True))
         if show:
-            fm = self.top_status.fontMetrics()
-            self.top_status.setText(fm.elidedText(text, Qt.ElideRight, self.top_status.maximumWidth()))
-            self.top_status.setToolTip(text if fm.horizontalAdvance(text) > self.top_status.maximumWidth() else "")
+            self.top_status.setText(text)               # zu lang: läuft als Laufschrift hin und her
         self.top_status.setVisible(show)
 
     def set_queue_visible(self, on):
@@ -19711,7 +19801,7 @@ def build_palette():
     for role, col in ((QPalette.Window, T.solid), (QPalette.Base, mix(T.solid, T.ovc, 0.03)),
                       (QPalette.AlternateBase, mix(T.solid, T.ovc, 0.06)), (QPalette.Button, mix(T.solid, T.ovc, 0.06)),
                       (QPalette.Text, T.fg), (QPalette.WindowText, T.fg), (QPalette.ButtonText, T.fg),
-                      (QPalette.Highlight, T.accent), (QPalette.HighlightedText, QColor("white")),
+                      (QPalette.Highlight, T.accent), (QPalette.HighlightedText, QColor(T.on_acc)),
                       (QPalette.ToolTipBase, T.solid), (QPalette.ToolTipText, T.fg),
                       (QPalette.PlaceholderText, T.dim), (QPalette.Link, T.accent)):
         pal.setColor(role, col)
@@ -19807,7 +19897,7 @@ QToolButton#glassClose:pressed {{ background: #b50e1c; }}
 QDialog QLabel, QMessageBox QLabel {{ color: {css(T.fg)}; background: transparent; }}
 QLineEdit {{ background: {css(T.ov(0.06))}; border: 1px solid {css(T.ov(0.12))}; border-radius: 4px; padding: 5px; color: {css(T.fg)}; }}
 QLineEdit:focus {{ border-color: {css(T.accent)}; }}
-QLineEdit, QPlainTextEdit, QTextEdit, QTextBrowser {{ selection-background-color: {css(T.accent)}; selection-color: #ffffff; }}
+QLineEdit, QPlainTextEdit, QTextEdit, QTextBrowser {{ selection-background-color: {css(T.accent)}; selection-color: {css(T.on_acc)}; }}
 QAbstractItemView QLineEdit {{ background: {css(T.solid)}; color: {css(T.fg)}; border: 1px solid {css(T.accent)};
              border-radius: 3px; padding: 0px 4px; margin: 0px; }}
 QTabWidget::pane {{ border: 1px solid {css(T.ov(0.10))}; border-radius: 4px; top: -1px; }}
@@ -19845,7 +19935,8 @@ QMainWindow#main {{ background: transparent; }}
 #root {{ background: transparent; }}
 #root QWidget {{ background: transparent; color: {fg}; font-size: 10pt; }}
 #root QAbstractItemView QLineEdit {{ background: {css(T.solid)}; color: {fg}; border: 1px solid {acc};
-             border-radius: 3px; padding: 0px 4px; margin: 0px; }}
+             border-radius: 3px; padding: 0px 4px; margin: 0px;
+             selection-background-color: {css(T.accent)}; selection-color: {css(T.on_acc)}; }}
 #root QLabel#dim {{ color: {dim}; }}
 #root QLabel#empty {{ color: {dim}; font-size: 12pt; }}
 #root QLabel#crumb {{ font-size: 10.5pt; padding-left: 6px; }}

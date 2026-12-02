@@ -8,7 +8,9 @@
 - **Updating the library gives feedback:** Organize ▸ “Update library” (new: **F5**) shows “Checking library …” and ends with a short message – “3 new, 1 removed” or “Library is up to date”. If nothing changed, the covers are no longer reloaded. “Rescan everything…” (with tags and covers) is now in the menu too. The status in the settings no longer stays at “Scanning …”.
 - **Windows: square tooltips instead of rounded ones** – the rounded ones showed small grey corners depending on the window.
 - **Windows: tooltips also appear when the player is not the active window.** The playlist button in the title bar shows again whether the list is open. The setup window shows the right version.
-- **Start screen and setup window always in NeoNote blue** – matching the first window before them, whatever theme is set.
+- **Start screen and setup window always in NeoNote blue** – matching the first window before them, whatever theme is set. On Windows the start screen now sits exactly over the first one and uses the same font (Inter), so it no longer jumps.
+- **Selected text readable with light accent colours** (e.g. silver): selections in text fields now use dark text.
+- **Long messages in the title bar scroll back and forth** instead of being cut off.
 - **Messages also with the command bar hidden:** errors, scanning and the online lookup then appear in the title bar next to the search field, with a progress bar – and disappear afterwards.
 - **Windows: maximizing works again** – the content stayed at the old size and the player could not be used. The log window closes with the player, also when NeoNote goes to the tray.
 - **Radio: a station error stays visible for its 10 seconds** and is no longer pushed away by other messages.

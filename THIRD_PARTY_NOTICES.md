@@ -17,6 +17,7 @@ NeoNote nutzt die folgenden Bibliotheken und Dienste. Unter Linux kommen sie aus
 | jeepney | KDE-/Linux-Mediensteuerung (D-Bus) | MIT | https://gitlab.com/takluyver/jeepney |
 | PyInstaller ✱ (Startprogramm) | Windows-Paket | GPL-2.0 mit Ausnahme für Bootloader | https://pyinstaller.org |
 | NSIS ✱ (Deinstallation) | Windows-Installer | zlib/libpng | https://nsis.sourceforge.io |
+| Inter ✱ (Schrift, `fonts/`) | Schrift des Startbilds unter Windows | SIL Open Font License 1.1 (`fonts/OFL.txt`) | https://github.com/rsms/inter |
 
 **mpv unter Windows:** Seit Version 1.1.8 liegt `libmpv-2.dll` dem Installer bei, unverändert aus den Builds von https://github.com/shinchiro/mpv-winbuild-cmake (dort auch Quelltext und Bauanleitung). Dieser Build enthält ein eigenes, fest eingebautes FFmpeg und weitere Bibliotheken unter GPL-kompatiblen Lizenzen. Mit jeder neuen NeoNote-Version kommt auch eine aktuelle libmpv mit.
 
