@@ -61,6 +61,11 @@
     <control>keyboard</control>
   </supports>
   <releases>
+    <release version="1.3.4" date="2026-12-02">
+      <description>
+        <p>Flatpak with automatic updates, undo for tag changes (Ctrl+Z), renaming artists and genres, album info editing, internet radio that switches stations like a car radio, music on network drives, and many fixes for Windows, GNOME and KDE.</p>
+      </description>
+    </release>
     <release version="1.3.3" date="2026-11-27">
       <description>
         <p>Casting to DLNA, Chromecast and AirPlay devices in the home network, and 8 new languages: French, Spanish, Italian, Dutch, Polish, Portuguese (Brazil), Russian and Turkish.</p>

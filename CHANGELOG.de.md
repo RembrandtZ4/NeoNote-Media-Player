@@ -2,7 +2,7 @@
 
 🇬🇧 [English](CHANGELOG.md) | 🇩🇪 **Deutsch**
 
-## Nächste Version (in Arbeit)
+## 1.3.4 – 02.12.2026
 
 ### ⚡ Verbesserungen
 - **Bibliothek aktualisieren mit Rückmeldung:** Organisieren ▸ „Bibliothek aktualisieren“ (neu: **F5**) zeigt „Prüfe Bibliothek …“ und meldet am Ende kurz „3 neu, 1 entfernt“ oder „Bibliothek ist aktuell“. Hat sich nichts geändert, werden die Cover nicht mehr neu geladen. „Komplett neu einlesen…“ (mit Tags und Covern) gibt es jetzt auch im Menü. In den Einstellungen bleibt „Wird eingelesen …“ nicht mehr stehen.

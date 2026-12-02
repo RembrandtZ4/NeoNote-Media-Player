@@ -115,7 +115,7 @@ For Fedora, Ubuntu, Linux Mint, openSUSE, Debian, the Steam Deck and others: dow
 flatpak install --user NeoNote-<version>-x86_64.flatpak
 ```
 
-The Flatpak includes everything (Qt 6, PySide6, libmpv). On first install Flatpak downloads the KDE runtime from Flathub once – if Flathub isn't set up yet: `flatpak remote-add --if-not-exists --user flathub https://dl.flathub.org/repo/flathub.flatpakrepo`. NeoNote shows new versions; install them the same way or via Discover / `flatpak update`.
+The Flatpak includes everything (Qt 6, PySide6, libmpv). On first install Flatpak downloads the KDE runtime from Flathub once – if Flathub isn't set up yet: `flatpak remote-add --if-not-exists --user flathub https://dl.flathub.org/repo/flathub.flatpakrepo`. From 1.3.4 on the Flatpak brings its own update source: Discover, GNOME Software or `flatpak update` keep it up to date by themselves. Want to test betas? `flatpak install --user https://rembrandtz4.github.io/NeoNote-Media-Player/flatpak/neonote-beta.flatpakref` adds the beta channel.
 
 **Without Flatpak:** NeoNote needs Python 3.10 or newer, PySide6 (Qt 6), mutagen and – optionally – mpv/python-mpv and jeepney. On Debian 13, Ubuntu 25.04 or newer and Fedora, PySide6 is available as a system package; on older versions install it with `pip`.
 

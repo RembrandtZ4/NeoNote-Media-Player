@@ -264,8 +264,8 @@ JF_CACHE_FILE = DATA_DIR / "jellyfin.json"
 SMART_FILE = DATA_DIR / "smart_playlists.json"
 JF_OFFLINE_DIR = DATA_DIR / "jellyfin-offline"
 PLAYLIST_DIR = DATA_DIR / "playlists"
-APP_VERSION = "1.3.3"
-APP_DATE = "2026-11-27"
+APP_VERSION = "1.3.4"
+APP_DATE = "2026-12-02"
 APP_BUILD = ""          # automatische Testbauten tragen hier „Test <Datum> <Stand>“ (setzt der Workflow)
 APP_AUTHOR = "RembrandtZ4"
 
