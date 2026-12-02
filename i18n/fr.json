@@ -983,5 +983,7 @@
  "Unter dieser Adresse liegt eine Webseite, kein Radiostream. Die Stream-Adresse steht meist auf der Website des Senders (oft endet sie auf .mp3, .aac, .m3u oder .pls).": "Cette adresse est une page web, pas un flux radio. L'adresse du flux se trouve généralement sur le site de la station (elle se termine souvent par .mp3, .aac, .m3u ou .pls).",
  "Trotzdem speichern?": "Enregistrer quand même ?",
  "Der Sender antwortet mit einem Fehler ({0}).": "La station répond par une erreur ({0}).",
- "Die Adresse ist gerade nicht erreichbar ({0}).": "L'adresse est injoignable pour le moment ({0})."
+ "Die Adresse ist gerade nicht erreichbar ({0}).": "L'adresse est injoignable pour le moment ({0}).",
+ "Suche Infos für 1 Album …": "Recherche d’infos pour 1 album …",
+ "Suche Infos für {0} Alben …": "Recherche d’infos pour {0} albums …"
 }

@@ -983,5 +983,7 @@
  "Unter dieser Adresse liegt eine Webseite, kein Radiostream. Die Stream-Adresse steht meist auf der Website des Senders (oft endet sie auf .mp3, .aac, .m3u oder .pls).": "Esta dirección es una página web, no una emisión de radio. La dirección del stream suele estar en la web de la emisora (a menudo termina en .mp3, .aac, .m3u o .pls).",
  "Trotzdem speichern?": "¿Guardar de todos modos?",
  "Der Sender antwortet mit einem Fehler ({0}).": "La emisora responde con un error ({0}).",
- "Die Adresse ist gerade nicht erreichbar ({0}).": "La dirección no está accesible ahora ({0})."
+ "Die Adresse ist gerade nicht erreichbar ({0}).": "La dirección no está accesible ahora ({0}).",
+ "Suche Infos für 1 Album …": "Buscando información para 1 álbum …",
+ "Suche Infos für {0} Alben …": "Buscando información para {0} álbumes …"
 }

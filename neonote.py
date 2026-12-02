@@ -15934,8 +15934,10 @@ class MainWindow(QMainWindow):
         self.batch.progress.connect(self._batch_progress)
         self.batch.album_done.connect(lambda k, ch, cov, f: self.apply_album_result(k, ch, cov, f, rerender=False))
         self.batch.finished_batch.connect(self._batch_done)
-        self.progress.setRange(0, len(todo)); self.progress.setValue(0); self.progress.show()
+        self.progress.setRange(0, 0); self.progress.show()          # gleich sichtbar: läuft, bis das erste Album fertig ist
         self.btn_cancel.show()
+        self._batch_text = tr_("Suche Infos für {0} Alben …").format(len(todo)) if len(todo) != 1 else tr_("Suche Infos für 1 Album …")
+        self.count_label.setTextFormat(Qt.PlainText); self.count_label.setText(self._batch_text)
         self.batch.start()
 
     def cancel_batch(self):
@@ -15944,9 +15946,11 @@ class MainWindow(QMainWindow):
             self.count_label.setText(tr_("Wird abgebrochen …"))
 
     def _batch_progress(self, i, n, title):
-        self.progress.setRange(0, max(1, n)); self.progress.setValue(i)
+        if i > 0:                                                    # erstes Album: Balken läuft weiter durch
+            self.progress.setRange(0, max(1, n)); self.progress.setValue(i)
         if title:
-            self.count_label.setText(tr_("Suche Infos {0}/{1}: {2}").format(i + 1, n, title))
+            self._batch_text = tr_("Suche Infos {0}/{1}: {2}").format(i + 1, n, title)
+            self.count_label.setText(self._batch_text)
 
     def _batch_done(self, ok, missing, errors, msg):
         last_err = self.batch_last_err = msg
@@ -16909,6 +16913,10 @@ class MainWindow(QMainWindow):
 
     def _update_count(self):
         if self.scanner:
+            return
+        if self.batch:                                 # Online-Suche läuft: ihren Stand zeigen, nicht die Zählung
+            self.count_label.setTextFormat(Qt.PlainText)
+            self.count_label.setText(getattr(self, "_batch_text", ""))
             return
         if self.stack.currentWidget() is self.tracks:
             tl = self.track_model.tracks

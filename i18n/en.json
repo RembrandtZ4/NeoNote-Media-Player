@@ -983,5 +983,7 @@
  "Unter dieser Adresse liegt eine Webseite, kein Radiostream. Die Stream-Adresse steht meist auf der Website des Senders (oft endet sie auf .mp3, .aac, .m3u oder .pls).": "This address is a web page, not a radio stream. The stream address is usually on the station's website (it often ends in .mp3, .aac, .m3u or .pls).",
  "Trotzdem speichern?": "Save anyway?",
  "Der Sender antwortet mit einem Fehler ({0}).": "The station answers with an error ({0}).",
- "Die Adresse ist gerade nicht erreichbar ({0}).": "The address can't be reached right now ({0})."
+ "Die Adresse ist gerade nicht erreichbar ({0}).": "The address can't be reached right now ({0}).",
+ "Suche Infos für 1 Album …": "Looking up info for 1 album …",
+ "Suche Infos für {0} Alben …": "Looking up info for {0} albums …"
 }

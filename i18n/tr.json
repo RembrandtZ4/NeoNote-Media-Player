@@ -983,5 +983,7 @@
  "Unter dieser Adresse liegt eine Webseite, kein Radiostream. Die Stream-Adresse steht meist auf der Website des Senders (oft endet sie auf .mp3, .aac, .m3u oder .pls).": "Bu adres bir web sayfası, radyo yayını değil. Yayın adresi genellikle istasyonun web sitesinde yazar (çoğu zaman .mp3, .aac, .m3u veya .pls ile biter).",
  "Trotzdem speichern?": "Yine de kaydedilsin mi?",
  "Der Sender antwortet mit einem Fehler ({0}).": "İstasyon bir hatayla yanıt veriyor ({0}).",
- "Die Adresse ist gerade nicht erreichbar ({0}).": "Adrese şu anda ulaşılamıyor ({0})."
+ "Die Adresse ist gerade nicht erreichbar ({0}).": "Adrese şu anda ulaşılamıyor ({0}).",
+ "Suche Infos für 1 Album …": "1 albüm için bilgi aranıyor …",
+ "Suche Infos für {0} Alben …": "{0} albüm için bilgi aranıyor …"
 }
