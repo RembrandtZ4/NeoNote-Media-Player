@@ -999,5 +999,9 @@
  "„{0}“ heißt jetzt „{1}“ – Strg+Z macht es rückgängig.": "«{0}» ora si chiama «{1}» – Ctrl+Z annulla.",
  "Gespeichert – Strg+Z macht es rückgängig.": "Salvato – Ctrl+Z annulla.",
  "GNOME erlaubt das Programmen nicht selbst: Alt+Leertaste drücken und „Immer im Vordergrund“ wählen.": "GNOME non permette ai programmi di farlo da soli: premi Alt+Spazio e scegli «Sempre in primo piano».",
- "Dein Desktop erlaubt das Programmen nicht selbst – meist geht es über das Fenstermenü (Alt+Leertaste).": "Il tuo desktop non permette ai programmi di farlo da soli – di solito si fa dal menu della finestra (Alt+Spazio)."
+ "Dein Desktop erlaubt das Programmen nicht selbst – meist geht es über das Fenstermenü (Alt+Leertaste).": "Il tuo desktop non permette ai programmi di farlo da soli – di solito si fa dal menu della finestra (Alt+Spazio).",
+ "„Zuletzt gespielt“ ist jetzt leer.": "«Ascoltati di recente» ora è vuoto.",
+ "Liste leeren": "Svuota elenco",
+ "Die Liste „Zuletzt gespielt“ leeren?\n\nWie oft ein Titel gespielt wurde und deine Bewertungen bleiben erhalten.": "Svuotare l’elenco «Ascoltati di recente»?\n\nIl numero di ascolti e le tue valutazioni restano.",
+ "Liste leeren…": "Svuota elenco…"
 }

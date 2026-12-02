@@ -8759,6 +8759,15 @@ class Stats:
     def last(self, path):
         return self.data.get(path, {}).get("l", 0)
 
+    def clear_last(self):
+        """„Zuletzt gespielt“ leeren – Wiedergabezahlen und Bewertungen bleiben."""
+        n = 0
+        for d in self.data.values():
+            if isinstance(d, dict) and d.pop("l", None) is not None:
+                n += 1
+        self.save()
+        return n
+
     def resume(self, path):
         """Gemerkte Stelle (ms) eines langen Videos oder Hörbuchs, sonst 0."""
         return self.data.get(path, {}).get("res", 0)
@@ -15429,11 +15438,25 @@ class MainWindow(QMainWindow):
             m.addAction(make_icon("play", 14), tr_("Wiedergeben"), lambda: self.play_tracks(self.auto_tracks(key), 0))
             m.addAction(tr_("Zur aktuellen Wiedergabeliste hinzufügen"), lambda: self.add_tracks(self.auto_tracks(key)))
             m.addAction(tr_("Als Wiedergabeliste speichern…"), lambda: self.new_playlist(self.auto_tracks(key)))
+            if key == "recent":
+                m.addSeparator()
+                m.addAction(tr_("Liste leeren…"), self.clear_recent)
         elif st == "radio":
             m.addAction(tr_("Sender hinzufügen…"), self.radio.add_station)
         m.addSeparator()
         m.addAction(tr_("Leiste anpassen…"), lambda: self.open_settings(SettingsDialog.TAB_NAV))
         m.exec(self.nav.viewport().mapToGlobal(pos))
+
+    def clear_recent(self):
+        """„Zuletzt gespielt“ leeren (nach Rückfrage). Wiedergabezahlen und Bewertungen bleiben erhalten."""
+        if QMessageBox.question(self, tr_("Zuletzt gespielt"),
+                                tr_("Die Liste „Zuletzt gespielt“ leeren?\n\nWie oft ein Titel gespielt wurde und deine "
+                                    "Bewertungen bleiben erhalten.")) != QMessageBox.Yes:
+            return
+        self.stats.clear_last()
+        if self.state == "auto:recent" and not self.np_mode:
+            self.render()
+        self.flash(tr_("„Zuletzt gespielt“ ist jetzt leer."))
 
     def _playlist_menu_into(self, m, tracks):
         sub = m.addMenu(tr_("Hinzufügen zu"))
@@ -16519,7 +16542,9 @@ class MainWindow(QMainWindow):
         tm.aboutToShow.connect(lambda: self.act_cmdbar.setChecked(bool(self.theme_dict.get("cmdbar", True))))
         self.top_menu.setMenu(tm)
         playall = QToolButton(); playall.setText(tr_("Alle wiedergeben")); playall.clicked.connect(self.play_all_visible)
-        cl.addWidget(org); cl.addWidget(playall); cl.addStretch()
+        self.btn_clear_recent = QToolButton(); self.btn_clear_recent.setText(tr_("Liste leeren"))
+        self.btn_clear_recent.clicked.connect(self.clear_recent); self.btn_clear_recent.hide()
+        cl.addWidget(org); cl.addWidget(playall); cl.addWidget(self.btn_clear_recent); cl.addStretch()
         self.progress = QProgressBar(); self.progress.setFixedSize(180, 6); self.progress.setTextVisible(False)
         self.progress.hide()
         self.count_label = StatusLabel(); self.count_label.setObjectName("dim")
@@ -17218,6 +17243,8 @@ class MainWindow(QMainWindow):
         self._src = "jf" if st.startswith("jf:") else "local"
         q = search_words(self.search.text())          # Liste der Suchwörter (leer = keine Suche)
         self._render_crumbs()
+        if hasattr(self, "btn_clear_recent"):
+            self.btn_clear_recent.setVisible(st == "auto:recent")
         self.btn_back.setEnabled(self.hpos > 0)
         self.btn_fwd.setEnabled(self.hpos < len(self.history) - 1)
         pre = "jf:" if self._src == "jf" else ""

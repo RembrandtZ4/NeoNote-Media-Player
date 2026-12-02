@@ -2,6 +2,11 @@
 
 🇬🇧 **English** | 🇩🇪 [Deutsch](CHANGELOG.de.md)
 
+## Next version (in progress)
+
+### ⚡ Improvements
+- **“Recently played” can be cleared:** a “Clear list” button in the view (and in the right-click menu of the navigation entry). Play counts and ratings are kept.
+
 ## 1.3.4 – 2026-12-02
 
 ### ⚡ Improvements

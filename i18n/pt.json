@@ -999,5 +999,9 @@
  "„{0}“ heißt jetzt „{1}“ – Strg+Z macht es rückgängig.": "“{0}” chama-se agora “{1}” – Ctrl+Z desfaz.",
  "Gespeichert – Strg+Z macht es rückgängig.": "Guardado – Ctrl+Z desfaz.",
  "GNOME erlaubt das Programmen nicht selbst: Alt+Leertaste drücken und „Immer im Vordergrund“ wählen.": "O GNOME não deixa os programas fazê-lo sozinhos: prime Alt+Espaço e escolhe “Sempre visível”.",
- "Dein Desktop erlaubt das Programmen nicht selbst – meist geht es über das Fenstermenü (Alt+Leertaste).": "O teu ambiente de trabalho não deixa os programas fazê-lo sozinhos – normalmente funciona pelo menu da janela (Alt+Espaço)."
+ "Dein Desktop erlaubt das Programmen nicht selbst – meist geht es über das Fenstermenü (Alt+Leertaste).": "O teu ambiente de trabalho não deixa os programas fazê-lo sozinhos – normalmente funciona pelo menu da janela (Alt+Espaço).",
+ "„Zuletzt gespielt“ ist jetzt leer.": "“Recém-ouvidas” está agora vazia.",
+ "Liste leeren": "Limpar lista",
+ "Die Liste „Zuletzt gespielt“ leeren?\n\nWie oft ein Titel gespielt wurde und deine Bewertungen bleiben erhalten.": "Limpar a lista “Recém-ouvidas”?\n\nAs contagens de reprodução e as tuas classificações mantêm-se.",
+ "Liste leeren…": "Limpar lista…"
 }

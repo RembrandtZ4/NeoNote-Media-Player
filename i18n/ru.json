@@ -999,5 +999,9 @@
  "„{0}“ heißt jetzt „{1}“ – Strg+Z macht es rückgängig.": "«{0}» теперь называется «{1}» – Ctrl+Z отменяет.",
  "Gespeichert – Strg+Z macht es rückgängig.": "Сохранено – Ctrl+Z отменяет.",
  "GNOME erlaubt das Programmen nicht selbst: Alt+Leertaste drücken und „Immer im Vordergrund“ wählen.": "GNOME не позволяет программам делать это самим: нажмите Alt+Пробел и выберите «Поверх других окон».",
- "Dein Desktop erlaubt das Programmen nicht selbst – meist geht es über das Fenstermenü (Alt+Leertaste).": "Ваш рабочий стол не позволяет программам делать это самим – обычно это можно через меню окна (Alt+Пробел)."
+ "Dein Desktop erlaubt das Programmen nicht selbst – meist geht es über das Fenstermenü (Alt+Leertaste).": "Ваш рабочий стол не позволяет программам делать это самим – обычно это можно через меню окна (Alt+Пробел).",
+ "„Zuletzt gespielt“ ist jetzt leer.": "Список «Недавно прослушанные» теперь пуст.",
+ "Liste leeren": "Очистить список",
+ "Die Liste „Zuletzt gespielt“ leeren?\n\nWie oft ein Titel gespielt wurde und deine Bewertungen bleiben erhalten.": "Очистить список «Недавно прослушанные»?\n\nСчётчики прослушиваний и ваши оценки сохранятся.",
+ "Liste leeren…": "Очистить список…"
 }

@@ -2,6 +2,11 @@
 
 🇬🇧 [English](CHANGELOG.md) | 🇩🇪 **Deutsch**
 
+## Nächste Version (in Arbeit)
+
+### ⚡ Verbesserungen
+- **„Zuletzt gespielt“ lässt sich leeren:** Button „Liste leeren“ in der Ansicht (und im Rechtsklick-Menü des Eintrags in der Navigation). Wiedergabezahlen und Bewertungen bleiben erhalten.
+
 ## 1.3.4 – 02.12.2026
 
 ### ⚡ Verbesserungen

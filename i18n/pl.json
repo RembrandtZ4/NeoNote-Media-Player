@@ -999,5 +999,9 @@
  "„{0}“ heißt jetzt „{1}“ – Strg+Z macht es rückgängig.": "„{0}” nazywa się teraz „{1}” – Ctrl+Z cofa zmianę.",
  "Gespeichert – Strg+Z macht es rückgängig.": "Zapisano – Ctrl+Z cofa zmianę.",
  "GNOME erlaubt das Programmen nicht selbst: Alt+Leertaste drücken und „Immer im Vordergrund“ wählen.": "GNOME nie pozwala na to programom: naciśnij Alt+Spacja i wybierz „Zawsze na wierzchu”.",
- "Dein Desktop erlaubt das Programmen nicht selbst – meist geht es über das Fenstermenü (Alt+Leertaste).": "Twój pulpit nie pozwala na to programom – zwykle działa to przez menu okna (Alt+Spacja)."
+ "Dein Desktop erlaubt das Programmen nicht selbst – meist geht es über das Fenstermenü (Alt+Leertaste).": "Twój pulpit nie pozwala na to programom – zwykle działa to przez menu okna (Alt+Spacja).",
+ "„Zuletzt gespielt“ ist jetzt leer.": "„Ostatnio słuchane” jest teraz puste.",
+ "Liste leeren": "Wyczyść listę",
+ "Die Liste „Zuletzt gespielt“ leeren?\n\nWie oft ein Titel gespielt wurde und deine Bewertungen bleiben erhalten.": "Wyczyścić listę „Ostatnio słuchane”?\n\nLiczba odtworzeń i Twoje oceny zostaną zachowane.",
+ "Liste leeren…": "Wyczyść listę…"
 }

@@ -999,5 +999,9 @@
  "„{0}“ heißt jetzt „{1}“ – Strg+Z macht es rückgängig.": "“{0}” artık “{1}” – Ctrl+Z geri alır.",
  "Gespeichert – Strg+Z macht es rückgängig.": "Kaydedildi – Ctrl+Z geri alır.",
  "GNOME erlaubt das Programmen nicht selbst: Alt+Leertaste drücken und „Immer im Vordergrund“ wählen.": "GNOME programların bunu kendisinin yapmasına izin vermez: Alt+Boşluk'a basıp “Her zaman üstte”yi seçin.",
- "Dein Desktop erlaubt das Programmen nicht selbst – meist geht es über das Fenstermenü (Alt+Leertaste).": "Masaüstünüz programların bunu kendisinin yapmasına izin vermez – genellikle pencere menüsünden olur (Alt+Boşluk)."
+ "Dein Desktop erlaubt das Programmen nicht selbst – meist geht es über das Fenstermenü (Alt+Leertaste).": "Masaüstünüz programların bunu kendisinin yapmasına izin vermez – genellikle pencere menüsünden olur (Alt+Boşluk).",
+ "„Zuletzt gespielt“ ist jetzt leer.": "“Son dinlenenler” artık boş.",
+ "Liste leeren": "Listeyi temizle",
+ "Die Liste „Zuletzt gespielt“ leeren?\n\nWie oft ein Titel gespielt wurde und deine Bewertungen bleiben erhalten.": "“Son dinlenenler” listesi temizlensin mi?\n\nÇalma sayıları ve puanlarınız korunur.",
+ "Liste leeren…": "Listeyi temizle…"
 }

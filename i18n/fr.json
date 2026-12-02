@@ -999,5 +999,9 @@
  "„{0}“ heißt jetzt „{1}“ – Strg+Z macht es rückgängig.": "« {0} » s’appelle maintenant « {1} » – Ctrl+Z annule.",
  "Gespeichert – Strg+Z macht es rückgängig.": "Enregistré – Ctrl+Z annule.",
  "GNOME erlaubt das Programmen nicht selbst: Alt+Leertaste drücken und „Immer im Vordergrund“ wählen.": "GNOME ne laisse pas les programmes le faire eux-mêmes : appuie sur Alt+Espace et choisis « Toujours au premier plan ».",
- "Dein Desktop erlaubt das Programmen nicht selbst – meist geht es über das Fenstermenü (Alt+Leertaste).": "Ton bureau ne laisse pas les programmes le faire eux-mêmes – en général, c’est possible via le menu de la fenêtre (Alt+Espace)."
+ "Dein Desktop erlaubt das Programmen nicht selbst – meist geht es über das Fenstermenü (Alt+Leertaste).": "Ton bureau ne laisse pas les programmes le faire eux-mêmes – en général, c’est possible via le menu de la fenêtre (Alt+Espace).",
+ "„Zuletzt gespielt“ ist jetzt leer.": "« Écoutés récemment » est maintenant vide.",
+ "Liste leeren": "Vider la liste",
+ "Die Liste „Zuletzt gespielt“ leeren?\n\nWie oft ein Titel gespielt wurde und deine Bewertungen bleiben erhalten.": "Vider la liste « Écoutés récemment » ?\n\nLe nombre de lectures et tes notes sont conservés.",
+ "Liste leeren…": "Vider la liste…"
 }
