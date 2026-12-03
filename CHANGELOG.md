@@ -5,7 +5,7 @@
 ## Next version (in progress)
 
 ### ⚡ Improvements
-- **“Recently played” can be cleared:** a “Clear list” button in the view (and in the right-click menu of the navigation entry). Play counts and ratings are kept.
+- **“Recently played” can be cleared:** a “Clear list” button in the view – in the command bar or, when it is hidden, in the title bar – and in the right-click menu of the navigation entry. Play counts and ratings are kept.
 
 - **Continuing long tracks can be set separately for videos and music:** Settings ▸ Video for videos, Settings ▸ System ▸ Playback for music and audiobooks – so a 50-minute mix can start from the beginning while films still continue.
 

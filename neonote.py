@@ -15477,6 +15477,14 @@ class MainWindow(QMainWindow):
         m.addAction(tr_("Leiste anpassen…"), lambda: self.open_settings(SettingsDialog.TAB_NAV))
         m.exec(self.nav.viewport().mapToGlobal(pos))
 
+    def _update_clear_recent(self):
+        if not hasattr(self, "btn_clear_recent"):
+            return
+        rec = self.state == "auto:recent" and not self.np_mode
+        cmd = bool(self.theme_dict.get("cmdbar", True))
+        self.btn_clear_recent.setVisible(rec)
+        self.top_clear_recent.setVisible(rec and not cmd)
+
     def clear_recent(self):
         """„Zuletzt gespielt“ leeren (nach Rückfrage). Wiedergabezahlen und Bewertungen bleiben erhalten."""
         if QMessageBox.question(self, tr_("Zuletzt gespielt"),
@@ -16501,7 +16509,12 @@ class MainWindow(QMainWindow):
         self.top_gear = self._icon_btn("gear", 16, tr_("Einstellungen"), lambda: self.open_settings(), obj="navbtn")
         self.top_menu = self._icon_btn("menu", 16, tr_("Menü"), None, obj="navbtn")
         self.top_menu.setPopupMode(QToolButton.InstantPopup)
-        tl.addSpacing(4); tl.addWidget(self.top_queue); tl.addWidget(self.top_gear); tl.addWidget(self.top_menu)
+        # „Liste leeren“ für „Zuletzt gespielt“ – oben, wenn die Befehlsleiste ausgeblendet ist
+        self.top_clear_recent = QToolButton(); self.top_clear_recent.setText(tr_("Liste leeren"))
+        self.top_clear_recent.setObjectName("navbtn"); self.top_clear_recent.hide()
+        self.top_clear_recent.clicked.connect(lambda: self.clear_recent())
+        tl.addSpacing(4); tl.addWidget(self.top_clear_recent)
+        tl.addWidget(self.top_queue); tl.addWidget(self.top_gear); tl.addWidget(self.top_menu)
         tl.addSpacing(8)
         self.btn_pin = self._icon_btn("pin", 16, tr_("Immer im Vordergrund (Strg+Alt+T)"),
                                       lambda on: self.set_on_top(on), checkable=True, obj="winbtn")
@@ -16788,6 +16801,7 @@ class MainWindow(QMainWindow):
         if not (self.np_mode or self._fs):
             self.cmdbar.setVisible(on)
         self.top_queue.setVisible(not on); self.top_gear.setVisible(not on); self.top_menu.setVisible(not on)
+        self._update_clear_recent()
         # Fortschrittsbalken und Abbrechen dorthin, wo man sie sieht
         box = self._cmd_prog if on else self._top_prog
         if self.progress.parentWidget() is not box:
@@ -17278,8 +17292,7 @@ class MainWindow(QMainWindow):
         self._src = "jf" if st.startswith("jf:") else "local"
         q = search_words(self.search.text())          # Liste der Suchwörter (leer = keine Suche)
         self._render_crumbs()
-        if hasattr(self, "btn_clear_recent"):
-            self.btn_clear_recent.setVisible(st == "auto:recent")
+        self._update_clear_recent()
         self.btn_back.setEnabled(self.hpos > 0)
         self.btn_fwd.setEnabled(self.hpos < len(self.history) - 1)
         pre = "jf:" if self._src == "jf" else ""
