@@ -85,8 +85,8 @@ footer .links a{color:var(--dim);margin-right:16px}footer p{margin:10px 0 0;font
   <p class="tag">Der Musik- und Videoplayer im Stil von Windows Media Player 12 – für Linux und Windows.</p>
   <p class="sub">Kostenlos und Open Source. Keine Werbung, kein Tracking, kein Konto.</p>
   <div class="dl">
-    <a class="btn main" href="https://github.com/RembrandtZ4/NeoNote-Media-Player/releases/latest"><b>⬇ Für Windows herunterladen</b><span>Windows 10 / 11 · Installer</span></a>
-    <a class="btn main" href="https://github.com/RembrandtZ4/NeoNote-Media-Player/releases/latest"><b>⬇ Für Linux herunterladen</b><span>Flatpak · alle Distributionen</span></a>
+    <a class="btn main" data-os="win" href="https://github.com/RembrandtZ4/NeoNote-Media-Player/releases/latest"><b>⬇ Für Windows herunterladen</b><span>Windows 10 / 11 · Installer</span></a>
+    <a class="btn main" data-os="linux" href="https://github.com/RembrandtZ4/NeoNote-Media-Player/releases/latest"><b>⬇ Für Linux herunterladen</b><span>Flatpak · alle Distributionen</span></a>
     <a class="btn" href="https://github.com/RembrandtZ4/NeoNote-Media-Player/releases/latest"><b>Arch / CachyOS</b><span>pacman-Paket</span></a>
     <a class="btn" href="https://github.com/RembrandtZ4/NeoNote-Media-Player"><b>Auf GitHub ansehen</b><span>github.com/RembrandtZ4/NeoNote-Media-Player</span></a>
   </div>
@@ -110,6 +110,8 @@ footer .links a{color:var(--dim);margin-right:16px}footer p{margin:10px 0 0;font
 </div>
 <div id="lb" role="dialog" aria-label="Schließen"><img alt=""></div>
 <script>
+(()=>{const u=navigator.userAgent.toLowerCase(),os=/windows/.test(u)?'win':(/linux|x11/.test(u)&&!/android/.test(u))?'linux':null;
+if(!os)return;document.querySelectorAll('.dl [data-os]').forEach(b=>b.classList.toggle('main',b.dataset.os===os))})();
 const lb=document.getElementById('lb'),li=lb.querySelector('img');
 document.querySelectorAll('[data-full]').forEach(e=>e.addEventListener('click',()=>{li.src=e.dataset.full;li.alt=(e.querySelector('img')||{}).alt||'';lb.classList.add('on')}));
 lb.addEventListener('click',()=>lb.classList.remove('on'));
