@@ -10,6 +10,7 @@
 - **Continuing long tracks can be set separately for videos and music:** Settings ▸ Video for videos, Settings ▸ System ▸ Playback for music and audiobooks – so a 50-minute mix can start from the beginning while films still continue.
 
 ### 🐞 Bug fixes
+- **The playlist panel and the radio list scroll smoothly** – they jumped item by item, and fine mouse wheels or touchpads sometimes didn't scroll at all.
 - **The colour circles in Settings ▸ Appearance have smooth edges** – they were drawn jagged.
 - **Opening a file from the file manager started it in the middle:** when NeoNote was started that way, the position of the last session's track was applied to the newly opened file. It now starts from the beginning (long videos and audiobooks from 20 minutes still continue where you left off, if enabled under Settings ▸ Video).
 

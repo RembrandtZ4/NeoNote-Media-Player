@@ -11121,6 +11121,8 @@ class RadioPage(QWidget):
         lay.addLayout(top)
         self.list = QListWidget(); self.list.setObjectName("radioList")
         self.list.setIconSize(QSize(44, 44))
+        self.list.setVerticalScrollMode(QAbstractItemView.ScrollPerPixel)   # weich wie die übrigen Listen
+        self.list.verticalScrollBar().setSingleStep(40)
         self.list.itemActivated.connect(lambda it: self.play(self.list.row(it)))
         self.list.setContextMenuPolicy(Qt.CustomContextMenu)
         self.list.customContextMenuRequested.connect(self._menu)
@@ -16699,6 +16701,10 @@ class MainWindow(QMainWindow):
         self.qlist.setItemDelegate(QueueDelegate(self, self.qlist))
         self.qlist.setMouseTracking(True)
         self.qlist.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
+        # pixelweise wie die Titelliste: eintragsweise ruckelte es, und feine Mausräder/Touchpads
+        # (kleine Drehschritte) wurden teils gar nicht umgesetzt
+        self.qlist.setVerticalScrollMode(QAbstractItemView.ScrollPerPixel)
+        self.qlist.verticalScrollBar().setSingleStep(ROWH * 2)
         self.qlist.setDragDropMode(QAbstractItemView.InternalMove)
         self.qlist.setSelectionMode(QAbstractItemView.ExtendedSelection)
         self.qlist.itemActivated.connect(lambda it: self.play_entry(self.entry_of(it.data(Qt.UserRole))))
