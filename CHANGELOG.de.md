@@ -10,6 +10,7 @@
 - **Fortsetzen langer Titel getrennt für Videos und Musik:** Einstellungen ▸ Video für Videos, Einstellungen ▸ System ▸ Wiedergabe für Musik und Hörbücher – so beginnt ein 50-Minuten-Mix von vorn, während Filme weiter fortsetzen.
 
 ### 🐞 Behobene Fehler
+- **Die Farbkreise unter Einstellungen ▸ Darstellung haben glatte Ränder** – sie waren stufig gezeichnet.
 - **Aus dem Dateimanager geöffnete Titel begannen mittendrin:** Startete NeoNote auf diesem Weg, wurde die Stelle des Titels aus der letzten Sitzung auf die neu geöffnete Datei übertragen. Jetzt beginnt sie von vorn (lange Videos und Hörbücher ab 20 Minuten setzen weiterhin an der letzten Stelle fort, wenn das unter Einstellungen ▸ Video eingeschaltet ist).
 
 ## 1.3.4 – 02.12.2026

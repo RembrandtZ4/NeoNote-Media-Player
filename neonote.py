@@ -10665,6 +10665,31 @@ class VideoView(QWidget, LyricsPainter):
         super().mouseMoveEvent(e)
 
 
+class ColorSwatch(QToolButton):
+    """Farbkreis in der Darstellung – selbst gezeichnet mit Kantenglättung
+    (über ein Stylesheet mit border-radius wurden die Kreise stufig)."""
+
+    def __init__(self, col, parent=None):
+        super().__init__(parent)
+        self.col, self.on = col, False
+        self.setFixedSize(26, 26); self.setCursor(Qt.PointingHandCursor)
+        self.setAttribute(Qt.WA_Hover)
+
+    def set_selected(self, on):
+        if on != self.on:
+            self.on = on; self.update()
+
+    def paintEvent(self, _e):
+        p = QPainter(self); p.setRenderHint(QPainter.Antialiasing)
+        r = QRectF(self.rect()).adjusted(2, 2, -2, -2)
+        ring = T.fg if self.on else (T.ov(0.45) if self.underMouse() else T.ov(0.15))
+        p.setPen(QPen(ring, 2)); p.setBrush(QColor(self.col))
+        p.drawEllipse(r)
+        if self.on:                                   # innerer dunkler Ring: Auswahl auch auf hellen Farben sichtbar
+            p.setPen(QPen(QColor(0, 0, 0, 90), 1)); p.setBrush(Qt.NoBrush)
+            p.drawEllipse(r.adjusted(1.5, 1.5, -1.5, -1.5))
+
+
 class TickerLabel(QLabel):
     """Einzeilige Meldung, die bei zu wenig Platz langsam hin und her läuft (mit kurzer Pause an den Enden)."""
     SPEED, PAUSE = 35.0, 1400                     # Pixel pro Sekunde, Pause in ms
@@ -12298,7 +12323,7 @@ class ThemePage(QWidget):
         w = QWidget(); lay = QHBoxLayout(w); lay.setContentsMargins(0, 0, 0, 0); lay.setSpacing(6)
         btns = []
         for name, col in items:
-            b = QToolButton(); b.setFixedSize(26, 26); b.setToolTip(name); b.setProperty("col", col)
+            b = ColorSwatch(col); b.setToolTip(name); b.setProperty("col", col)
             b.clicked.connect(lambda _=False, c=col: self._set(key, c))
             lay.addWidget(b); btns.append(b)
         more = QToolButton(); more.setText("…"); more.setToolTip(tr_("Eigene Farbe wählen")); more.setFixedSize(26, 26)
@@ -12339,8 +12364,7 @@ class ThemePage(QWidget):
             for b in btns:
                 col = b.property("col")
                 on = col.lower() == str(self.t[key]).lower()
-                ring = css(T.fg) if on else css(T.ov(0.15))
-                b.setStyleSheet(f"QToolButton {{ background: {col}; border: 2px solid {ring}; border-radius: 13px; }}")
+                b.set_selected(on)
         if not glass_supported():
             self.blur_hint.setText(tr_("Dein Desktop unterstützt keine durchscheinenden Fenster mit Weichzeichner – "
                                        "NeoNote bleibt deshalb deckend. Das geht unter KDE Plasma und Windows."))
