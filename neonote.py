@@ -1852,7 +1852,8 @@ def write_tags(path, ch):
              "artist": "Author", "albumartist": "WM/AlbumArtist", "album": "WM/AlbumTitle", "composer": "WM/Composer"}
         for k, v in ch.items():
             if v in ("", 0):
-                f.tags.pop(m[k], None)                                # leer: Tag entfernen (z. B. „Rückgängig“)
+                if m[k] in f.tags:                                    # leer: Tag entfernen (z. B. „Rückgängig“)
+                    del f.tags[m[k]]                                  # (ASFTags kennt kein pop(name, default))
             else:
                 f.tags[m[k]] = [str(v)]
         f.save()
@@ -13494,7 +13495,15 @@ class SettingsDialog(QDialog):
         # erst nach dem Einblenden (ca. 0,15 s) und einzeln nacheinander: Firewall, Audiogeräte und Dateizuordnungen
         # abzufragen dauert unter Windows spürbar – mitten in der Animation blieb das Fenster sonst halb durchsichtig stehen
         for i, job in enumerate(jobs):
-            QTimer.singleShot(320 + 90 * i, job)
+            QTimer.singleShot(320 + 90 * i, self, lambda j=job: self._run_after_show(j))   # verfällt mit dem Fenster
+
+    def _run_after_show(self, job):
+        if not self.isVisible():                       # schon wieder zu: nichts mehr abfragen
+            return
+        try:
+            job()
+        except RuntimeError:                           # Fenster wurde gerade abgebaut
+            pass
 
     def done(self, r):
         gd = getattr(self.win, "_glass", None)
@@ -16236,6 +16245,7 @@ class MainWindow(QMainWindow):
         Der alte Stand wird gemerkt: Strg+Z macht die letzte Änderung rückgängig."""
         if not changes:
             return
+        undo_entry = None
         if not undo:
             bypath = {t["path"]: t for t in self.local_lib.tracks}
             old = {}
@@ -16252,6 +16262,7 @@ class MainWindow(QMainWindow):
                 stack = self.__dict__.setdefault("_tag_undo", [])
                 stack.append(old)
                 del stack[:-self.TAG_UNDO_MAX]
+                undo_entry = old                         # alter Stand kommt gleich noch genau aus den Dateien
         flags = {p: {k[1:]: v for k, v in ch.items() if k.startswith("~")} for p, ch in changes.items()}
         changes = {p: {k: v for k, v in ch.items() if not k.startswith("~")} for p, ch in changes.items()}
         # Albumwechsel: vorhandenes Cover für den neuen Albumschlüssel übernehmen
@@ -16269,7 +16280,6 @@ class MainWindow(QMainWindow):
                         pass
         write = self.settings.value("edit/write_files", True, type=bool)
 
-        undo_entry = None if undo else (getattr(self, "_tag_undo", None) or [None])[-1]
 
         def work():
             failed = []

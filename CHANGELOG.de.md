@@ -10,6 +10,8 @@
 - **Fortsetzen langer Titel getrennt für Videos und Musik:** Einstellungen ▸ Video für Videos, Einstellungen ▸ System ▸ Wiedergabe für Musik und Hörbücher – so beginnt ein 50-Minuten-Mix von vorn, während Filme weiter fortsetzen.
 
 ### 🐞 Behobene Fehler
+- **WMA-Dateien: Rückgängigmachen einer Tag-Änderung oder Leeren eines Felds schlägt nicht mehr fehl.**
+- **Einstellungen gleich nach dem Öffnen wieder schließen löst keinen Fehler mehr aus** bei den Abfragen im Hintergrund (Firewall, Audiogeräte).
 - **Wiedergabeliste und Senderliste scrollen weich** – sie sprangen eintragsweise, und feine Mausräder oder Touchpads scrollten teils gar nicht.
 - **Die Farbkreise unter Einstellungen ▸ Darstellung haben glatte Ränder** – sie waren stufig gezeichnet.
 - **Aus dem Dateimanager geöffnete Titel begannen mittendrin:** Startete NeoNote auf diesem Weg, wurde die Stelle des Titels aus der letzten Sitzung auf die neu geöffnete Datei übertragen. Jetzt beginnt sie von vorn (lange Videos und Hörbücher ab 20 Minuten setzen weiterhin an der letzten Stelle fort, wenn das unter Einstellungen ▸ Video eingeschaltet ist).
