@@ -11353,6 +11353,70 @@ def start_track_drag(view, tracks, extra=None, pixmap=None):
         _DRAG_TRACKS = []
 
 
+class ButtonReorder(QObject):
+    """Buttons in einer Leiste per Ziehen umsortieren: drücken, seitlich ziehen, loslassen.
+    Ein normaler Klick bleibt ein Klick; die Reihenfolge wird unter `key` gespeichert."""
+
+    def __init__(self, layout, buttons, settings, key, parent=None):
+        super().__init__(parent)
+        self.lay, self.btns, self.st, self.key = layout, dict(buttons), settings, key
+        self._press = None; self._drag = None
+        for b in self.btns.values():
+            b.installEventFilter(self)
+        self.restore()
+
+    def _order(self):
+        ws = [self.lay.itemAt(i).widget() for i in range(self.lay.count())]
+        inv = {b: k for k, b in self.btns.items()}
+        return [inv[w] for w in ws if w in inv]
+
+    def restore(self):
+        want = self.st.value(self.key, []) or []
+        want = [want] if isinstance(want, str) else list(want)
+        cur = self._order()
+        order = [k for k in want if k in cur] + [k for k in cur if k not in want]   # neue Buttons hinten anhängen
+        slots = sorted(self.lay.indexOf(self.btns[k]) for k in cur)
+        for k in cur:
+            self.lay.removeWidget(self.btns[k])
+        for idx, k in zip(slots, order):
+            self.lay.insertWidget(idx, self.btns[k])
+
+    def eventFilter(self, obj, ev):
+        t = ev.type()
+        if t == QEvent.MouseButtonPress and ev.button() == Qt.LeftButton:
+            self._press = ev.globalPosition().toPoint(); self._drag = None
+        elif t == QEvent.MouseMove and self._press is not None and ev.buttons() & Qt.LeftButton:
+            gp = ev.globalPosition().toPoint()
+            if self._drag is None and abs(gp.x() - self._press.x()) >= QApplication.startDragDistance() + 4:
+                self._drag = obj
+                obj.setDown(False); obj.setCursor(Qt.ClosedHandCursor)
+            if self._drag is obj:
+                self._move_to(obj, gp)
+                return True
+        elif t == QEvent.MouseButtonRelease and ev.button() == Qt.LeftButton:
+            self._press = None
+            if self._drag is obj:
+                self._drag = None
+                obj.unsetCursor(); obj.setDown(False)
+                self.st.setValue(self.key, self._order())
+                return True                                 # kein Klick nach dem Verschieben
+        return False
+
+    def _move_to(self, b, gp):
+        par = b.parentWidget()
+        x = par.mapFromGlobal(gp).x()
+        vis = [self.btns[k] for k in self._order() if self.btns[k].isVisible()]
+        others = [w for w in vis if w is not b]
+        pos = sum(1 for w in others if w.geometry().center().x() < x)
+        target = others[pos] if pos < len(others) else None
+        cur_i = self.lay.indexOf(b)
+        new_i = self.lay.indexOf(target) if target is not None else (self.lay.indexOf(others[-1]) + 1 if others else cur_i)
+        if new_i > cur_i:
+            new_i -= 1
+        if new_i != cur_i:
+            self.lay.removeWidget(b); self.lay.insertWidget(new_i, b)
+
+
 class GridView(QListView):
     """Kachelansicht. Tippen springt wie im WMP12 zum Eintrag und zeigt ihn oben statt am unteren Rand."""
 
@@ -17094,6 +17158,9 @@ class MainWindow(QMainWindow):
             else:
                 el.addStretch()
         self._ctl_extras = extras
+        self._ctl_reorder = ButtonReorder(el, [("info", self.btn_info), ("lyrics", self.btn_lyrics),
+                                               ("outdev", self.btn_outdev), ("eq", self.btn_eq),
+                                               ("mini", self.btn_mini)], self.settings, "ui/ctl_order", self)
         self._ctl_level = 0
         rl.addWidget(extras); rl.addWidget(self.btn_mode)
         row.addWidget(rightw)
