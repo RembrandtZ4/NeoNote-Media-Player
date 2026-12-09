@@ -11347,6 +11347,30 @@ def start_track_drag(view, tracks, extra=None, pixmap=None):
 class GridView(QListView):
     """Kachelansicht. Tippen springt wie im WMP12 zum Eintrag und zeigt ihn oben statt am unteren Rand."""
 
+    def __init__(self, *a, **k):
+        super().__init__(*a, **k)
+        # Beim Größeziehen/Maximieren nicht bei jedem Zwischenschritt alle Kacheln neu anordnen:
+        # höchstens alle 70 ms und einmal am Ende (sonst ruckelt das Maximieren unter KDE)
+        self._relayout = QTimer(self, singleShot=True, interval=70)
+        self._relayout.timeout.connect(self._do_relayout)
+        self._relayout_w = -1
+
+    def setResizeMode(self, mode):
+        super().setResizeMode(QListView.Fixed)       # selbst gesteuert (siehe resizeEvent)
+
+    def resizeEvent(self, e):
+        super().resizeEvent(e)
+        if self.viewport().width() != self._relayout_w and not self._relayout.isActive():
+            self._relayout.start()
+
+    def _do_relayout(self):
+        w = self.viewport().width()
+        if w != self._relayout_w:
+            self._relayout_w = w
+            self.doItemsLayout()
+            if self.viewport().width() != w:         # Bildlaufleiste kam/ging: noch einmal
+                self._relayout.start()
+
     can_drag = None          # Funktion: dürfen gerade Interpreten gezogen werden?
     tracks_of = None         # Funktion: Titel der markierten Kacheln (zum Ziehen auf Wiedergabelisten)
 
@@ -12804,6 +12828,23 @@ def active_hwdec_text():
     return ", ".join(names.get(x, x) for x in v.split(",") if x)
 
 
+class _LazyScroll(QScrollArea):
+    """Bildlaufbereich, der seinen Inhalt erst beim ersten Anzeigen einhängt (Einstellungen öffnen schneller)."""
+    _pending = None
+
+    def setWidget(self, w):
+        self._pending = w
+
+    def realize(self):
+        w, self._pending = self._pending, None
+        if w is not None:
+            QScrollArea.setWidget(self, w)
+
+    def showEvent(self, e):
+        self.realize()
+        super().showEvent(e)
+
+
 class SettingsDialog(QDialog):
     TAB_LIBRARY, TAB_LOOK, TAB_FEATURES, TAB_ONLINE, TAB_SYSTEM, TAB_VIDEO, TAB_NAV, TAB_JF, TAB_ABOUT = range(9)
 
@@ -12915,6 +12956,18 @@ class SettingsDialog(QDialog):
         lay.setContentsMargins(12, 12, 12, 12)
         self.tabs = QTabWidget()
         lay.addWidget(self.tabs, 1)
+        # Reiter erst beim ersten Anklicken einhängen: die Inhalte werden zwar gebaut (Speichern braucht alle
+        # Werte), aber erst beim Anzeigen poliert und gelayoutet – das Öffnen geht so spürbar schneller
+        self._lazy = {}
+        _add_tab = self.tabs.addTab
+
+        def lazy_add(w, title):
+            ph = QWidget(); pl = QVBoxLayout(ph); pl.setContentsMargins(0, 0, 0, 0)
+            i = _add_tab(ph, title)
+            self._lazy[i] = (pl, w)
+            return i
+        self.tabs.addTab = lazy_add
+        self.tabs.currentChanged.connect(self._realize_tab)
 
         # Bibliothek
         lib = QWidget(); lv = QVBoxLayout(lib); lv.setContentsMargins(16, 16, 16, 16); lv.setSpacing(10)
@@ -12967,7 +13020,7 @@ class SettingsDialog(QDialog):
 
         # Darstellung
         self.theme = ThemePage(win, win.theme_dict)
-        tha = QScrollArea(); tha.setWidgetResizable(True); tha.setFrameShape(QFrame.NoFrame)   # bei kleinem Fenster scrollen
+        tha = _LazyScroll(); tha.setWidgetResizable(True); tha.setFrameShape(QFrame.NoFrame)   # bei kleinem Fenster scrollen
         tha.setWidget(self.theme); tha.viewport().setAutoFillBackground(False); self.theme.setAutoFillBackground(False)
         self.tabs.addTab(tha, tr_("Darstellung"))
         self._build_features_tab(win)
@@ -13118,7 +13171,7 @@ class SettingsDialog(QDialog):
         lgo.clicked.connect(lfm_login); lout.clicked.connect(lfm_logout)
         on_enter([self.sc_user, self.sc_pw], lfm_login)
         ov.addStretch()
-        ona = QScrollArea(); ona.setWidgetResizable(True); ona.setFrameShape(QFrame.NoFrame); ona.setWidget(on)
+        ona = _LazyScroll(); ona.setWidgetResizable(True); ona.setFrameShape(QFrame.NoFrame); ona.setWidget(on)
         ona.viewport().setAutoFillBackground(False); on.setAutoFillBackground(False)   # durchscheinend wie die anderen Reiter
         self.tabs.addTab(ona, tr_("Online-Informationen"))
 
@@ -13417,7 +13470,7 @@ class SettingsDialog(QDialog):
         mh = QLabel(mt); mh.setObjectName("hint"); mh.setWordWrap(True); mh.setTextFormat(Qt.RichText)
         sv.addWidget(mh)
         sv.addStretch()
-        sysa = QScrollArea(); sysa.setWidgetResizable(True); sysa.setFrameShape(QFrame.NoFrame)
+        sysa = _LazyScroll(); sysa.setWidgetResizable(True); sysa.setFrameShape(QFrame.NoFrame)
         sysa.setWidget(sysw); sysa.viewport().setAutoFillBackground(False); sysw.setAutoFillBackground(False)
         self.tabs.addTab(sysa, tr_("System"))
         self._build_video_tab(win)
@@ -13448,7 +13501,7 @@ class SettingsDialog(QDialog):
         self.navlist.itemDoubleClicked.connect(lambda _it: self._nav_rename())
         self._build_jf_tab(win)
         self.tabs.setTabVisible(self.TAB_JF, win.feat("jellyfin"))
-        ab = QScrollArea(); ab.setWidgetResizable(True); ab.setFrameShape(QFrame.NoFrame)
+        ab = _LazyScroll(); ab.setWidgetResizable(True); ab.setFrameShape(QFrame.NoFrame)
         ap = AboutPage(win); ab.setWidget(ap)
         ab.viewport().setAutoFillBackground(False); ap.setAutoFillBackground(False)
         ap.beta.toggled.connect(lambda v: self.s_ubeta.isChecked() != v and self.s_ubeta.setChecked(v))
@@ -13465,11 +13518,19 @@ class SettingsDialog(QDialog):
         bb.button(QDialogButtonBox.Apply).clicked.connect(self.apply)
         lay.addWidget(bb)
         self.tabs.setCurrentIndex(tab)
+        self._realize_tab(self.tabs.currentIndex())
+
+    def _realize_tab(self, i):
+        job = self._lazy.pop(i, None)
+        if job is not None:
+            if isinstance(job[1], _LazyScroll):
+                job[1].realize()
+            job[0].addWidget(job[1])
 
     @staticmethod
     def _scrolled(w):
         """Reiterinhalt in eine Bildlaufleiste packen – so lässt sich das Fenster beliebig klein ziehen."""
-        sa = QScrollArea(); sa.setWidgetResizable(True); sa.setFrameShape(QFrame.NoFrame)
+        sa = _LazyScroll(); sa.setWidgetResizable(True); sa.setFrameShape(QFrame.NoFrame)
         sa.setWidget(w); sa.viewport().setAutoFillBackground(False); w.setAutoFillBackground(False)
         return sa
 
@@ -13749,7 +13810,7 @@ class SettingsDialog(QDialog):
             v.addWidget(cb); v.addWidget(d)
             self.feat_cb[key] = cb
         v.addStretch()
-        sa = QScrollArea(); sa.setWidgetResizable(True); sa.setFrameShape(QFrame.NoFrame)
+        sa = _LazyScroll(); sa.setWidgetResizable(True); sa.setFrameShape(QFrame.NoFrame)
         sa.setWidget(w); sa.viewport().setAutoFillBackground(False); w.setAutoFillBackground(False)
         self.tabs.addTab(sa, tr_("Funktionen"))
 
@@ -14495,7 +14556,7 @@ class MainWindow(QMainWindow):
         for w in (self.topbar, self.nav, self.controls):
             w.show()
         self.cmdbar.setVisible(bool(self.theme_dict.get("cmdbar", True)))
-        self.qpanel.setVisible(self.queue_visible)
+        self._update_right_panel()
         self.update_bar.setVisible(self._update_bar_wanted())
         self.video.unsetCursor()
         self.video.set_np_mode(False)
@@ -15778,6 +15839,9 @@ class MainWindow(QMainWindow):
     def resizeEvent(self, e):
         super().resizeEvent(e)
         if getattr(self, "_blur_timer", None):
+            o, n = e.oldSize(), e.size()
+            if o.isValid() and (abs(n.width() - o.width()) > 40 or abs(n.height() - o.height()) > 40):
+                self._apply_blur()                     # Maximieren & Co.: Unschärfe sofort mitziehen, nicht erst nachher
             self._blur_timer.start()
 
     def toggle_maximize(self):
@@ -15881,6 +15945,11 @@ class MainWindow(QMainWindow):
         return e
 
     def eventFilter(self, obj, ev):
+        if getattr(self, "_qdrop_line", None) is not None and obj is self.qlist.viewport() and \
+                ev.type() in (QEvent.DragEnter, QEvent.DragMove, QEvent.DragLeave, QEvent.Drop):
+            r = self._queue_drop_event(ev)
+            if r is not None:
+                return r
         if getattr(self, "grid", None) is not None and obj is self.grid.viewport() and ev.type() == QEvent.Resize:
             w = max(TILE_W, obj.width() - 2)
             if w != getattr(self, "_grid_sep_w", None):
@@ -16719,7 +16788,7 @@ class MainWindow(QMainWindow):
         bsave.setMenu(qm)
         lbl.setMinimumWidth(40)
         qhl.addWidget(lbl, 1); qhl.addWidget(bsave); qhl.addWidget(bclr)
-        ql.addWidget(qh)
+        ql.addWidget(qh); self._qhead = qh
         self.qlist = QListWidget(); self.qlist.setObjectName("qlist")
         self.qlist.setItemDelegate(QueueDelegate(self, self.qlist))
         self.qlist.setMouseTracking(True)
@@ -16735,9 +16804,13 @@ class MainWindow(QMainWindow):
         self.qlist.setContextMenuPolicy(Qt.CustomContextMenu)
         self.qlist.customContextMenuRequested.connect(self._queue_menu)
         QShortcut(QKeySequence.Delete, self.qlist, self.remove_selected_from_queue, context=Qt.WidgetShortcut)
+        # Titel, Alben, Interpreten (aus NeoNote) und Dateien (aus dem Dateimanager) auf die Liste ziehen
+        self._qdrop_line = QFrame(self.qlist.viewport()); self._qdrop_line.setObjectName("qdropLine")
+        self._qdrop_line.setFixedHeight(2); self._qdrop_line.hide()
+        self.qlist.viewport().installEventFilter(self)
         self.qfoot = QLabel(); self.qfoot.setObjectName("qfoot")
         qtop = QWidget(); qtl = QVBoxLayout(qtop); qtl.setContentsMargins(0, 0, 0, 0); qtl.setSpacing(0)
-        qtl.addWidget(self.qlist, 1); qtl.addWidget(self.qfoot)
+        qtl.addWidget(self.qlist, 1); qtl.addWidget(self.qfoot); self._qtop = qtop
         # Songtext unter der Wiedergabeliste (Bibliotheksansicht), Höhe per Teiler
         self.lyrics_box = QFrame(); self.lyrics_box.setObjectName("lyricsBox")
         lbl_ = QVBoxLayout(self.lyrics_box); lbl_.setContentsMargins(0, 0, 0, 0); lbl_.setSpacing(0)
@@ -16788,7 +16861,7 @@ class MainWindow(QMainWindow):
         QApplication.instance().installEventFilter(self._xbuttons)
         self.queue_visible = self.settings.value("layout/queue", True, type=bool)
         self.btn_queue.setChecked(self.queue_visible); self.top_queue.setChecked(self.queue_visible)
-        self.qpanel.setVisible(self.queue_visible)
+        self._update_right_panel()
         for seq, slot in (("Ctrl+L", lambda: self.set_queue_visible(not self.queue_visible)),
                           ("F11", self.toggle_fullscreen), ("Ctrl+O", self.open_dialog), ("Ctrl+M", self.show_mini), ("Ctrl+E", self.open_equalizer), ("Ctrl+T", self.toggle_lyrics), ("Ctrl+I", self.toggle_info), ("Ctrl+Shift+V", self.cycle_vis_style), ("Ctrl+Alt+T", lambda: self.set_on_top(not self.on_top, notify=True)),
                           ("Ctrl+P", self.toggle_play), ("Ctrl+Right", self.next_track),
@@ -16835,8 +16908,19 @@ class MainWindow(QMainWindow):
         self.settings.setValue("layout/queue", self.queue_visible)
         self.btn_queue.setChecked(self.queue_visible)
         self.top_queue.setChecked(self.queue_visible)
+        self._update_right_panel()
+
+    def _update_right_panel(self):
+        """Rechter Bereich: Wiedergabeliste und Infos/Songtext unabhängig voneinander. Der Bereich selbst
+        verschwindet erst, wenn beides aus ist (vorher nahm die Liste Infos und Songtext mit, deren Buttons
+        aber aktiv blieben)."""
+        if not hasattr(self, "_qtop"):
+            return
+        side = not self.lyrics_box.isHidden()
+        self._qhead.setVisible(self.queue_visible)
+        self._qtop.setVisible(self.queue_visible)
         if not self.np_mode:
-            self.qpanel.setVisible(self.queue_visible)
+            self.qpanel.setVisible(self.queue_visible or side)
 
     def reset_panel_sizes(self):
         """Doppelklick auf einen Teiler: Standardbreiten wiederherstellen."""
@@ -17208,7 +17292,7 @@ class MainWindow(QMainWindow):
         if kind in ("sep", None) and not st:
             return
         if st == "queue":
-            if self.qpanel.isHidden():
+            if not self.queue_visible:
                 self.set_queue_visible(True)
             self.qlist.setFocus()
         elif st == "playlists":
@@ -18291,6 +18375,63 @@ class MainWindow(QMainWindow):
             # damit keine Reste von Teil-Aktualisierungen stehen bleiben
             QTimer.singleShot(30, self.update)
 
+    def _queue_drop_row(self, pos):
+        """Einfügestelle in der Liste rechts: vor oder nach dem Eintrag unter der Maus."""
+        it = self.qlist.itemAt(pos)
+        if it is None:
+            return self.qlist.count()
+        r = self.qlist.visualItemRect(it)
+        row = self.qlist.row(it)
+        return row + 1 if pos.y() > r.center().y() else row
+
+    def _queue_drop_event(self, ev):
+        """Ziehen von außen auf die Liste rechts. None = nicht unseres (z. B. Umsortieren innerhalb der Liste)."""
+        if ev.type() == QEvent.DragLeave:
+            self._qdrop_line.hide()
+            return None
+        md = ev.mimeData()
+        ours = md.hasFormat(TRACKS_MIME) and _DRAG_TRACKS
+        files = md.hasUrls() and any(u.isLocalFile() for u in md.urls())
+        if not (ours or files):
+            return None
+        pos = ev.position().toPoint()
+        row = self._queue_drop_row(pos)
+        if ev.type() in (QEvent.DragEnter, QEvent.DragMove):
+            ev.setDropAction(Qt.CopyAction); ev.accept()
+            if row < self.qlist.count():
+                y = self.qlist.visualItemRect(self.qlist.item(row)).top()
+            elif self.qlist.count():
+                y = self.qlist.visualItemRect(self.qlist.item(self.qlist.count() - 1)).bottom() + 1
+            else:
+                y = 0
+            ln = self._qdrop_line
+            ln.setStyleSheet(f"background: {css(T.accent)};")
+            ln.setGeometry(6, max(0, y - 1), self.qlist.viewport().width() - 12, 2)
+            ln.show(); ln.raise_()
+            return True
+        # Drop
+        self._qdrop_line.hide()
+        ev.setDropAction(Qt.CopyAction); ev.accept()
+        if ours:
+            tracks = list(_DRAG_TRACKS)
+        else:
+            files = []
+            for u in md.urls():
+                p = u.toLocalFile() if u.isLocalFile() else ""
+                if p and os.path.isdir(p):
+                    for root, _d, names in os.walk(p):
+                        files += sorted(os.path.join(root, n) for n in names if Path(n).suffix.lower() in MEDIA_EXT)
+                elif p and os.path.isfile(p) and Path(p).suffix.lower() in MEDIA_EXT:
+                    files.append(p)
+            tracks = [t for t in self.tracks_from_paths([(f, None) for f in files]) if not t.get("missing")]
+            if not tracks:
+                QTimer.singleShot(0, lambda: self.flash(tr_("Keine abspielbaren Dateien gefunden.")))
+                return True
+        if tracks:
+            QTimer.singleShot(0, lambda: (self.add_tracks(tracks, at=row),
+                                          self.flash(tr_("{0} Titel zur Wiedergabeliste hinzugefügt.").format(len(tracks)))))
+        return True
+
     def _queue_reordered(self, *_):
         self.queue = [self.entry_of(self.qlist.item(i).data(Qt.UserRole)) for i in range(self.qlist.count())]
         self._prepare_next()
@@ -18330,9 +18471,12 @@ class MainWindow(QMainWindow):
         if self.queue:
             self.play_entry(self.queue[max(0, min(start, len(self.queue) - 1))])
 
-    def add_tracks(self, tracks, next_up=False):
+    def add_tracks(self, tracks, next_up=False, at=None):
         new = [self._new_entry(t) for t in tracks]
-        if next_up and self.cur is not None:
+        if at is not None:                                # an eine bestimmte Stelle (Ziehen auf die Liste rechts)
+            at = max(0, min(int(at), len(self.queue)))
+            self.queue[at:at] = new
+        elif next_up and self.cur is not None:
             i = self._cur_index() + 1
             self.queue[i:i] = new
         else:
@@ -18927,8 +19071,6 @@ class MainWindow(QMainWindow):
             self.settings.setValue("ui/lyrics", False); self.btn_lyrics.setChecked(False)
         if self.info_on:
             self.load_artist_info(self.cur["t"] if self.cur else None)
-            if not self.np_mode and not self.queue_visible:
-                self.set_queue_visible(True)
         self._update_lyrics_panel()
         self.video.update()
 
@@ -18977,9 +19119,6 @@ class MainWindow(QMainWindow):
         self.btn_lyrics.setChecked(self.lyrics_on)
         if self.lyrics_on:
             self.load_lyrics(self.cur["t"] if self.cur else None)
-            # in der Bibliothek unter der Wiedergabeliste – ist die Liste ausgeblendet, kommt sie mit
-            if not self.np_mode and not self.queue_visible:
-                self.set_queue_visible(True)
         self.lyrics_reset()
         self._update_lyrics_panel()
 
@@ -18998,6 +19137,7 @@ class MainWindow(QMainWindow):
                 self.lyrics_panel.lyrics_reset()
                 if self.lyrics:
                     self.lyrics_panel.lyrics_pos(self.player.position())
+        self._update_right_panel()
 
     def load_lyrics(self, t, force=False):
         self._lyrics_tok += 1
