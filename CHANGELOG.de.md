@@ -5,6 +5,7 @@
 ## Nächste Version (in Arbeit)
 
 ### Verbesserungen
+- **Ausgabegerät in der Navigation wechseln:** Ein optionaler Button unten in der Navigation zeigt das aktuelle Ausgabegerät; ein Klick öffnet ein Menü mit dem Systemstandard und deinen Geräten (Lautsprecher, Kopfhörer, Digitalausgang …) und wechselt sofort, auch während der Wiedergabe. Einschalten und festlegen, welche Geräte erscheinen, unter Einstellungen ▸ System ▸ Audioausgabe. Wird das gewählte Gerät abgesteckt, spielt NeoNote über den Systemstandard und wechselt zurück, sobald es wieder da ist.
 - **„Zuletzt gespielt“ lässt sich leeren:** Button „Liste leeren“ in der Ansicht – in der Befehlsleiste oder, wenn sie ausgeblendet ist, oben in der Titelleiste – und im Rechtsklick-Menü des Eintrags in der Navigation. Wiedergabezahlen und Bewertungen bleiben erhalten.
 - **Fortsetzen langer Titel getrennt für Videos und Musik:** Einstellungen ▸ Video für Videos, Einstellungen ▸ System ▸ Wiedergabe für Musik und Hörbücher – so beginnt ein 50-Minuten-Mix von vorn, während Filme weiter fortsetzen.
 - **Titel, Alben und Interpreten auf die Wiedergabeliste rechts ziehen:** aus der Titelliste, der Alben- oder Interpretenansicht genau an die gewünschte Stelle – eine Linie zeigt, wo sie landen. Dateien und Ordner aus dem Dateimanager gehen auch. Umsortieren innerhalb der Liste funktioniert wie bisher. *(Idee von Waldi2005 aus dem Deskmodder-Forum – danke!)*

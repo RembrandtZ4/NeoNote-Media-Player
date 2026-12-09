@@ -1004,5 +1004,13 @@
  "Die Liste „Zuletzt gespielt“ leeren?\n\nWie oft ein Titel gespielt wurde und deine Bewertungen bleiben erhalten.": "¿Vaciar la lista «Recién escuchadas»?\n\nSe conservan los recuentos de reproducción y tus valoraciones.",
  "Liste leeren…": "Vaciar lista…",
  "Lange Videos (ab 20 Minuten) an der letzten Stelle fortsetzen": "Continuar los vídeos largos (desde 20 minutos) donde los dejaste",
- "Lange Musiktitel und Hörbücher (ab 20 Minuten) an der letzten Stelle fortsetzen": "Continuar las pistas largas y audiolibros (desde 20 minutos) donde los dejaste"
+ "Lange Musiktitel und Hörbücher (ab 20 Minuten) an der letzten Stelle fortsetzen": "Continuar las pistas largas y audiolibros (desde 20 minutos) donde los dejaste",
+ "Button für das Ausgabegerät unten in der Navigation anzeigen": "Mostrar un botón para el dispositivo de salida en la parte inferior de la navegación",
+ "Im Menü des Buttons anzeigen:": "Mostrar en el menú del botón:",
+ "Ausgabegerät wählen": "Elegir dispositivo de salida",
+ "Geräte auswählen…": "Elegir dispositivos…",
+ "Ausgabegerät: {0}": "Dispositivo de salida: {0}",
+ "Ausgabegerät nicht mehr verbunden – Wiedergabe über den Systemstandard.": "Dispositivo de salida desconectado: se reproduce por el predeterminado del sistema.",
+ "Ausgabe: {0}": "Salida: {0}",
+ "Ausgabegerät wieder verbunden: {0}": "Dispositivo de salida conectado de nuevo: {0}"
 }

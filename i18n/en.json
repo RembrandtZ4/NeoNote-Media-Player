@@ -1004,5 +1004,13 @@
  "Die Liste „Zuletzt gespielt“ leeren?\n\nWie oft ein Titel gespielt wurde und deine Bewertungen bleiben erhalten.": "Clear the “Recently played” list?\n\nPlay counts and your ratings are kept.",
  "Liste leeren…": "Clear list…",
  "Lange Videos (ab 20 Minuten) an der letzten Stelle fortsetzen": "Continue long videos (20 minutes or more) where you left off",
- "Lange Musiktitel und Hörbücher (ab 20 Minuten) an der letzten Stelle fortsetzen": "Continue long music tracks and audiobooks (20 minutes or more) where you left off"
+ "Lange Musiktitel und Hörbücher (ab 20 Minuten) an der letzten Stelle fortsetzen": "Continue long music tracks and audiobooks (20 minutes or more) where you left off",
+ "Button für das Ausgabegerät unten in der Navigation anzeigen": "Show a button for the output device at the bottom of the navigation",
+ "Im Menü des Buttons anzeigen:": "Show in the button's menu:",
+ "Ausgabegerät wählen": "Choose output device",
+ "Geräte auswählen…": "Choose devices…",
+ "Ausgabegerät: {0}": "Output device: {0}",
+ "Ausgabegerät nicht mehr verbunden – Wiedergabe über den Systemstandard.": "Output device disconnected – playing through the system default.",
+ "Ausgabe: {0}": "Output: {0}",
+ "Ausgabegerät wieder verbunden: {0}": "Output device reconnected: {0}"
 }

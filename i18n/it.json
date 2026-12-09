@@ -1004,5 +1004,13 @@
  "Die Liste „Zuletzt gespielt“ leeren?\n\nWie oft ein Titel gespielt wurde und deine Bewertungen bleiben erhalten.": "Svuotare l’elenco «Ascoltati di recente»?\n\nIl numero di ascolti e le tue valutazioni restano.",
  "Liste leeren…": "Svuota elenco…",
  "Lange Videos (ab 20 Minuten) an der letzten Stelle fortsetzen": "Riprendi i video lunghi (da 20 minuti) dal punto in cui eri rimasto",
- "Lange Musiktitel und Hörbücher (ab 20 Minuten) an der letzten Stelle fortsetzen": "Riprendi i brani lunghi e gli audiolibri (da 20 minuti) dal punto in cui eri rimasto"
+ "Lange Musiktitel und Hörbücher (ab 20 Minuten) an der letzten Stelle fortsetzen": "Riprendi i brani lunghi e gli audiolibri (da 20 minuti) dal punto in cui eri rimasto",
+ "Button für das Ausgabegerät unten in der Navigation anzeigen": "Mostra un pulsante per il dispositivo di uscita in fondo alla navigazione",
+ "Im Menü des Buttons anzeigen:": "Mostra nel menu del pulsante:",
+ "Ausgabegerät wählen": "Scegli dispositivo di uscita",
+ "Geräte auswählen…": "Scegli dispositivi…",
+ "Ausgabegerät: {0}": "Dispositivo di uscita: {0}",
+ "Ausgabegerät nicht mehr verbunden – Wiedergabe über den Systemstandard.": "Dispositivo di uscita scollegato – riproduzione tramite il predefinito di sistema.",
+ "Ausgabe: {0}": "Uscita: {0}",
+ "Ausgabegerät wieder verbunden: {0}": "Dispositivo di uscita ricollegato: {0}"
 }

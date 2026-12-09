@@ -1004,5 +1004,13 @@
  "Die Liste „Zuletzt gespielt“ leeren?\n\nWie oft ein Titel gespielt wurde und deine Bewertungen bleiben erhalten.": "Wyczyścić listę „Ostatnio słuchane”?\n\nLiczba odtworzeń i Twoje oceny zostaną zachowane.",
  "Liste leeren…": "Wyczyść listę…",
  "Lange Videos (ab 20 Minuten) an der letzten Stelle fortsetzen": "Wznawiaj długie filmy (od 20 minut) w miejscu, w którym skończono",
- "Lange Musiktitel und Hörbücher (ab 20 Minuten) an der letzten Stelle fortsetzen": "Wznawiaj długie utwory i audiobooki (od 20 minut) w miejscu, w którym skończono"
+ "Lange Musiktitel und Hörbücher (ab 20 Minuten) an der letzten Stelle fortsetzen": "Wznawiaj długie utwory i audiobooki (od 20 minut) w miejscu, w którym skończono",
+ "Button für das Ausgabegerät unten in der Navigation anzeigen": "Pokaż przycisk urządzenia wyjściowego na dole nawigacji",
+ "Im Menü des Buttons anzeigen:": "Pokaż w menu przycisku:",
+ "Ausgabegerät wählen": "Wybierz urządzenie wyjściowe",
+ "Geräte auswählen…": "Wybierz urządzenia…",
+ "Ausgabegerät: {0}": "Urządzenie wyjściowe: {0}",
+ "Ausgabegerät nicht mehr verbunden – Wiedergabe über den Systemstandard.": "Urządzenie wyjściowe odłączone – odtwarzanie przez domyślne urządzenie systemowe.",
+ "Ausgabe: {0}": "Wyjście: {0}",
+ "Ausgabegerät wieder verbunden: {0}": "Urządzenie wyjściowe ponownie podłączone: {0}"
 }

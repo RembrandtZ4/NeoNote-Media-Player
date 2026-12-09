@@ -5,6 +5,7 @@
 ## Next version (in progress)
 
 ### Improvements
+- **Switch the output device from the navigation:** an optional button at the bottom of the navigation shows the current output device; one click opens a menu with the system default and your devices (speakers, headphones, digital output …) and switches instantly while playing. Turn it on and choose which devices appear under Settings ▸ System ▸ Audio output. If the chosen device is unplugged, NeoNote plays through the system default and switches back when it returns.
 - **“Recently played” can be cleared:** a “Clear list” button in the view – in the command bar or, when it is hidden, in the title bar – and in the right-click menu of the navigation entry. Play counts and ratings are kept.
 - **Continuing long tracks can be set separately for videos and music:** Settings ▸ Video for videos, Settings ▸ System ▸ Playback for music and audiobooks – so a 50-minute mix can start from the beginning while films still continue.
 - **Drag tracks, albums and artists onto the playlist panel:** drop them from the track list, the album or artist view at the exact spot you want – a line shows where they'll land. Files and folders from the file manager work too. Reordering inside the list works as before. *(Idea by Waldi2005 from the Deskmodder forum – thanks!)*

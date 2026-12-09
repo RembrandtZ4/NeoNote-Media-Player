@@ -1004,5 +1004,13 @@
  "Die Liste „Zuletzt gespielt“ leeren?\n\nWie oft ein Titel gespielt wurde und deine Bewertungen bleiben erhalten.": "“Son dinlenenler” listesi temizlensin mi?\n\nÇalma sayıları ve puanlarınız korunur.",
  "Liste leeren…": "Listeyi temizle…",
  "Lange Videos (ab 20 Minuten) an der letzten Stelle fortsetzen": "Uzun videoları (20 dakikadan itibaren) kaldığın yerden sürdür",
- "Lange Musiktitel und Hörbücher (ab 20 Minuten) an der letzten Stelle fortsetzen": "Uzun parçaları ve sesli kitapları (20 dakikadan itibaren) kaldığın yerden sürdür"
+ "Lange Musiktitel und Hörbücher (ab 20 Minuten) an der letzten Stelle fortsetzen": "Uzun parçaları ve sesli kitapları (20 dakikadan itibaren) kaldığın yerden sürdür",
+ "Button für das Ausgabegerät unten in der Navigation anzeigen": "Gezinmenin altında çıkış aygıtı için bir düğme göster",
+ "Im Menü des Buttons anzeigen:": "Düğmenin menüsünde göster:",
+ "Ausgabegerät wählen": "Çıkış aygıtını seç",
+ "Geräte auswählen…": "Aygıtları seç…",
+ "Ausgabegerät: {0}": "Çıkış aygıtı: {0}",
+ "Ausgabegerät nicht mehr verbunden – Wiedergabe über den Systemstandard.": "Çıkış aygıtının bağlantısı kesildi – sistem varsayılanı üzerinden çalınıyor.",
+ "Ausgabe: {0}": "Çıkış: {0}",
+ "Ausgabegerät wieder verbunden: {0}": "Çıkış aygıtı yeniden bağlandı: {0}"
 }

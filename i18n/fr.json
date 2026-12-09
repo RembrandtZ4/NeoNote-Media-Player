@@ -1004,5 +1004,13 @@
  "Die Liste „Zuletzt gespielt“ leeren?\n\nWie oft ein Titel gespielt wurde und deine Bewertungen bleiben erhalten.": "Vider la liste « Écoutés récemment » ?\n\nLe nombre de lectures et tes notes sont conservés.",
  "Liste leeren…": "Vider la liste…",
  "Lange Videos (ab 20 Minuten) an der letzten Stelle fortsetzen": "Reprendre les longues vidéos (20 minutes ou plus) là où tu t’étais arrêté",
- "Lange Musiktitel und Hörbücher (ab 20 Minuten) an der letzten Stelle fortsetzen": "Reprendre les longs morceaux et livres audio (20 minutes ou plus) là où tu t’étais arrêté"
+ "Lange Musiktitel und Hörbücher (ab 20 Minuten) an der letzten Stelle fortsetzen": "Reprendre les longs morceaux et livres audio (20 minutes ou plus) là où tu t’étais arrêté",
+ "Button für das Ausgabegerät unten in der Navigation anzeigen": "Afficher un bouton pour le périphérique de sortie en bas de la navigation",
+ "Im Menü des Buttons anzeigen:": "Afficher dans le menu du bouton :",
+ "Ausgabegerät wählen": "Choisir le périphérique de sortie",
+ "Geräte auswählen…": "Choisir les périphériques…",
+ "Ausgabegerät: {0}": "Périphérique de sortie : {0}",
+ "Ausgabegerät nicht mehr verbunden – Wiedergabe über den Systemstandard.": "Périphérique de sortie déconnecté – lecture via le périphérique par défaut du système.",
+ "Ausgabe: {0}": "Sortie : {0}",
+ "Ausgabegerät wieder verbunden: {0}": "Périphérique de sortie reconnecté : {0}"
 }
