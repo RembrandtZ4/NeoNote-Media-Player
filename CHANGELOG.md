@@ -12,14 +12,13 @@
 - **Settings open faster:** the tabs are only laid out when you first click them.
 - **Smoother maximizing on KDE:** the album view no longer rearranges itself at every intermediate step, and the blurred background follows immediately.
 
-
 ### 🐞 Bug fixes
 - **Opening a video from the file manager while another one was playing** left the artist-info box (“Unknown artist”) over the picture, and double-clicking for full screen didn't work.
 - **WMA files: undoing a tag change or clearing a field no longer fails.**
 - **Closing the settings right after opening them no longer causes an error** in the background checks (firewall, audio devices).
 - **The playlist panel and the radio list scroll smoothly** – they jumped item by item, and fine mouse wheels or touchpads sometimes didn't scroll at all.
 - **The colour circles in Settings ▸ Appearance have smooth edges** – they were drawn jagged.
-- **Opening a file from the file manager started it in the middle:** when NeoNote was started that way, the position of the last session's track was applied to the newly opened file. It now starts from the beginning (long videos and audiobooks from 20 minutes still continue where you left off, if enabled under Settings ▸ Video).
+- **Opening a file from the file manager started it in the middle:** when NeoNote was started that way, the position of the last session's track was applied to the newly opened file. It now starts from the beginning (long videos and audiobooks from 20 minutes still continue where you left off, if continuing is turned on – see above).
 
 ## 1.3.4 – 2026-12-02
 
