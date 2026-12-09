@@ -4,7 +4,7 @@
 
 ## Nächste Version (in Arbeit)
 
-### ⚡ Verbesserungen
+### Verbesserungen
 - **„Zuletzt gespielt“ lässt sich leeren:** Button „Liste leeren“ in der Ansicht – in der Befehlsleiste oder, wenn sie ausgeblendet ist, oben in der Titelleiste – und im Rechtsklick-Menü des Eintrags in der Navigation. Wiedergabezahlen und Bewertungen bleiben erhalten.
 - **Fortsetzen langer Titel getrennt für Videos und Musik:** Einstellungen ▸ Video für Videos, Einstellungen ▸ System ▸ Wiedergabe für Musik und Hörbücher – so beginnt ein 50-Minuten-Mix von vorn, während Filme weiter fortsetzen.
 - **Titel, Alben und Interpreten auf die Wiedergabeliste rechts ziehen:** aus der Titelliste, der Alben- oder Interpretenansicht genau an die gewünschte Stelle – eine Linie zeigt, wo sie landen. Dateien und Ordner aus dem Dateimanager gehen auch. Umsortieren innerhalb der Liste funktioniert wie bisher. *(Idee von Waldi2005 aus dem Deskmodder-Forum – danke!)*
@@ -12,7 +12,7 @@
 - **Einstellungen öffnen schneller:** Die Reiter werden erst beim ersten Anklicken aufgebaut.
 - **Flüssigeres Maximieren unter KDE:** Die Albenansicht ordnet sich nicht mehr bei jedem Zwischenschritt neu an, und der unscharfe Hintergrund zieht sofort mit.
 
-### 🐞 Behobene Fehler
+### Behobene Fehler
 - **Video aus dem Dateimanager öffnen, während schon eines lief:** Das Infofeld („Unbekannter Interpret“) blieb über dem Bild liegen, und Doppelklick für Vollbild ging nicht.
 - **WMA-Dateien: Rückgängigmachen einer Tag-Änderung oder Leeren eines Felds schlägt nicht mehr fehl.**
 - **Einstellungen gleich nach dem Öffnen wieder schließen löst keinen Fehler mehr aus** bei den Abfragen im Hintergrund (Firewall, Audiogeräte).

@@ -4,7 +4,7 @@
 
 ## Next version (in progress)
 
-### ⚡ Improvements
+### Improvements
 - **“Recently played” can be cleared:** a “Clear list” button in the view – in the command bar or, when it is hidden, in the title bar – and in the right-click menu of the navigation entry. Play counts and ratings are kept.
 - **Continuing long tracks can be set separately for videos and music:** Settings ▸ Video for videos, Settings ▸ System ▸ Playback for music and audiobooks – so a 50-minute mix can start from the beginning while films still continue.
 - **Drag tracks, albums and artists onto the playlist panel:** drop them from the track list, the album or artist view at the exact spot you want – a line shows where they'll land. Files and folders from the file manager work too. Reordering inside the list works as before. *(Idea by Waldi2005 from the Deskmodder forum – thanks!)*
@@ -12,7 +12,7 @@
 - **Settings open faster:** the tabs are only laid out when you first click them.
 - **Smoother maximizing on KDE:** the album view no longer rearranges itself at every intermediate step, and the blurred background follows immediately.
 
-### 🐞 Bug fixes
+### Bug fixes
 - **Opening a video from the file manager while another one was playing** left the artist-info box (“Unknown artist”) over the picture, and double-clicking for full screen didn't work.
 - **WMA files: undoing a tag change or clearing a field no longer fails.**
 - **Closing the settings right after opening them no longer causes an error** in the background checks (firewall, audio devices).
