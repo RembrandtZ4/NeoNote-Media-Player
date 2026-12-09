@@ -96,6 +96,11 @@ jobs:
             rm -rf /tmp/pub/.git
           fi
           mkdir -p /tmp/pub
+          # Git speichert keine leeren Ordner – ostree braucht sie aber (sonst „opendir(refs/remotes)“)
+          if [ -d /tmp/pub/repo ]; then
+            mkdir -p /tmp/pub/repo/refs/heads /tmp/pub/repo/refs/remotes /tmp/pub/repo/refs/mirrors \
+                     /tmp/pub/repo/tmp/cache /tmp/pub/repo/extensions /tmp/pub/repo/state /tmp/pub/repo/objects
+          fi
       - name: Zwischenstand der Bauschritte (libmpv usw.) wiederverwenden
         uses: actions/cache@v4
         with:
