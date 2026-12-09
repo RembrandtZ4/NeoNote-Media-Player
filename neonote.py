@@ -9143,6 +9143,11 @@ def make_icon(name, size=20, color=None):
         lp = QPen(c, 1.4); p.setPen(lp); p.setBrush(Qt.NoBrush)
         p.drawRect(QRectF(.14 * s, .2 * s, .72 * s, .6 * s))
         p.setPen(Qt.NoPen); p.setBrush(c); p.drawRect(QRectF(.48 * s, .52 * s, .32 * s, .22 * s))
+    elif name == "outdev":                             # Lautsprecherbox: Ausgabegerät
+        lp = QPen(c, 1.4); p.setPen(lp); p.setBrush(Qt.NoBrush)
+        p.drawRoundedRect(QRectF(.26 * s, .12 * s, .48 * s, .76 * s), 1.6, 1.6)
+        p.drawEllipse(P(.5, .61), .14 * s, .14 * s)
+        p.setPen(Qt.NoPen); p.setBrush(c); p.drawEllipse(P(.5, .3), .055 * s, .055 * s)
     elif name == "eq":
         lp = QPen(c, 1.5); lp.setCapStyle(Qt.RoundCap); p.setPen(lp)
         for x, y in ((.25, .62), (.5, .36), (.75, .55)):
@@ -13443,7 +13448,7 @@ class SettingsDialog(QDialog):
                           "währenddessen nicht nutzen."))
         bph.setObjectName("hint"); bph.setWordWrap(True); sv.addWidget(bph)
         # Schnellwahl des Ausgabegeräts unten in der Navigation
-        self.s_outbtn = QCheckBox(tr_("Button für das Ausgabegerät unten in der Navigation anzeigen"))
+        self.s_outbtn = QCheckBox(tr_("Button für das Ausgabegerät unten rechts anzeigen"))
         self.s_outbtn.setChecked(win.settings.value("audio/outdev_button", False, type=bool))
         sv.addWidget(self.s_outbtn)
         self.s_outlist = QListWidget(); self.s_outlist.setObjectName("outdevList")
@@ -13457,8 +13462,8 @@ class SettingsDialog(QDialog):
         def fill_outlist():
             hidden = set(win.outdev_hidden())
             self.s_outlist.clear()
-            for name, desc in win.player.audio_devices():
-                if name and name != "auto":
+            for name, desc in win.outdev_candidates():
+                if True:
                     it = QListWidgetItem(desc); it.setData(Qt.UserRole, name)
                     it.setFlags(it.flags() | Qt.ItemIsUserCheckable)
                     it.setCheckState(Qt.Unchecked if name in hidden else Qt.Checked)
@@ -15980,8 +15985,6 @@ class MainWindow(QMainWindow):
         return e
 
     def eventFilter(self, obj, ev):
-        if obj is getattr(self, "navbox", None) and ev.type() == QEvent.Resize and self.btn_outdev.isVisible():
-            self._update_outdev_btn()
         if getattr(self, "_qdrop_line", None) is not None and obj is self.qlist.viewport() and \
                 ev.type() in (QEvent.DragEnter, QEvent.DragMove, QEvent.DragLeave, QEvent.Drop):
             r = self._queue_drop_event(ev)
@@ -16755,20 +16758,7 @@ class MainWindow(QMainWindow):
         self.nav.setContextMenuPolicy(Qt.CustomContextMenu)
         self.nav.customContextMenuRequested.connect(self._nav_menu)
         self.nav.itemClicked.connect(self._nav_clicked)
-        navbox = QFrame(); navbox.setObjectName("navbox")
-        nbl = QVBoxLayout(navbox); nbl.setContentsMargins(0, 0, 0, 0); nbl.setSpacing(0)
-        nbl.addWidget(self.nav, 1)
-        # Ausgabegerät schnell wechseln (optional, Einstellungen ▸ System ▸ Audioausgabe)
-        self.btn_outdev = QToolButton(); self.btn_outdev.setObjectName("outdev")
-        self.btn_outdev.setToolButtonStyle(Qt.ToolButtonTextBesideIcon)
-        self.btn_outdev.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Fixed)
-        self.btn_outdev.setIconSize(QSize(16, 16)); self.btn_outdev.setCursor(Qt.PointingHandCursor)
-        self.btn_outdev.setToolTip(tr_("Ausgabegerät wählen"))
-        self.btn_outdev.clicked.connect(self._outdev_menu)
-        nbl.addWidget(self.btn_outdev)
-        self.btn_outdev.hide()
-        self.navbox = navbox
-        split.addWidget(navbox)
+        split.addWidget(self.nav)
 
         self.stack = QStackedWidget()
         self.grid = GridView()
@@ -16886,7 +16876,7 @@ class MainWindow(QMainWindow):
         ql.addWidget(self.qsplit, 1)
         split.addWidget(qpanel)
         split.setStretchFactor(0, 0); split.setStretchFactor(1, 1); split.setStretchFactor(2, 0)
-        self.navbox.setMinimumWidth(150); self.qpanel.setMinimumWidth(200); self.stack.setMinimumWidth(320)
+        self.nav.setMinimumWidth(150); self.qpanel.setMinimumWidth(200); self.stack.setMinimumWidth(320)
         state = self.settings.value("layout/splitter")
         if not (state and split.restoreState(state)):
             split.setSizes([215, 865, 280])
@@ -17072,6 +17062,8 @@ class MainWindow(QMainWindow):
         self.btn_mode.clicked.connect(self.toggle_np_mode)
         self.btn_mini = self._icon_btn("mini", 18, tr_("Mini-Player (Strg+M)"), self.show_mini, obj="ctl")
         self.btn_eq = self._icon_btn("eq", 18, tr_("Equalizer (Strg+E)"), self.open_equalizer, obj="ctl")
+        self.btn_outdev = self._icon_btn("outdev", 18, tr_("Ausgabegerät wählen"), lambda: self._outdev_menu(), obj="ctl")
+        self.btn_outdev.hide()
         self.btn_lyrics = self._icon_btn("lyrics", 18, tr_("Songtext (Strg+T)"), self.toggle_lyrics, True, "ctl")
         self.btn_lyrics.setChecked(self.lyrics_on)
         self.btn_info = self._icon_btn("artistinfo", 18, tr_("Infos zum Interpreten (Strg+I)"), self.toggle_info, True, "ctl")
@@ -17092,7 +17084,7 @@ class MainWindow(QMainWindow):
         self.btn_speed.setMenu(self.build_speed_menu(self.btn_speed))
         self.btn_speed.hide()
         rl.addWidget(self.btn_speed)
-        rl.addWidget(self.btn_tracks); rl.addWidget(self.btn_info); rl.addWidget(self.btn_lyrics); rl.addWidget(self.btn_eq); rl.addWidget(self.btn_mini)
+        rl.addWidget(self.btn_tracks); rl.addWidget(self.btn_info); rl.addWidget(self.btn_lyrics); rl.addWidget(self.btn_outdev); rl.addWidget(self.btn_eq); rl.addWidget(self.btn_mini)
         # alles rechts außer dem Moduswechsel als Gruppe – im kompakten Fenster ausgeblendet
         extras = QWidget(); el = QHBoxLayout(extras); el.setContentsMargins(0, 0, 0, 0); el.setSpacing(2)
         while rl.count():
@@ -17182,7 +17174,6 @@ class MainWindow(QMainWindow):
         self.apply_audio_settings()
         self.apply_output_settings()
         self._watch_outdevs()
-        self.navbox.installEventFilter(self)
         self.player.hasVideoChanged.connect(self._has_video_changed)
         self.player.metaDataChanged.connect(self._meta_changed)
         self.player.tracksChanged.connect(self._tracks_changed)
@@ -18629,6 +18620,23 @@ class MainWindow(QMainWindow):
                                      st.value("eq/preamp", 0, type=int), st.value("eq/replaygain", "no"))
         self._prepare_next()
 
+    def outdev_candidates(self):
+        """Geräte für Menü und Auswahlliste. mpv listet unter Linux jede ALSA-/JACK-/OSS-Variante einzeln –
+        gezeigt werden nur die Geräte des Sound-Servers (PipeWire bzw. PulseAudio), wie in den Systemeinstellungen."""
+        devs = [(n, d) for n, d in self.player.audio_devices() if n and n != "auto"]
+        sel, seen = [], set()
+        for pre in ("pipewire/", "pulse/"):                # dasselbe Gerät steht oft unter beiden – nur einmal
+            for n, d in devs:
+                if n.startswith(pre) and d not in seen:
+                    sel.append((n, d)); seen.add(d)
+        if sel:
+            return sel
+        if not IS_WIN:
+            sel = [(n, d) for n, d in devs if n.startswith("alsa/") and not n.startswith("alsa/plug")]
+            if sel:
+                return sel
+        return devs
+
     def outdev_hidden(self):
         v = self.settings.value("audio/outdev_hidden", []) or []
         return [v] if isinstance(v, str) else list(v)
@@ -18642,9 +18650,6 @@ class MainWindow(QMainWindow):
             return
         dev = self.player.device or "auto"
         name = tr_("Systemstandard") if dev == "auto" else self.player.device_label(dev)
-        self.btn_outdev.setIcon(make_icon("vol2", 16, T.dim))
-        fm = self.btn_outdev.fontMetrics()
-        self.btn_outdev.setText(fm.elidedText(name, Qt.ElideRight, max(60, self.navbox.width() - 52)))
         self.btn_outdev.setToolTip(tr_("Ausgabegerät: {0}").format(name))
 
     def _outdev_menu(self):
@@ -18659,7 +18664,9 @@ class MainWindow(QMainWindow):
             self.flash(tr_("Ausgabe: {0}").format(tr_("Systemstandard") if name == "auto" else self.player.device_label(name)))
         a = m.addAction(tr_("Systemstandard")); a.setCheckable(True); a.setChecked(cur == "auto")
         a.triggered.connect(lambda: pick("auto"))
-        devs = [(n, d) for n, d in self.player.audio_devices() if n and n != "auto" and (n not in hidden or n == cur)]
+        devs = [(n, d) for n, d in self.outdev_candidates() if n not in hidden or n == cur]
+        if cur != "auto" and not any(n == cur for n, _ in devs):
+            devs.append((cur, self.player.device_label(cur)))
         if devs:
             m.addSeparator()
         for n, d in devs:
@@ -18668,7 +18675,7 @@ class MainWindow(QMainWindow):
         m.addSeparator()
         m.addAction(tr_("Geräte auswählen…"), lambda: self.open_settings(SettingsDialog.TAB_SYSTEM))
         b = self.btn_outdev
-        m.exec(b.mapToGlobal(QPoint(0, 0)) - QPoint(0, m.sizeHint().height()))
+        m.exec(b.mapToGlobal(QPoint(b.width() - m.sizeHint().width(), -m.sizeHint().height() - 4)))
 
     def _watch_outdevs(self):
         """Gewähltes Gerät abgesteckt → so lange die Systemvorgabe nutzen, angesteckt → wieder zurück."""
@@ -20566,10 +20573,6 @@ QMainWindow#main {{ background: transparent; }}
 #root QTreeWidget#nav::item, #root QTreeWidget#nav::item:selected, #root QTreeWidget#nav::item:hover {{
         background: transparent; border: none; }}
 #root QFrame#queue {{ background: {pan(0.025)}; }}
-#root QFrame#navbox {{ background: {pan(0.025)}; }}
-#root QToolButton#outdev {{ background: transparent; border: none; border-top: {sep}; border-radius: 0;
-        padding: 7px 10px; text-align: left; color: {css(T.dim)}; }}
-#root QToolButton#outdev:hover {{ background: {css(T.acc(0.10))}; color: {css(T.fg)}; }}
 #root QFrame#queueHead {{ border-bottom: {sep}; }}
 #root QFrame#lyricsBox {{ border-top: {sep}; }}
 #root QFrame#controls {{ background: {pan(0.045)}; border-top: {sep}; }}
