@@ -14,6 +14,7 @@
 
 
 ### 🐞 Bug fixes
+- **Opening a video from the file manager while another one was playing** left the artist-info box (“Unknown artist”) over the picture, and double-clicking for full screen didn't work.
 - **WMA files: undoing a tag change or clearing a field no longer fails.**
 - **Closing the settings right after opening them no longer causes an error** in the background checks (firewall, audio devices).
 - **The playlist panel and the radio list scroll smoothly** – they jumped item by item, and fine mouse wheels or touchpads sometimes didn't scroll at all.

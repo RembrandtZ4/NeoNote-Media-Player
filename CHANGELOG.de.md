@@ -14,6 +14,7 @@
 
 
 ### 🐞 Behobene Fehler
+- **Video aus dem Dateimanager öffnen, während schon eines lief:** Das Infofeld („Unbekannter Interpret“) blieb über dem Bild liegen, und Doppelklick für Vollbild ging nicht.
 - **WMA-Dateien: Rückgängigmachen einer Tag-Änderung oder Leeren eines Felds schlägt nicht mehr fehl.**
 - **Einstellungen gleich nach dem Öffnen wieder schließen löst keinen Fehler mehr aus** bei den Abfragen im Hintergrund (Firewall, Audiogeräte).
 - **Wiedergabeliste und Senderliste scrollen weich** – sie sprangen eintragsweise, und feine Mausräder oder Touchpads scrollten teils gar nicht.

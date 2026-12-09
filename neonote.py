@@ -10329,6 +10329,8 @@ class VideoView(QWidget, LyricsPainter):
 
     def set_has_video(self, v):
         self.has_video = v
+        if v:
+            self.info.hide()
         if not v:
             self.img = None
             self._pending = None
@@ -10384,6 +10386,8 @@ class VideoView(QWidget, LyricsPainter):
         p.setRenderHint(QPainter.SmoothPixmapTransform)
         p.setRenderHint(QPainter.Antialiasing)
         r = self.rect()
+        if (self._mpv_on or self.has_video) and not self.ended and not self.info.isHidden():
+            self.info.hide()           # Infos-Feld aus der Musikansicht lag sonst über dem Video und schluckte Klicks
         if self._mpv_on and not self.ended:
             img = self.gl.img
             if img is not None and img.size() == self.gl.size:
@@ -19052,6 +19056,8 @@ class MainWindow(QMainWindow):
 
     def info_visible(self):
         t = self.cur["t"] if self.cur else None
+        if t and Path(t.get("path", "")).suffix.lower() in VIDEO_EXT - {".mp4", ".m4v"}:   # Videodatei lädt noch
+            return False
         return bool(self.info_on and t and not t.get("stream") and not self.video.has_video)
 
     def close_side(self):
