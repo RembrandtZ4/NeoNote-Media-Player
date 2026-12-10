@@ -7911,6 +7911,30 @@ def bug_report_text():
     return "\n".join(parts)
 
 
+def compose_email_portal(address, subject, body):
+    """Neue E-Mail über das Desktop-Portal (org.freedesktop.portal.Email) – Text kommt unverändert an."""
+    try:
+        from jeepney import DBusAddress, MessageType, new_method_call
+        from jeepney.io.blocking import open_dbus_connection
+        conn = open_dbus_connection(bus="SESSION")
+        try:
+            addr = DBusAddress("/org/freedesktop/portal/desktop", bus_name="org.freedesktop.portal.Desktop",
+                               interface="org.freedesktop.portal.Email")
+            msg = new_method_call(addr, "ComposeEmail", "sa{sv}",
+                                  ("", {"addresses": ("as", [address]), "subject": ("s", subject),
+                                        "body": ("s", body)}))
+            reply = conn.send_and_get_reply(msg, timeout=5)
+            ok = reply.header.message_type == MessageType.method_return
+        finally:
+            conn.close()
+        if not ok:
+            crash_note(f"E-Mail-Portal: {reply.body}")
+        return ok
+    except Exception as e:
+        crash_note(f"E-Mail-Portal nicht verfügbar: {type(e).__name__}: {e}")
+        return False
+
+
 class CrashReportDialog(QDialog):
     """Nach einem unerwarteten Ende – oder über „Fehler melden…“: Bericht zum Kopieren, per E-Mail oder auf GitHub."""
     def __init__(self, parent, report, safe, manual=False):
@@ -7955,13 +7979,18 @@ class CrashReportDialog(QDialog):
 
         def do_mail():
             QApplication.clipboard().setText(report)
+            # Flatpak: direkt über das E-Mail-Portal – Qt reicht mailto-Links dort nur halb dekodiert weiter
+            # (im Text stünden dann „%0A“ und „%3F“ statt Zeilenumbrüchen und Fragezeichen)
+            if FLATPAK_ID and compose_email_portal(BUG_MAIL, subject, intro + report):
+                return
             body = intro + report
             # Mailprogramme schneiden lange mailto-Links ab – dann gekürzt, der volle Bericht liegt in der Zwischenablage
             if len(body) > 1800:
                 body = intro + report[:1500].rstrip() + "\n…\n\n" + tr_(
                     "(gekürzt – der vollständige Bericht ist in der Zwischenablage, bitte hier einfügen)")
-            url = f"mailto:{BUG_MAIL}?subject={urllib.parse.quote(subject)}&body={urllib.parse.quote(body)}"
-            if not QDesktopServices.openUrl(QUrl(url, QUrl.TolerantMode)):
+            url = (f"mailto:{BUG_MAIL}?subject={urllib.parse.quote(subject, safe='')}"
+                   f"&body={urllib.parse.quote(body, safe='')}")
+            if not QDesktopServices.openUrl(QUrl.fromEncoded(url.encode("ascii"), QUrl.StrictMode)):
                 QMessageBox.information(self, tr_("Per E-Mail senden"), tr_(
                     "Es ist kein E-Mail-Programm eingerichtet. Der Bericht ist in der Zwischenablage – bitte an "
                     "{0} schicken.").format(BUG_MAIL))
