@@ -18692,17 +18692,27 @@ class MainWindow(QMainWindow):
         gezeigt werden nur die Geräte des Sound-Servers (PipeWire bzw. PulseAudio), wie in den Systemeinstellungen."""
         devs = [(n, d) for n, d in self.player.audio_devices() if n and n != "auto"]
         sel, seen = [], set()
-        for pre in ("pipewire/", "pulse/"):                # dasselbe Gerät steht oft unter beiden – nur einmal
-            for n, d in devs:
-                if n.startswith(pre) and d not in seen:
-                    sel.append((n, d)); seen.add(d)
-        if sel:
-            return sel
-        if not IS_WIN:
-            sel = [(n, d) for n, d in devs if n.startswith("alsa/") and not n.startswith("alsa/plug")]
-            if sel:
-                return sel
-        return devs
+        if IS_WIN:                                          # WASAPI = die Geräte aus den Windows-Soundeinstellungen
+            sel = [(n, d) for n, d in devs if n.startswith("wasapi/")]
+        else:
+            for pre in ("pipewire/", "pulse/"):            # dasselbe Gerät steht oft unter beiden – nur einmal
+                for n, d in devs:
+                    if n.startswith(pre) and d not in seen:
+                        sel.append((n, d)); seen.add(d)
+            if not sel:
+                sel = [(n, d) for n, d in devs if n.startswith("alsa/") and not n.startswith("alsa/plug")]
+        sel = sel or devs
+        # gleich benannte, aber verschiedene Geräte (z. B. zweimal „Digitalaudio (S/PDIF)“) durchnummerieren
+        count, out = {}, []
+        for n, d in sel:
+            count[d] = count.get(d, 0) + 1
+        idx = {}
+        for n, d in sel:
+            if count[d] > 1:
+                idx[d] = idx.get(d, 0) + 1
+                d = f"{d} ({idx[d]})"
+            out.append((n, d))
+        return out
 
     def outdev_hidden(self):
         v = self.settings.value("audio/outdev_hidden", []) or []
