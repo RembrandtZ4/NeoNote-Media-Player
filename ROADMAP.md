@@ -52,6 +52,10 @@ Planned ideas for upcoming versions. The focus is on **Linux** (KDE Plasma). The
 ## Next (1.4)
 - [ ] **New visualizations** – modern styles in the album colors (spectrum, ring around the cover, aurora, particles, wave ribbon) and spectacular GPU effects; MilkDrop presets via projectM may follow later
 - [ ] **Album cover as background** – the current cover, heavily blurred, behind the glass and fading into the next one on track change; alternatively your own photo
+- [ ] **Customizable “Now playing”** – cover large or small, lyrics left or right, choice of visualization
+- [ ] **Show or hide individual buttons** at the bottom right, and **adjustable corner rounding** from square to strongly rounded
+- [ ] **Calculate ReplayGain** – measure the loudness of all tracks once and write it into the files, so everything plays equally loud (also in other players)
+- [ ] **Listening stats with a year in review** – top artists and albums, listening time, “Your year in NeoNote”
 - [ ] **Native Wayland on KDE** as an experimental setting, with KDE's own blur (sharper with fractional scaling, correct cursor when dragging)
 - [ ] **Smoother videos on older hardware** when hardware decoding isn't available
 - [ ] **Flathub** listing
@@ -70,15 +74,10 @@ Planned ideas for upcoming versions. The focus is on **Linux** (KDE Plasma). The
 - [x] **Features page** in the settings – turn whole features on or off (Jellyfin, radio, casting, lyrics, artist info); what's off disappears completely
 - [ ] **Podcasts** – subscribe, download new episodes automatically, resume where you left off
 - [ ] **Rip CDs** like in WMP12, with track names from MusicBrainz
-- [ ] **Listening stats** – top artists, listening time per week, a small year in review
-- [ ] **Calculate ReplayGain** values yourself instead of only using existing ones
-- [ ] **Font and font size** for the interface
+- [ ] **Interface size** – scale all of NeoNote evenly (text, icons, spacing), e.g. 90–125 %
 - [ ] **Compact or roomy view** – row height and spacing in lists
-- [ ] **Adjustable corner rounding** – from square to strongly rounded
 - [ ] **Save and share themes** – keep your own color combinations as presets and pass them on as a file
-- [ ] **Customizable control bar** – which buttons are shown *(the order can be changed by dragging since 1.3.5)*
 - [ ] **Custom keyboard shortcuts**
-- [ ] **Customizable “Now playing”** – cover size, lyrics left or right, choice of visualization
 - [ ] **Mini player variants** – cover only, slim bar, or with lyrics
 - [ ] **Media streaming (server)** – share the library in the home network so TVs and receivers can browse and play it, like WMP12
 - [ ] **Sync** music to phone, USB stick or MP3 player – optionally automatic by playlist
@@ -145,6 +144,10 @@ Geplante Ideen für kommende Versionen. Der Schwerpunkt liegt auf **Linux** (KDE
 ## Als Nächstes (1.4)
 - [ ] **Neue Visualisierungen** – moderne Stile in den Farben des Albumcovers (Spektrum, Ring ums Cover, Aurora, Partikel, Wellenband) und spektakuläre Effekte auf der Grafikkarte; MilkDrop-Effekte über projectM folgen eventuell später
 - [ ] **Albumcover als Hintergrund** – das aktuelle Cover stark verschwommen hinter dem Glas, das beim Titelwechsel weich ins nächste überblendet; alternativ ein eigenes Foto
+- [ ] **„Wird gespielt“ gestalten** – Cover groß oder klein, Songtext links oder rechts, Visualisierung wählen
+- [ ] **Einzelne Buttons unten rechts ein- und ausblenden** und **Eckenrundung einstellbar** von eckig bis stark gerundet
+- [ ] **ReplayGain berechnen** – die Lautstärke aller Titel einmal messen und in die Dateien schreiben, damit alles gleich laut klingt (auch in anderen Playern)
+- [ ] **Hör-Statistik mit Jahresrückblick** – meistgehörte Interpreten und Alben, Hörzeit, „Dein Jahr in NeoNote“
 - [ ] **Natives Wayland unter KDE** als experimentelle Einstellung, mit dem Weichzeichner von KDE (schärfer bei krummer Skalierung, richtiger Mauszeiger beim Ziehen)
 - [ ] **Flüssigere Videos auf älterer Hardware**, wenn keine Hardware-Decodierung verfügbar ist
 - [ ] **Aufnahme in Flathub**
@@ -163,15 +166,10 @@ Geplante Ideen für kommende Versionen. Der Schwerpunkt liegt auf **Linux** (KDE
 - [x] **Seite „Funktionen“** in den Einstellungen – ganze Funktionen ein- und ausschalten (Jellyfin, Radio, Streamen, Songtexte, Infos zum Interpreten); was aus ist, verschwindet komplett
 - [ ] **Podcasts** – abonnieren, neue Folgen automatisch laden, an der letzten Stelle weiterhören
 - [ ] **CDs rippen** wie im WMP12, mit Titeln von MusicBrainz
-- [ ] **Hör-Statistik** – meistgehörte Interpreten, Hörzeit pro Woche, ein kleiner Jahresrückblick
-- [ ] **ReplayGain selbst berechnen**, statt nur vorhandene Werte zu nutzen
-- [ ] **Schriftart und Schriftgröße** für die Oberfläche
+- [ ] **Größe der Oberfläche** – ganz NeoNote gleichmäßig skalieren (Schrift, Symbole, Abstände), z. B. 90–125 %
 - [ ] **Kompakte oder großzügige Ansicht** – Zeilenhöhe und Abstände in den Listen
-- [ ] **Eckenrundung einstellbar** – von eckig bis stark gerundet
 - [ ] **Designs speichern und teilen** – eigene Farb-Kombinationen als Vorlage sichern und als Datei weitergeben
-- [ ] **Steuerleiste anpassen** – welche Buttons zu sehen sind *(die Reihenfolge lässt sich seit 1.3.5 per Ziehen ändern)*
 - [ ] **Tastenkürzel selbst festlegen**
-- [ ] **„Wird gespielt“ gestalten** – Cover groß oder klein, Songtext links oder rechts, Visualisierung wählen
 - [ ] **Mini-Player-Varianten** – nur Cover, schmale Leiste oder mit Songtext
 - [ ] **Medienstreaming (Server)** – die Bibliothek im Heimnetz freigeben, damit Fernseher und Receiver darin stöbern und abspielen können, wie beim WMP12
 - [ ] **Synchronisieren** – Musik auf Handy, USB-Stick oder MP3-Player kopieren, auf Wunsch automatisch nach Wiedergabeliste
