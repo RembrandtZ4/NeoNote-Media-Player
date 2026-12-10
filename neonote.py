@@ -7935,6 +7935,25 @@ def compose_email_portal(address, subject, body):
         return False
 
 
+def compose_email_linux(address, subject, body):
+    """Linux: Mail-Links werden von Qt/KDE nur halb dekodiert weitergereicht („%0A“ im Text). Darum zuerst das
+    E-Mail-Portal (KDE, GNOME – auch ohne Flatpak), dann xdg-email mit echten Parametern."""
+    if compose_email_portal(address, subject, body):
+        return True
+    if FLATPAK_ID:
+        return False
+    exe = shutil.which("xdg-email")
+    if not exe:
+        return False
+    try:
+        subprocess.Popen([exe, "--utf8", "--subject", subject, "--body", body, address],
+                         stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
+        return True
+    except OSError as e:
+        crash_note(f"xdg-email: {e}")
+        return False
+
+
 class CrashReportDialog(QDialog):
     """Nach einem unerwarteten Ende – oder über „Fehler melden…“: Bericht zum Kopieren, per E-Mail oder auf GitHub."""
     def __init__(self, parent, report, safe, manual=False):
@@ -7979,9 +7998,9 @@ class CrashReportDialog(QDialog):
 
         def do_mail():
             QApplication.clipboard().setText(report)
-            # Flatpak: direkt über das E-Mail-Portal – Qt reicht mailto-Links dort nur halb dekodiert weiter
+            # Linux: nicht als mailto-Link – Qt/KDE reichen den Text dort nur halb dekodiert weiter
             # (im Text stünden dann „%0A“ und „%3F“ statt Zeilenumbrüchen und Fragezeichen)
-            if FLATPAK_ID and compose_email_portal(BUG_MAIL, subject, intro + report):
+            if not IS_WIN and compose_email_linux(BUG_MAIL, subject, intro + report):
                 return
             body = intro + report
             # Mailprogramme schneiden lange mailto-Links ab – dann gekürzt, der volle Bericht liegt in der Zwischenablage
