@@ -61,6 +61,11 @@
     <control>keyboard</control>
   </supports>
   <releases>
+    <release version="1.3.5" date="2026-12-10">
+      <description>
+        <p>Drag tracks, albums and artists onto the playlist panel, a quick output-device button, rearrangeable control buttons, bug reports by email, independent playlist/info/lyrics panels, faster settings and smoother maximizing on KDE.</p>
+      </description>
+    </release>
     <release version="1.3.4" date="2026-12-02">
       <description>
         <p>Flatpak with automatic updates, undo for tag changes (Ctrl+Z), renaming artists and genres, album info editing, internet radio that switches stations like a car radio, music on network drives, and many fixes for Windows, GNOME and KDE.</p>

@@ -2,7 +2,7 @@
 
 🇬🇧 [English](CHANGELOG.md) | 🇩🇪 **Deutsch**
 
-## Nächste Version (in Arbeit)
+## 1.3.5 – 10.12.2026
 
 ### Verbesserungen
 - **Fehler per E-Mail oder auf GitHub melden:** Nach einem unerwarteten Ende bietet das Absturzfenster jetzt auch „Per E-Mail senden“ an – ohne GitHub-Konto –, mit Version, System und Protokoll schon ausgefüllt. Dasselbe Fenster gibt es jederzeit unter ☰ ▸ „Fehler melden…“.
