@@ -11480,11 +11480,12 @@ class ButtonReorder(QObject):
         t = ev.type()
         if t == QEvent.MouseButtonPress and ev.button() == Qt.LeftButton:
             self._press = ev.globalPosition().toPoint(); self._drag = None
+            self._off = ev.position().toPoint().x()
         elif t == QEvent.MouseMove and self._press is not None and ev.buttons() & Qt.LeftButton:
             gp = ev.globalPosition().toPoint()
             if self._drag is None and abs(gp.x() - self._press.x()) >= QApplication.startDragDistance() + 4:
                 self._drag = obj
-                obj.setDown(False); obj.setCursor(Qt.ClosedHandCursor)
+                obj.setDown(True); obj.setCursor(Qt.ClosedHandCursor); obj.raise_()   # hervorgehoben, liegt obenauf
             if self._drag is obj:
                 self._move_to(obj, gp)
                 return True
@@ -11493,23 +11494,72 @@ class ButtonReorder(QObject):
             if self._drag is obj:
                 self._drag = None
                 obj.unsetCursor(); obj.setDown(False)
+                self._settle(obj)
                 self.st.setValue(self.key, self._order())
                 return True                                 # kein Klick nach dem Verschieben
         return False
 
+    # --- Animation: die anderen gleiten zur Seite, das gezogene folgt der Maus und gleitet am Ende in die Lücke
+    def _anim(self, w, start, end):
+        a = getattr(self, "_anims", None)
+        if a is None:
+            a = self._anims = {}
+        old = a.pop(w, None)
+        if old is not None:
+            old.stop()
+        if start == end:
+            w.move(end)
+            return
+        w.move(start)
+        an = QPropertyAnimation(w, b"pos", self)
+        an.setDuration(150); an.setEasingCurve(QEasingCurve.OutCubic)
+        an.setStartValue(start); an.setEndValue(end)
+        an.finished.connect(lambda w=w: a.pop(w, None))
+        a[w] = an
+        an.start()
+
+    def _relayout(self):
+        """Layout sofort neu rechnen (setzt alle Buttons auf ihre Plätze)."""
+        self.lay.invalidate(); self.lay.activate()
+
+    def _follow(self, b, gp):
+        par = b.parentWidget()
+        x = par.mapFromGlobal(gp).x() - getattr(self, "_off", b.width() // 2)
+        x = max(0, min(x, par.width() - b.width()))
+        b.move(x, b.y()); b.raise_()
+
     def _move_to(self, b, gp):
         par = b.parentWidget()
-        x = par.mapFromGlobal(gp).x()
+        cx = par.mapFromGlobal(gp).x() - getattr(self, "_off", b.width() // 2) + b.width() // 2
         vis = [self.btns[k] for k in self._order() if self.btns[k].isVisible()]
         others = [w for w in vis if w is not b]
-        pos = sum(1 for w in others if w.geometry().center().x() < x)
+        # Zielplatz nach den Ruheplätzen (Animationsende), nicht nach der gerade gezeigten Zwischenposition
+        anims = getattr(self, "_anims", {})
+        rest = {w: (anims[w].endValue() if w in anims else w.pos()) for w in others}
+        pos = sum(1 for w in others if rest[w].x() + w.width() / 2 < cx)
         target = others[pos] if pos < len(others) else None
         cur_i = self.lay.indexOf(b)
         new_i = self.lay.indexOf(target) if target is not None else (self.lay.indexOf(others[-1]) + 1 if others else cur_i)
         if new_i > cur_i:
             new_i -= 1
         if new_i != cur_i:
+            shown = {w: w.pos() for w in others}            # wo sie gerade zu sehen sind (auch mitten in einer Animation)
             self.lay.removeWidget(b); self.lay.insertWidget(new_i, b)
+            self._relayout()
+            for w in others:
+                self._anim(w, shown[w], w.pos())
+        self._follow(b, gp)
+
+    def _settle(self, b):
+        here = b.pos()
+        anims = getattr(self, "_anims", {})
+        keep = {w: (an.currentValue(), an.endValue()) for w, an in list(anims.items())}
+        self._relayout()
+        slot = b.pos()
+        for w, (cur, end) in keep.items():                  # laufende Animationen der anderen weiterführen
+            if w is not b:
+                self._anim(w, cur, w.pos())
+        self._anim(b, here, slot)
 
 
 class GridView(QListView):
