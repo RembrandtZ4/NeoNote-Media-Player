@@ -36,13 +36,30 @@ Planned ideas for upcoming versions. The focus is on **Linux** (KDE Plasma). The
 - [x] **Casting** to DLNA/UPnP, Chromecast and AirPlay devices (TVs, speakers, AV receivers), with one-click firewall setup
 - [x] **8 new languages:** French, Spanish, Italian, Dutch, Polish, Portuguese (Brazil), Russian, Turkish
 
-## Next
-- [x] **Jellyfin security:** store the access token in the system's password store (Windows Credential Manager, KWallet) and warn before signing in over unencrypted `http://` outside the home network
-- [ ] **AUR package** – install with `yay -S neonote` (ready; waiting for AUR registration to reopen)
-- [ ] **Native Wayland** with KDE's own blur (sharper with fractional scaling)
+## Version 1.3.4 – released 2026-12-02
+- [x] **Flatpak with automatic updates** – its own update source for Discover, GNOME Software and `flatpak update`, plus a beta channel
+- [x] **Undo tag changes** with Ctrl+Z, rename artists and genres, edit album info
+- [x] **Jellyfin security:** the access token is stored in the system's password store (Windows Credential Manager, KWallet), with a warning before signing in over unencrypted `http://` outside the home network
+- [x] Many fixes for Windows 11, KDE Plasma and GNOME
+
+## Version 1.3.5 – released 2026-12-10
+- [x] **Drag tracks, albums and artists onto the playlist panel** – at the exact spot, also from the file manager
+- [x] **Output-device button** – switch speakers, headphones or digital output with one click
+- [x] **Rearrange the buttons at the bottom right** by dragging, with animation
+- [x] **Report bugs by email or on GitHub** – no account needed
+- [x] Playlist, info and lyrics can be shown independently, faster settings, smoother maximizing on KDE
+
+## Next (1.4)
+- [ ] **New visualizations** – modern styles in the album colors (spectrum, ring around the cover, aurora, particles, wave ribbon) and spectacular GPU effects; MilkDrop presets via projectM may follow later
+- [ ] **Native Wayland on KDE** as an experimental setting, with KDE's own blur (sharper with fractional scaling, correct cursor when dragging)
+- [ ] **Smoother videos on older hardware** when hardware decoding isn't available
 - [ ] **Flathub** listing
+- [ ] **AUR package** – install with `yay -S neonote`
 
 ## Later
+- [ ] **Online videos and music via yt-dlp**
+- [ ] **Better support for professional video formats**
+
 - [ ] **Casting extras:** AirPlay 2 pairing and format conversion for devices that can't play a file
 - [ ] **Remote control** – control NeoNote on the PC from your phone via a simple web page on the home network (no app needed)
 
@@ -59,7 +76,7 @@ Planned ideas for upcoming versions. The focus is on **Linux** (KDE Plasma). The
 - [ ] **Compact or roomy view** – row height and spacing in lists
 - [ ] **Adjustable corner rounding** – from square to strongly rounded
 - [ ] **Save and share themes** – keep your own color combinations as presets and pass them on as a file
-- [ ] **Customizable control bar** – which buttons are shown and in which order
+- [ ] **Customizable control bar** – which buttons are shown *(the order can be changed by dragging since 1.3.5)*
 - [ ] **Custom keyboard shortcuts**
 - [ ] **Customizable “Now playing”** – cover size, lyrics left or right, choice of visualization
 - [ ] **Mini player variants** – cover only, slim bar, or with lyrics
@@ -112,13 +129,30 @@ Geplante Ideen für kommende Versionen. Der Schwerpunkt liegt auf **Linux** (KDE
 - [x] **Streamen** zu DLNA/UPnP-, Chromecast- und AirPlay-Geräten (Fernseher, Lautsprecher, AV-Receiver), Firewall-Freigabe per Klick
 - [x] **8 neue Sprachen:** Französisch, Spanisch, Italienisch, Niederländisch, Polnisch, Portugiesisch (Brasilien), Russisch, Türkisch
 
-## Als Nächstes
-- [x] **Jellyfin-Sicherheit:** den Zugangsschlüssel im Passwortspeicher des Systems ablegen (Windows-Anmeldeinformationsverwaltung, KWallet) und vor einer Anmeldung über unverschlüsseltes `http://` außerhalb des Heimnetzes warnen
-- [ ] **AUR-Paket** – Installation mit `yay -S neonote` (fertig vorbereitet; wartet darauf, dass das AUR die Registrierung wieder öffnet)
-- [ ] **Natives Wayland** mit dem Weichzeichner von KDE (schärfer bei krummer Skalierung)
+## Version 1.3.4 – erschienen am 02.12.2026
+- [x] **Flatpak mit automatischen Updates** – eigene Update-Quelle für Discover, GNOME Software und `flatpak update`, dazu ein Beta-Kanal
+- [x] **Tag-Änderungen rückgängig machen** mit Strg+Z, Interpreten und Genres umbenennen, Albuminfos bearbeiten
+- [x] **Jellyfin-Sicherheit:** Der Zugangsschlüssel liegt im Passwortspeicher des Systems (Windows-Anmeldeinformationsverwaltung, KWallet), mit Warnung vor einer Anmeldung über unverschlüsseltes `http://` außerhalb des Heimnetzes
+- [x] Viele Korrekturen für Windows 11, KDE Plasma und GNOME
+
+## Version 1.3.5 – erschienen am 10.12.2026
+- [x] **Titel, Alben und Interpreten auf die Wiedergabeliste rechts ziehen** – genau an die gewünschte Stelle, auch aus dem Dateimanager
+- [x] **Button für das Ausgabegerät** – Lautsprecher, Kopfhörer oder Digitalausgang mit einem Klick wechseln
+- [x] **Buttons unten rechts per Ziehen anordnen**, mit Animation
+- [x] **Fehler per E-Mail oder auf GitHub melden** – ohne Konto
+- [x] Wiedergabeliste, Infos und Songtexte unabhängig einblendbar, schnellere Einstellungen, flüssigeres Maximieren unter KDE
+
+## Als Nächstes (1.4)
+- [ ] **Neue Visualisierungen** – moderne Stile in den Farben des Albumcovers (Spektrum, Ring ums Cover, Aurora, Partikel, Wellenband) und spektakuläre Effekte auf der Grafikkarte; MilkDrop-Effekte über projectM folgen eventuell später
+- [ ] **Natives Wayland unter KDE** als experimentelle Einstellung, mit dem Weichzeichner von KDE (schärfer bei krummer Skalierung, richtiger Mauszeiger beim Ziehen)
+- [ ] **Flüssigere Videos auf älterer Hardware**, wenn keine Hardware-Decodierung verfügbar ist
 - [ ] **Aufnahme in Flathub**
+- [ ] **AUR-Paket** – Installation mit `yay -S neonote`
 
 ## Später
+- [ ] **Online-Videos und -Musik über yt-dlp**
+- [ ] **Bessere Unterstützung für Profi-Videoformate**
+
 - [ ] **Streamen, Ausbau:** AirPlay-2-Kopplung und Formatumwandlung für Geräte, die eine Datei nicht abspielen können
 - [ ] **Fernbedienung** – NeoNote am PC vom Handy aus steuern, über eine einfache Webseite im Heimnetz (ohne App)
 
@@ -135,7 +169,7 @@ Geplante Ideen für kommende Versionen. Der Schwerpunkt liegt auf **Linux** (KDE
 - [ ] **Kompakte oder großzügige Ansicht** – Zeilenhöhe und Abstände in den Listen
 - [ ] **Eckenrundung einstellbar** – von eckig bis stark gerundet
 - [ ] **Designs speichern und teilen** – eigene Farb-Kombinationen als Vorlage sichern und als Datei weitergeben
-- [ ] **Steuerleiste anpassen** – welche Knöpfe zu sehen sind und in welcher Reihenfolge
+- [ ] **Steuerleiste anpassen** – welche Buttons zu sehen sind *(die Reihenfolge lässt sich seit 1.3.5 per Ziehen ändern)*
 - [ ] **Tastenkürzel selbst festlegen**
 - [ ] **„Wird gespielt“ gestalten** – Cover groß oder klein, Songtext links oder rechts, Visualisierung wählen
 - [ ] **Mini-Player-Varianten** – nur Cover, schmale Leiste oder mit Songtext
