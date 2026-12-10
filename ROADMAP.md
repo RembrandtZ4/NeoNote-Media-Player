@@ -51,6 +51,7 @@ Planned ideas for upcoming versions. The focus is on **Linux** (KDE Plasma). The
 
 ## Next (1.4)
 - [ ] **New visualizations** – modern styles in the album colors (spectrum, ring around the cover, aurora, particles, wave ribbon) and spectacular GPU effects; MilkDrop presets via projectM may follow later
+- [ ] **Album cover as background** – the current cover, heavily blurred, behind the glass and fading into the next one on track change; alternatively your own photo
 - [ ] **Native Wayland on KDE** as an experimental setting, with KDE's own blur (sharper with fractional scaling, correct cursor when dragging)
 - [ ] **Smoother videos on older hardware** when hardware decoding isn't available
 - [ ] **Flathub** listing
@@ -71,7 +72,6 @@ Planned ideas for upcoming versions. The focus is on **Linux** (KDE Plasma). The
 - [ ] **Rip CDs** like in WMP12, with track names from MusicBrainz
 - [ ] **Listening stats** – top artists, listening time per week, a small year in review
 - [ ] **Calculate ReplayGain** values yourself instead of only using existing ones
-- [ ] **Custom background image** behind the glass – a photo, or the current album cover blurred
 - [ ] **Font and font size** for the interface
 - [ ] **Compact or roomy view** – row height and spacing in lists
 - [ ] **Adjustable corner rounding** – from square to strongly rounded
@@ -144,6 +144,7 @@ Geplante Ideen für kommende Versionen. Der Schwerpunkt liegt auf **Linux** (KDE
 
 ## Als Nächstes (1.4)
 - [ ] **Neue Visualisierungen** – moderne Stile in den Farben des Albumcovers (Spektrum, Ring ums Cover, Aurora, Partikel, Wellenband) und spektakuläre Effekte auf der Grafikkarte; MilkDrop-Effekte über projectM folgen eventuell später
+- [ ] **Albumcover als Hintergrund** – das aktuelle Cover stark verschwommen hinter dem Glas, das beim Titelwechsel weich ins nächste überblendet; alternativ ein eigenes Foto
 - [ ] **Natives Wayland unter KDE** als experimentelle Einstellung, mit dem Weichzeichner von KDE (schärfer bei krummer Skalierung, richtiger Mauszeiger beim Ziehen)
 - [ ] **Flüssigere Videos auf älterer Hardware**, wenn keine Hardware-Decodierung verfügbar ist
 - [ ] **Aufnahme in Flathub**
@@ -164,7 +165,6 @@ Geplante Ideen für kommende Versionen. Der Schwerpunkt liegt auf **Linux** (KDE
 - [ ] **CDs rippen** wie im WMP12, mit Titeln von MusicBrainz
 - [ ] **Hör-Statistik** – meistgehörte Interpreten, Hörzeit pro Woche, ein kleiner Jahresrückblick
 - [ ] **ReplayGain selbst berechnen**, statt nur vorhandene Werte zu nutzen
-- [ ] **Eigenes Hintergrundbild** hinter dem Glas – ein Foto oder das aktuelle Albumcover verschwommen
 - [ ] **Schriftart und Schriftgröße** für die Oberfläche
 - [ ] **Kompakte oder großzügige Ansicht** – Zeilenhöhe und Abstände in den Listen
 - [ ] **Eckenrundung einstellbar** – von eckig bis stark gerundet
