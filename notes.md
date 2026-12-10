@@ -1,15 +1,21 @@
-**Beta / test version** · Deutsch unten
+English · Deutsch unten
 
-This is a **test version** for everyone who wants to try new features early. It may still contain bugs. The regular version is still [1.3.4](https://github.com/RembrandtZ4/NeoNote-Media-Player/releases/latest).
+## Download
 
-**Download:**
-- **Windows 10/11:** `NeoNote-Setup-1.3.4.92.exe` – install over your existing NeoNote, settings and library are kept.
-- **Linux (all distributions):** `NeoNote-1.3.4.92-x86_64.flatpak` (attached a few minutes after publishing), or install the beta channel with automatic beta updates: `flatpak install --user https://rembrandtz4.github.io/NeoNote-Media-Player/flatpak/neonote-beta.flatpakref`
-- **Arch Linux / CachyOS:** `neonote-1.3.4.92-linux-arch.zip` – unpack and run `./install.sh` (or `makepkg -si`).
+| System | File |
+|---|---|
+| **Windows 10/11** | `NeoNote-Setup-1.3.5.exe` – run it and click through the installer. NeoNote 1.1.8 and newer offer this update by itself. |
+| **Linux (all distributions)** | `NeoNote-1.3.5-x86_64.flatpak` – open it with a double-click (Discover, GNOME Software) or run `flatpak install --user NeoNote-1.3.5-x86_64.flatpak`. If you installed NeoNote 1.3.4 or newer as a Flatpak, it updates itself (Discover, GNOME Software or `flatpak update`). |
+| **Linux (Arch, CachyOS, Manjaro …)** | `neonote-1.3.5-linux-arch.zip` – unpack it and run `./install.sh` in the folder. NeoNote 1.3.2 and newer installed from the Arch zip offer this update by itself. |
 
-**Get test versions automatically (Windows, Arch):** Settings ▸ System (or ▸ About) ▸ “Also offer test versions (beta)”.
+> The Flatpak is attached a few minutes after the release is published (it is built automatically). On first launch Windows may show “Windows protected your PC” because the installer isn't signed. Click “More info ▸ Run anyway” to continue.
+
+This release contains everything from the 1.3.4.92 beta plus a few new things – many of them suggested by users. Found a bug? ☰ ▸ “Report a bug…” – by email (no account needed) or on GitHub.
 
 ### Improvements
+- **Report bugs by email or on GitHub:** after an unexpected exit the crash window now also offers “Send by email” – no GitHub account needed – with version, system and log already filled in. The same window is available anytime under ☰ ▸ “Report a bug…”.
+- **Quickly switch the output device:** a round button at the bottom right (next to equalizer and mini player) opens a menu with the system default and your devices (speakers, headphones, digital output …) and switches instantly while playing. Only the devices from the system sound settings are offered – on Windows those of the Windows sound settings, on Linux those of the sound server (PipeWire/PulseAudio) instead of every ALSA variant. Turn it off or choose which devices appear under Settings ▸ System ▸ Audio output. If the chosen device is unplugged, NeoNote plays through the system default and switches back when it returns.
+- **Arrange the buttons at the bottom right:** press an icon (info, lyrics, output device, equalizer, mini player) and drag it sideways – it follows the mouse and the others glide out of the way. A normal click works as before; the order is remembered.
 - **“Recently played” can be cleared:** a “Clear list” button in the view – in the command bar or, when it is hidden, in the title bar – and in the right-click menu of the navigation entry. Play counts and ratings are kept.
 - **Continuing long tracks can be set separately for videos and music:** Settings ▸ Video for videos, Settings ▸ System ▸ Playback for music and audiobooks – so a 50-minute mix can start from the beginning while films still continue.
 - **Drag tracks, albums and artists onto the playlist panel:** drop them from the track list, the album or artist view at the exact spot you want – a line shows where they'll land. Files and folders from the file manager work too. Reordering inside the list works as before. *(Idea by Waldi2005 from the Deskmodder forum – thanks!)*
@@ -27,18 +33,22 @@ This is a **test version** for everyone who wants to try new features early. It 
 
 ---
 
-**Beta / Testversion**
+## Download
 
-Das ist eine **Testversion** für alle, die neue Funktionen früh ausprobieren möchten. Sie kann noch Fehler enthalten. Die reguläre Version ist weiterhin [1.3.4](https://github.com/RembrandtZ4/NeoNote-Media-Player/releases/latest).
+| System | Datei |
+|---|---|
+| **Windows 10/11** | `NeoNote-Setup-1.3.5.exe` – ausführen und durch den Installer klicken. NeoNote ab 1.1.8 bietet dieses Update selbst an. |
+| **Linux (alle Distributionen)** | `NeoNote-1.3.5-x86_64.flatpak` – per Doppelklick öffnen (Discover, GNOME Software) oder `flatpak install --user NeoNote-1.3.5-x86_64.flatpak` ausführen. Wer NeoNote ab 1.3.4 als Flatpak installiert hat, bekommt das Update von selbst (Discover, GNOME Software oder `flatpak update`). |
+| **Linux (Arch, CachyOS, Manjaro …)** | `neonote-1.3.5-linux-arch.zip` – entpacken und im Ordner `./install.sh` ausführen. NeoNote ab 1.3.2 aus dem Arch-Zip bietet dieses Update selbst an. |
 
-**Download:**
-- **Windows 10/11:** `NeoNote-Setup-1.3.4.92.exe` – einfach über das vorhandene NeoNote installieren, Einstellungen und Bibliothek bleiben erhalten.
-- **Linux (alle Distributionen):** `NeoNote-1.3.4.92-x86_64.flatpak` (wird ein paar Minuten nach der Veröffentlichung angehängt), oder den Beta-Kanal mit automatischen Beta-Updates installieren: `flatpak install --user https://rembrandtz4.github.io/NeoNote-Media-Player/flatpak/neonote-beta.flatpakref`
-- **Arch Linux / CachyOS:** `neonote-1.3.4.92-linux-arch.zip` – entpacken und `./install.sh` (oder `makepkg -si`) ausführen.
+> Das Flatpak wird ein paar Minuten nach der Veröffentlichung angehängt (es wird automatisch gebaut). Beim ersten Start zeigt Windows eventuell „Der Computer wurde durch Windows geschützt“, weil der Installer nicht signiert ist. Auf „Weitere Informationen ▸ Trotzdem ausführen“ klicken.
 
-**Testversionen automatisch erhalten (Windows, Arch):** Einstellungen ▸ System (oder ▸ Über) ▸ „Auch Testversionen (Beta) anbieten“.
+Diese Version enthält alles aus der Beta 1.3.4.92 und dazu ein paar Neuerungen – viele davon von Nutzern vorgeschlagen. Einen Fehler gefunden? ☰ ▸ „Fehler melden…“ – per E-Mail (ohne Konto) oder auf GitHub.
 
 ### Verbesserungen
+- **Fehler per E-Mail oder auf GitHub melden:** Nach einem unerwarteten Ende bietet das Absturzfenster jetzt auch „Per E-Mail senden“ an – ohne GitHub-Konto –, mit Version, System und Protokoll schon ausgefüllt. Dasselbe Fenster gibt es jederzeit unter ☰ ▸ „Fehler melden…“.
+- **Ausgabegerät schnell wechseln:** Ein runder Button unten rechts (neben Equalizer und Mini-Player) öffnet ein Menü mit dem Systemstandard und deinen Geräten (Lautsprecher, Kopfhörer, Digitalausgang …) und wechselt sofort, auch während der Wiedergabe. Angeboten werden nur die Geräte aus den Soundeinstellungen des Systems – unter Windows die aus den Windows-Soundeinstellungen, unter Linux die des Sound-Servers (PipeWire/PulseAudio) statt jeder ALSA-Variante. Abschalten oder festlegen, welche Geräte erscheinen, unter Einstellungen ▸ System ▸ Audioausgabe. Wird das gewählte Gerät abgesteckt, spielt NeoNote über den Systemstandard und wechselt zurück, sobald es wieder da ist.
+- **Buttons unten rechts anordnen:** Ein Symbol (Infos, Songtext, Ausgabegerät, Equalizer, Mini-Player) gedrückt halten und seitlich ziehen – es folgt der Maus, die anderen gleiten zur Seite. Ein normaler Klick funktioniert wie bisher; die Reihenfolge bleibt gespeichert.
 - **„Zuletzt gespielt“ lässt sich leeren:** Button „Liste leeren“ in der Ansicht – in der Befehlsleiste oder, wenn sie ausgeblendet ist, oben in der Titelleiste – und im Rechtsklick-Menü des Eintrags in der Navigation. Wiedergabezahlen und Bewertungen bleiben erhalten.
 - **Fortsetzen langer Titel getrennt für Videos und Musik:** Einstellungen ▸ Video für Videos, Einstellungen ▸ System ▸ Wiedergabe für Musik und Hörbücher – so beginnt ein 50-Minuten-Mix von vorn, während Filme weiter fortsetzen.
 - **Titel, Alben und Interpreten auf die Wiedergabeliste rechts ziehen:** aus der Titelliste, der Alben- oder Interpretenansicht genau an die gewünschte Stelle – eine Linie zeigt, wo sie landen. Dateien und Ordner aus dem Dateimanager gehen auch. Umsortieren innerhalb der Liste funktioniert wie bisher. *(Idee von Waldi2005 aus dem Deskmodder-Forum – danke!)*
