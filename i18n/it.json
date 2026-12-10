@@ -1012,5 +1012,16 @@
  "Ausgabegerät: {0}": "Dispositivo di uscita: {0}",
  "Ausgabegerät nicht mehr verbunden – Wiedergabe über den Systemstandard.": "Dispositivo di uscita scollegato – riproduzione tramite il predefinito di sistema.",
  "Ausgabe: {0}": "Uscita: {0}",
- "Ausgabegerät wieder verbunden: {0}": "Dispositivo di uscita ricollegato: {0}"
+ "Ausgabegerät wieder verbunden: {0}": "Dispositivo di uscita ricollegato: {0}",
+ "Beschreib bitte kurz, was passiert ist und was du vorher gemacht hast. Der Bericht unten (Version, System, Protokoll) hilft, den Fehler zu finden.": "Descrivi brevemente cosa è successo e cosa stavi facendo. Il rapporto qui sotto (versione, sistema, registro) aiuta a trovare l'errore.",
+ "Mit dem Bericht unten lässt sich der Fehler finden.": "Il rapporto qui sotto aiuta a trovare l'errore.",
+ "Melden geht per E-Mail (ohne Konto) oder auf GitHub. Der Bericht enthält keine persönlichen Daten außer Dateinamen aus dem Protokoll – du kannst ihn vor dem Senden ansehen.": "Puoi segnalare via e-mail (senza account) o su GitHub. Il rapporto non contiene dati personali tranne i nomi dei file del registro – puoi controllarlo prima di inviarlo.",
+ "Per E-Mail senden": "Invia via e-mail",
+ "Fehler melden…": "Segnala un errore…",
+ "Fehler melden": "Segnala un errore",
+ "Fehler": "Errore",
+ "Absturz": "Arresto anomalo",
+ "Was ist passiert?": "Cosa è successo?",
+ "(gekürzt – der vollständige Bericht ist in der Zwischenablage, bitte hier einfügen)": "(abbreviato – il rapporto completo è negli appunti, incollalo qui)",
+ "Es ist kein E-Mail-Programm eingerichtet. Der Bericht ist in der Zwischenablage – bitte an {0} schicken.": "Nessun programma di posta configurato. Il rapporto è negli appunti – invialo a {0}."
 }

@@ -1012,5 +1012,16 @@
  "Ausgabegerät: {0}": "Dispositivo de saída: {0}",
  "Ausgabegerät nicht mehr verbunden – Wiedergabe über den Systemstandard.": "Dispositivo de saída desconectado – reproduzindo pelo padrão do sistema.",
  "Ausgabe: {0}": "Saída: {0}",
- "Ausgabegerät wieder verbunden: {0}": "Dispositivo de saída reconectado: {0}"
+ "Ausgabegerät wieder verbunden: {0}": "Dispositivo de saída reconectado: {0}",
+ "Beschreib bitte kurz, was passiert ist und was du vorher gemacht hast. Der Bericht unten (Version, System, Protokoll) hilft, den Fehler zu finden.": "Descreva brevemente o que aconteceu e o que você fez antes. O relatório abaixo (versão, sistema, registro) ajuda a encontrar o erro.",
+ "Mit dem Bericht unten lässt sich der Fehler finden.": "O relatório abaixo ajuda a encontrar o erro.",
+ "Melden geht per E-Mail (ohne Konto) oder auf GitHub. Der Bericht enthält keine persönlichen Daten außer Dateinamen aus dem Protokoll – du kannst ihn vor dem Senden ansehen.": "Você pode relatar por e-mail (sem conta) ou no GitHub. O relatório não contém dados pessoais além de nomes de arquivos do registro – você pode vê-lo antes de enviar.",
+ "Per E-Mail senden": "Enviar por e-mail",
+ "Fehler melden…": "Relatar um erro…",
+ "Fehler melden": "Relatar um erro",
+ "Fehler": "Erro",
+ "Absturz": "Falha",
+ "Was ist passiert?": "O que aconteceu?",
+ "(gekürzt – der vollständige Bericht ist in der Zwischenablage, bitte hier einfügen)": "(abreviado – o relatório completo está na área de transferência, cole-o aqui)",
+ "Es ist kein E-Mail-Programm eingerichtet. Der Bericht ist in der Zwischenablage – bitte an {0} schicken.": "Nenhum programa de e-mail está configurado. O relatório está na área de transferência – envie-o para {0}."
 }

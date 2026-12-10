@@ -1012,5 +1012,16 @@
  "Ausgabegerät: {0}": "Uitvoerapparaat: {0}",
  "Ausgabegerät nicht mehr verbunden – Wiedergabe über den Systemstandard.": "Uitvoerapparaat losgekoppeld – afspelen via de systeemstandaard.",
  "Ausgabe: {0}": "Uitvoer: {0}",
- "Ausgabegerät wieder verbunden: {0}": "Uitvoerapparaat weer verbonden: {0}"
+ "Ausgabegerät wieder verbunden: {0}": "Uitvoerapparaat weer verbonden: {0}",
+ "Beschreib bitte kurz, was passiert ist und was du vorher gemacht hast. Der Bericht unten (Version, System, Protokoll) hilft, den Fehler zu finden.": "Beschrijf kort wat er gebeurde en wat je daarvoor deed. Het rapport hieronder (versie, systeem, logboek) helpt de fout te vinden.",
+ "Mit dem Bericht unten lässt sich der Fehler finden.": "Het rapport hieronder helpt de fout te vinden.",
+ "Melden geht per E-Mail (ohne Konto) oder auf GitHub. Der Bericht enthält keine persönlichen Daten außer Dateinamen aus dem Protokoll – du kannst ihn vor dem Senden ansehen.": "Melden kan per e-mail (zonder account) of op GitHub. Het rapport bevat geen persoonlijke gegevens behalve bestandsnamen uit het logboek – je kunt het bekijken voor het verzenden.",
+ "Per E-Mail senden": "Per e-mail versturen",
+ "Fehler melden…": "Fout melden…",
+ "Fehler melden": "Fout melden",
+ "Fehler": "Fout",
+ "Absturz": "Crash",
+ "Was ist passiert?": "Wat is er gebeurd?",
+ "(gekürzt – der vollständige Bericht ist in der Zwischenablage, bitte hier einfügen)": "(ingekort – het volledige rapport staat op het klembord, plak het hier)",
+ "Es ist kein E-Mail-Programm eingerichtet. Der Bericht ist in der Zwischenablage – bitte an {0} schicken.": "Er is geen e-mailprogramma ingesteld. Het rapport staat op het klembord – stuur het naar {0}."
 }

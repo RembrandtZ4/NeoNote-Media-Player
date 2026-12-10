@@ -1012,5 +1012,16 @@
  "Ausgabegerät: {0}": "Устройство вывода: {0}",
  "Ausgabegerät nicht mehr verbunden – Wiedergabe über den Systemstandard.": "Устройство вывода отключено – воспроизведение через системное устройство по умолчанию.",
  "Ausgabe: {0}": "Вывод: {0}",
- "Ausgabegerät wieder verbunden: {0}": "Устройство вывода снова подключено: {0}"
+ "Ausgabegerät wieder verbunden: {0}": "Устройство вывода снова подключено: {0}",
+ "Beschreib bitte kurz, was passiert ist und was du vorher gemacht hast. Der Bericht unten (Version, System, Protokoll) hilft, den Fehler zu finden.": "Кратко опишите, что произошло и что вы делали до этого. Отчёт ниже (версия, система, журнал) помогает найти ошибку.",
+ "Mit dem Bericht unten lässt sich der Fehler finden.": "Отчёт ниже помогает найти ошибку.",
+ "Melden geht per E-Mail (ohne Konto) oder auf GitHub. Der Bericht enthält keine persönlichen Daten außer Dateinamen aus dem Protokoll – du kannst ihn vor dem Senden ansehen.": "Сообщить можно по электронной почте (без учётной записи) или на GitHub. Отчёт не содержит личных данных, кроме имён файлов из журнала – его можно просмотреть перед отправкой.",
+ "Per E-Mail senden": "Отправить по почте",
+ "Fehler melden…": "Сообщить об ошибке…",
+ "Fehler melden": "Сообщить об ошибке",
+ "Fehler": "Ошибка",
+ "Absturz": "Сбой",
+ "Was ist passiert?": "Что произошло?",
+ "(gekürzt – der vollständige Bericht ist in der Zwischenablage, bitte hier einfügen)": "(сокращено – полный отчёт в буфере обмена, вставьте его сюда)",
+ "Es ist kein E-Mail-Programm eingerichtet. Der Bericht ist in der Zwischenablage – bitte an {0} schicken.": "Почтовая программа не настроена. Отчёт в буфере обмена – отправьте его на {0}."
 }

@@ -5,6 +5,7 @@
 ## Next version (in progress)
 
 ### Improvements
+- **Report bugs by email or on GitHub:** after an unexpected exit the crash window now also offers “Send by email” – no GitHub account needed – with version, system and log already filled in. The same window is available anytime under ☰ ▸ “Report a bug…”.
 - **Quickly switch the output device:** a round button at the bottom right (next to equalizer and mini player) opens a menu with the system default and your devices (speakers, headphones, digital output …) and switches instantly while playing. Only the devices of the sound server (PipeWire/PulseAudio) are offered, not every ALSA variant. Turn it off or choose which devices appear under Settings ▸ System ▸ Audio output. If the chosen device is unplugged, NeoNote plays through the system default and switches back when it returns.
 - **Arrange the buttons at the bottom right:** press an icon (info, lyrics, output device, equalizer, mini player) and drag it sideways to move it. A normal click works as before; the order is remembered.
 - **“Recently played” can be cleared:** a “Clear list” button in the view – in the command bar or, when it is hidden, in the title bar – and in the right-click menu of the navigation entry. Play counts and ratings are kept.

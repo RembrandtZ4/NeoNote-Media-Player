@@ -1012,5 +1012,16 @@
  "Ausgabegerät: {0}": "Périphérique de sortie : {0}",
  "Ausgabegerät nicht mehr verbunden – Wiedergabe über den Systemstandard.": "Périphérique de sortie déconnecté – lecture via le périphérique par défaut du système.",
  "Ausgabe: {0}": "Sortie : {0}",
- "Ausgabegerät wieder verbunden: {0}": "Périphérique de sortie reconnecté : {0}"
+ "Ausgabegerät wieder verbunden: {0}": "Périphérique de sortie reconnecté : {0}",
+ "Beschreib bitte kurz, was passiert ist und was du vorher gemacht hast. Der Bericht unten (Version, System, Protokoll) hilft, den Fehler zu finden.": "Décris brièvement ce qui s'est passé et ce que tu faisais avant. Le rapport ci-dessous (version, système, journal) aide à trouver le bug.",
+ "Mit dem Bericht unten lässt sich der Fehler finden.": "Le rapport ci-dessous aide à trouver le bug.",
+ "Melden geht per E-Mail (ohne Konto) oder auf GitHub. Der Bericht enthält keine persönlichen Daten außer Dateinamen aus dem Protokoll – du kannst ihn vor dem Senden ansehen.": "Tu peux signaler par e-mail (sans compte) ou sur GitHub. Le rapport ne contient aucune donnée personnelle hormis des noms de fichiers du journal – tu peux le consulter avant l'envoi.",
+ "Per E-Mail senden": "Envoyer par e-mail",
+ "Fehler melden…": "Signaler un bug…",
+ "Fehler melden": "Signaler un bug",
+ "Fehler": "Bug",
+ "Absturz": "Plantage",
+ "Was ist passiert?": "Que s'est-il passé ?",
+ "(gekürzt – der vollständige Bericht ist in der Zwischenablage, bitte hier einfügen)": "(raccourci – le rapport complet est dans le presse-papiers, colle-le ici)",
+ "Es ist kein E-Mail-Programm eingerichtet. Der Bericht ist in der Zwischenablage – bitte an {0} schicken.": "Aucun programme de messagerie n'est configuré. Le rapport est dans le presse-papiers – envoie-le à {0}."
 }

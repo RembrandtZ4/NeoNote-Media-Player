@@ -1012,5 +1012,16 @@
  "Ausgabegerät: {0}": "Çıkış aygıtı: {0}",
  "Ausgabegerät nicht mehr verbunden – Wiedergabe über den Systemstandard.": "Çıkış aygıtının bağlantısı kesildi – sistem varsayılanı üzerinden çalınıyor.",
  "Ausgabe: {0}": "Çıkış: {0}",
- "Ausgabegerät wieder verbunden: {0}": "Çıkış aygıtı yeniden bağlandı: {0}"
+ "Ausgabegerät wieder verbunden: {0}": "Çıkış aygıtı yeniden bağlandı: {0}",
+ "Beschreib bitte kurz, was passiert ist und was du vorher gemacht hast. Der Bericht unten (Version, System, Protokoll) hilft, den Fehler zu finden.": "Ne olduğunu ve öncesinde ne yaptığını kısaca anlat. Aşağıdaki rapor (sürüm, sistem, günlük) hatayı bulmaya yardımcı olur.",
+ "Mit dem Bericht unten lässt sich der Fehler finden.": "Aşağıdaki rapor hatayı bulmaya yardımcı olur.",
+ "Melden geht per E-Mail (ohne Konto) oder auf GitHub. Der Bericht enthält keine persönlichen Daten außer Dateinamen aus dem Protokoll – du kannst ihn vor dem Senden ansehen.": "E-posta ile (hesap gerekmez) veya GitHub'da bildirebilirsin. Rapor, günlükteki dosya adları dışında kişisel veri içermez – göndermeden önce bakabilirsin.",
+ "Per E-Mail senden": "E-posta ile gönder",
+ "Fehler melden…": "Hata bildir…",
+ "Fehler melden": "Hata bildir",
+ "Fehler": "Hata",
+ "Absturz": "Çökme",
+ "Was ist passiert?": "Ne oldu?",
+ "(gekürzt – der vollständige Bericht ist in der Zwischenablage, bitte hier einfügen)": "(kısaltıldı – tam rapor panoda, lütfen buraya yapıştır)",
+ "Es ist kein E-Mail-Programm eingerichtet. Der Bericht ist in der Zwischenablage – bitte an {0} schicken.": "Ayarlanmış bir e-posta programı yok. Rapor panoda – lütfen {0} adresine gönder."
 }

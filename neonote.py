@@ -7889,18 +7889,45 @@ def release_notes_html(body):
     return "".join(parts)
 
 
+BUG_MAIL = "bugs@neonote.freemansfreedomfiles.de"
+ISSUES_URL = "https://github.com/RembrandtZ4/NeoNote-Media-Player/issues/new"
+
+
+def bug_report_text():
+    """Für „Fehler melden…“: Systemangaben und das Protokoll der laufenden Sitzung (die letzten Zeilen)."""
+    parts = [f"{APP_NAME} {version_label()} – {platform.system()} {platform.release()} ({platform.version()})",
+             f"Qt {qVersion()}, Python {platform.python_version()}, {QGuiApplication.platformName()}"]
+    if os.environ.get("FLATPAK_ID"):
+        parts[-1] += ", Flatpak"
+    if not IS_WIN:
+        de = os.environ.get("XDG_CURRENT_DESKTOP", "")
+        if de:
+            parts[-1] += f", {de}"
+    try:
+        log = (DATA_DIR / "crash-current.log").read_text(encoding="utf-8", errors="replace").splitlines()
+        parts += ["", "== Protokoll dieser Sitzung (Ende) ==", "\n".join(log[-150:])]
+    except OSError:
+        pass
+    return "\n".join(parts)
+
+
 class CrashReportDialog(QDialog):
-    """Nach einem unerwarteten Ende: Bericht zum Kopieren, Melden auf GitHub, sicheren Modus festlegen."""
-    def __init__(self, parent, report, safe):
+    """Nach einem unerwarteten Ende – oder über „Fehler melden…“: Bericht zum Kopieren, per E-Mail oder auf GitHub."""
+    def __init__(self, parent, report, safe, manual=False):
         super().__init__(parent)
-        self.setWindowTitle(tr_("NeoNote wurde unerwartet beendet"))
-        self.resize(640, 520)
+        self.setWindowTitle(tr_("Fehler melden") if manual else tr_("NeoNote wurde unerwartet beendet"))
+        self.resize(660, 540)
         lay = QVBoxLayout(self); lay.setContentsMargins(18, 16, 18, 14); lay.setSpacing(10)
-        t = QLabel(tr_("NeoNote wurde beim letzten Mal unerwartet beendet."))
+        t = QLabel(tr_("Fehler melden") if manual else tr_("NeoNote wurde beim letzten Mal unerwartet beendet."))
         f = t.font(); f.setPointSizeF(f.pointSizeF() + 3); f.setWeight(QFont.DemiBold); t.setFont(f)
         lay.addWidget(t)
-        txt = tr_("Mit dem Bericht unten lässt sich der Fehler finden. Am einfachsten: „Bericht kopieren“ und "
-                  "auf GitHub oder im Forum einfügen.")
+        if manual:
+            txt = tr_("Beschreib bitte kurz, was passiert ist und was du vorher gemacht hast. Der Bericht unten "
+                      "(Version, System, Protokoll) hilft, den Fehler zu finden.")
+        else:
+            txt = tr_("Mit dem Bericht unten lässt sich der Fehler finden.")
+        txt += " " + tr_("Melden geht per E-Mail (ohne Konto) oder auf GitHub. Der Bericht enthält keine "
+                         "persönlichen Daten außer Dateinamen aus dem Protokoll – du kannst ihn vor dem Senden ansehen.")
         if safe:
             txt = tr_("NeoNote läuft deshalb jetzt im sicheren Modus: ohne Hardware-Videodecodierung, "
                       "Weichzeichner und Mediensteuerung. Beim nächsten Start ist wieder alles wie gewohnt.") + "\n\n" + txt
@@ -7908,25 +7935,45 @@ class CrashReportDialog(QDialog):
         box = QPlainTextEdit(report); box.setReadOnly(True)
         box.setFont(QFontDatabase.systemFont(QFontDatabase.FixedFont))
         lay.addWidget(box, 1)
-        self.always = QCheckBox(tr_("Immer im sicheren Modus starten"))
-        self.always.setChecked(parent.settings.value("system/safe_mode", False, type=bool))
-        self.always.toggled.connect(lambda v: parent.settings.setValue("system/safe_mode", v))
-        lay.addWidget(self.always)
+        if not manual:
+            self.always = QCheckBox(tr_("Immer im sicheren Modus starten"))
+            self.always.setChecked(parent.settings.value("system/safe_mode", False, type=bool))
+            self.always.toggled.connect(lambda v: parent.settings.setValue("system/safe_mode", v))
+            lay.addWidget(self.always)
         bb = QDialogButtonBox()
-        copy = bb.addButton(tr_("Bericht kopieren"), QDialogButtonBox.ActionRole)
+        mail = bb.addButton(tr_("Per E-Mail senden"), QDialogButtonBox.ActionRole)
         gh = bb.addButton(tr_("Auf GitHub melden"), QDialogButtonBox.ActionRole)
+        copy = bb.addButton(tr_("Bericht kopieren"), QDialogButtonBox.ActionRole)
         bb.addButton(tr_("Schließen"), QDialogButtonBox.RejectRole).clicked.connect(self.reject)
+        subject = (f"{APP_NAME} {APP_VERSION} – " + (tr_("Fehler") if manual else tr_("Absturz")))
+        intro = tr_("Was ist passiert?") + "\n\n\n" + "—" * 20 + "\n"
 
         def do_copy():
             QApplication.clipboard().setText(report)
             copy.setText(tr_("Kopiert ✓"))
         copy.clicked.connect(do_copy)
 
+        def do_mail():
+            QApplication.clipboard().setText(report)
+            body = intro + report
+            # Mailprogramme schneiden lange mailto-Links ab – dann gekürzt, der volle Bericht liegt in der Zwischenablage
+            if len(body) > 1800:
+                body = intro + report[:1500].rstrip() + "\n…\n\n" + tr_(
+                    "(gekürzt – der vollständige Bericht ist in der Zwischenablage, bitte hier einfügen)")
+            url = f"mailto:{BUG_MAIL}?subject={urllib.parse.quote(subject)}&body={urllib.parse.quote(body)}"
+            if not QDesktopServices.openUrl(QUrl(url, QUrl.TolerantMode)):
+                QMessageBox.information(self, tr_("Per E-Mail senden"), tr_(
+                    "Es ist kein E-Mail-Programm eingerichtet. Der Bericht ist in der Zwischenablage – bitte an "
+                    "{0} schicken.").format(BUG_MAIL))
+        mail.clicked.connect(do_mail)
+
         def do_gh():
             QApplication.clipboard().setText(report)
-            body = tr_("Bitte den Bericht hier einfügen (er ist schon in der Zwischenablage):") + "\n\n"
-            q = urllib.parse.urlencode({"title": f"Absturz {APP_VERSION}", "body": body})
-            QDesktopServices.openUrl(QUrl(f"https://github.com/RembrandtZ4/NeoNote-Media-Player/issues/new?{q}"))
+            body = intro + "```\n" + report + "\n```"
+            if len(urllib.parse.quote(body)) > 6000:            # GitHub nimmt nur begrenzt lange Adressen an
+                body = intro + tr_("Bitte den Bericht hier einfügen (er ist schon in der Zwischenablage):") + "\n\n"
+            q = urllib.parse.urlencode({"title": subject, "body": body})
+            QDesktopServices.openUrl(QUrl(f"{ISSUES_URL}?{q}"))
         gh.clicked.connect(do_gh)
         lay.addWidget(bb)
 
@@ -16746,6 +16793,7 @@ class MainWindow(QMainWindow):
         m.addAction(tr_("Darstellung…"), lambda: self.open_settings(SettingsDialog.TAB_LOOK))
         about_sep = m.addSeparator()
         m.addAction(tr_("Protokoll anzeigen…"), self.show_log)
+        m.addAction(tr_("Fehler melden…"), lambda: CrashReportDialog(self, bug_report_text(), False, manual=True).exec())
         m.addAction(tr_("Über {0}").format(APP_NAME), lambda: self.open_settings(SettingsDialog.TAB_ABOUT))
         org.setMenu(m)
         # dasselbe Menü als ☰ neben dem Zahnrad – in der Befehlsleiste und oben, wenn sie ausgeblendet ist

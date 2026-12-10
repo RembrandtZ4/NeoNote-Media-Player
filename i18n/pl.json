@@ -1012,5 +1012,16 @@
  "Ausgabegerät: {0}": "Urządzenie wyjściowe: {0}",
  "Ausgabegerät nicht mehr verbunden – Wiedergabe über den Systemstandard.": "Urządzenie wyjściowe odłączone – odtwarzanie przez domyślne urządzenie systemowe.",
  "Ausgabe: {0}": "Wyjście: {0}",
- "Ausgabegerät wieder verbunden: {0}": "Urządzenie wyjściowe ponownie podłączone: {0}"
+ "Ausgabegerät wieder verbunden: {0}": "Urządzenie wyjściowe ponownie podłączone: {0}",
+ "Beschreib bitte kurz, was passiert ist und was du vorher gemacht hast. Der Bericht unten (Version, System, Protokoll) hilft, den Fehler zu finden.": "Opisz krótko, co się stało i co robiłeś wcześniej. Raport poniżej (wersja, system, dziennik) pomaga znaleźć błąd.",
+ "Mit dem Bericht unten lässt sich der Fehler finden.": "Raport poniżej pomaga znaleźć błąd.",
+ "Melden geht per E-Mail (ohne Konto) oder auf GitHub. Der Bericht enthält keine persönlichen Daten außer Dateinamen aus dem Protokoll – du kannst ihn vor dem Senden ansehen.": "Zgłoszenie możesz wysłać e-mailem (bez konta) lub na GitHubie. Raport nie zawiera danych osobowych poza nazwami plików z dziennika – możesz go przejrzeć przed wysłaniem.",
+ "Per E-Mail senden": "Wyślij e-mailem",
+ "Fehler melden…": "Zgłoś błąd…",
+ "Fehler melden": "Zgłoś błąd",
+ "Fehler": "Błąd",
+ "Absturz": "Awaria",
+ "Was ist passiert?": "Co się stało?",
+ "(gekürzt – der vollständige Bericht ist in der Zwischenablage, bitte hier einfügen)": "(skrócone – pełny raport jest w schowku, wklej go tutaj)",
+ "Es ist kein E-Mail-Programm eingerichtet. Der Bericht ist in der Zwischenablage – bitte an {0} schicken.": "Nie skonfigurowano programu pocztowego. Raport jest w schowku – wyślij go na adres {0}."
 }

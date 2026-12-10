@@ -1012,5 +1012,16 @@
  "Ausgabegerät: {0}": "Dispositivo de salida: {0}",
  "Ausgabegerät nicht mehr verbunden – Wiedergabe über den Systemstandard.": "Dispositivo de salida desconectado: se reproduce por el predeterminado del sistema.",
  "Ausgabe: {0}": "Salida: {0}",
- "Ausgabegerät wieder verbunden: {0}": "Dispositivo de salida conectado de nuevo: {0}"
+ "Ausgabegerät wieder verbunden: {0}": "Dispositivo de salida conectado de nuevo: {0}",
+ "Beschreib bitte kurz, was passiert ist und was du vorher gemacht hast. Der Bericht unten (Version, System, Protokoll) hilft, den Fehler zu finden.": "Describe brevemente qué ocurrió y qué hiciste antes. El informe de abajo (versión, sistema, registro) ayuda a encontrar el error.",
+ "Mit dem Bericht unten lässt sich der Fehler finden.": "El informe de abajo ayuda a encontrar el error.",
+ "Melden geht per E-Mail (ohne Konto) oder auf GitHub. Der Bericht enthält keine persönlichen Daten außer Dateinamen aus dem Protokoll – du kannst ihn vor dem Senden ansehen.": "Puedes informar por correo (sin cuenta) o en GitHub. El informe no contiene datos personales salvo nombres de archivo del registro; puedes revisarlo antes de enviarlo.",
+ "Per E-Mail senden": "Enviar por correo",
+ "Fehler melden…": "Informar de un error…",
+ "Fehler melden": "Informar de un error",
+ "Fehler": "Error",
+ "Absturz": "Cierre inesperado",
+ "Was ist passiert?": "¿Qué ha pasado?",
+ "(gekürzt – der vollständige Bericht ist in der Zwischenablage, bitte hier einfügen)": "(acortado: el informe completo está en el portapapeles, pégalo aquí)",
+ "Es ist kein E-Mail-Programm eingerichtet. Der Bericht ist in der Zwischenablage – bitte an {0} schicken.": "No hay ningún programa de correo configurado. El informe está en el portapapeles; envíalo a {0}."
 }

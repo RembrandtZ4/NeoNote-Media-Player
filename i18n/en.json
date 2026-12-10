@@ -1012,5 +1012,16 @@
  "Ausgabegerät: {0}": "Output device: {0}",
  "Ausgabegerät nicht mehr verbunden – Wiedergabe über den Systemstandard.": "Output device disconnected – playing through the system default.",
  "Ausgabe: {0}": "Output: {0}",
- "Ausgabegerät wieder verbunden: {0}": "Output device reconnected: {0}"
+ "Ausgabegerät wieder verbunden: {0}": "Output device reconnected: {0}",
+ "Beschreib bitte kurz, was passiert ist und was du vorher gemacht hast. Der Bericht unten (Version, System, Protokoll) hilft, den Fehler zu finden.": "Please briefly describe what happened and what you did before. The report below (version, system, log) helps to find the bug.",
+ "Mit dem Bericht unten lässt sich der Fehler finden.": "The report below helps to find the bug.",
+ "Melden geht per E-Mail (ohne Konto) oder auf GitHub. Der Bericht enthält keine persönlichen Daten außer Dateinamen aus dem Protokoll – du kannst ihn vor dem Senden ansehen.": "You can report by email (no account needed) or on GitHub. The report contains no personal data except file names from the log – you can look at it before sending.",
+ "Per E-Mail senden": "Send by email",
+ "Fehler melden…": "Report a bug…",
+ "Fehler melden": "Report a bug",
+ "Fehler": "Bug",
+ "Absturz": "Crash",
+ "Was ist passiert?": "What happened?",
+ "(gekürzt – der vollständige Bericht ist in der Zwischenablage, bitte hier einfügen)": "(shortened – the full report is in the clipboard, please paste it here)",
+ "Es ist kein E-Mail-Programm eingerichtet. Der Bericht ist in der Zwischenablage – bitte an {0} schicken.": "No email program is set up. The report is in the clipboard – please send it to {0}."
 }
