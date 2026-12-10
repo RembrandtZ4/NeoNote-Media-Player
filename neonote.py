@@ -13513,7 +13513,7 @@ class SettingsDialog(QDialog):
         bph.setObjectName("hint"); bph.setWordWrap(True); sv.addWidget(bph)
         # Schnellwahl des Ausgabegeräts unten in der Navigation
         self.s_outbtn = QCheckBox(tr_("Button für das Ausgabegerät unten rechts anzeigen"))
-        self.s_outbtn.setChecked(win.settings.value("audio/outdev_button", False, type=bool))
+        self.s_outbtn.setChecked(win.settings.value("audio/outdev_button", True, type=bool))
         sv.addWidget(self.s_outbtn)
         self.s_outlist = QListWidget(); self.s_outlist.setObjectName("outdevList")
         self.s_outlist.setFixedHeight(110); self.s_outlist.setEnabled(self.s_outbtn.isChecked())
@@ -18711,7 +18711,7 @@ class MainWindow(QMainWindow):
     def _update_outdev_btn(self):
         if not hasattr(self, "btn_outdev"):
             return
-        on = self.settings.value("audio/outdev_button", False, type=bool)
+        on = self.settings.value("audio/outdev_button", True, type=bool)
         self.btn_outdev.setVisible(on)
         if not on:
             return
