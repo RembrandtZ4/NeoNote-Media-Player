@@ -60,6 +60,7 @@ Planned ideas for upcoming versions. The focus is on **Linux** (KDE Plasma). The
 - [ ] **Smoother videos on older hardware** when hardware decoding isn't available
 - [ ] **Flathub** listing
 - [ ] **AUR package** – install with `yay -S neonote`
+- [ ] **winget** – install on Windows with `winget install NeoNote`, without the SmartScreen warning; new versions are added automatically
 
 ## Later
 - [ ] **Online videos and music via yt-dlp**
@@ -152,6 +153,7 @@ Geplante Ideen für kommende Versionen. Der Schwerpunkt liegt auf **Linux** (KDE
 - [ ] **Flüssigere Videos auf älterer Hardware**, wenn keine Hardware-Decodierung verfügbar ist
 - [ ] **Aufnahme in Flathub**
 - [ ] **AUR-Paket** – Installation mit `yay -S neonote`
+- [ ] **winget** – Installation unter Windows mit `winget install NeoNote`, ohne SmartScreen-Warnung; neue Versionen werden automatisch eingetragen
 
 ## Später
 - [ ] **Online-Videos und -Musik über yt-dlp**
