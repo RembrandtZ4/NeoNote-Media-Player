@@ -1150,5 +1150,9 @@
  "{0} Wiedergaben": "{0} écoutes",
  "{0} Wiedergaben · {1}": "{0} écoutes · {1}",
  "{0}×": "{0}×",
- "{0}× gehört": "écouté {0}×"
+ "{0}× gehört": "écouté {0}×",
+ "Sparsam (für ältere Rechner)": "Économe (pour ordinateurs anciens)",
+ "Video läuft jetzt im Sparmodus, damit es flüssig bleibt (Einstellungen ▸ Video).": "La vidéo passe en mode économe pour rester fluide (Paramètres ▸ Vidéo).",
+ "Zurzeit: Sparmodus – automatisch eingeschaltet, weil Videos geruckelt haben.": "Actuellement : mode économe – activé automatiquement car les vidéos saccadaient.",
+ "„Automatisch“ zeigt Videos in normaler Qualität und schaltet von selbst in den Sparmodus, wenn der Rechner nicht mehr hinterherkommt. „Sparsam“ nutzt einfachere Filter und rechnet nicht größer als das Video selbst – auf älteren Rechnern läuft es so flüssiger. „Hoch“ nutzt schärfere Filter, glättet Streifen in Farbverläufen und rechnet HDR genauer um. Gilt nur für Videos über mpv und wirkt sofort.": "« Automatique » affiche les vidéos en qualité normale et passe de lui-même en mode économe si l’ordinateur ne suit plus. « Économe » utilise des filtres plus simples et ne calcule jamais plus grand que la vidéo elle-même – c’est plus fluide sur les ordinateurs anciens. « Élevée » utilise des filtres plus nets, lisse les bandes dans les dégradés et convertit le HDR plus précisément. Ne s’applique qu’aux vidéos lues via mpv, effet immédiat."
 }

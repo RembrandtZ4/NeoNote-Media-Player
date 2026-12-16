@@ -3912,23 +3912,28 @@ class MpvBackend(QObject):
     QUALITY_HIGH = (("scale", "ewa_lanczossharp"), ("cscale", "ewa_lanczossharp"), ("dscale", "mitchell"),
                     ("deband", "yes"), ("hdr_peak_percentile", "99.995"), ("hdr_contrast_recovery", "0.30"))
 
+    # Sparmodus für ältere Rechner – entspricht mpvs Profil „fast“: einfache Filter, kein Entbanding/Dithering
+    QUALITY_ECO = (("scale", "bilinear"), ("cscale", "bilinear"), ("dscale", "bilinear"), ("dither", "no"),
+                   ("correct_downscaling", "no"), ("linear_downscaling", "no"), ("sigmoid_upscaling", "no"),
+                   ("deband", "no"), ("hdr_compute_peak", "no"))
+
     def set_video_quality(self, level):
+        """level: "standard" (mpv-Vorgaben), "high" oder "eco"."""
         defaults = getattr(self, "_q_defaults", None)
         if defaults is None:
             defaults = {}
-            for name, _v in self.QUALITY_HIGH:
+            for name, _v in self.QUALITY_HIGH + self.QUALITY_ECO:
                 try:
                     defaults[name] = self.m[name.replace("_", "-")]
                 except Exception:
                     pass
             self._q_defaults = defaults
-        for name, val in self.QUALITY_HIGH:
-            if name not in defaults:
-                continue                       # ältere mpv-Version kennt die Option nicht
+        want = dict(self.QUALITY_HIGH if level == "high" else self.QUALITY_ECO if level == "eco" else ())
+        for name in defaults:
             try:
-                self.m[name.replace("_", "-")] = val if level == "high" else defaults[name]
+                self.m[name.replace("_", "-")] = want.get(name, defaults[name])
             except Exception:
-                pass
+                pass                           # ältere mpv-Version kennt die Option nicht
 
     def set_speed(self, x):
         try:
@@ -11242,6 +11247,14 @@ class MpvVideoRenderer(QObject):
         self._queued = False
         self._gpa = None
         self._read = None
+        self._pbo = None             # asynchrones Auslesen: Funktionen, zwei Pixelpuffer, wartendes Bild
+        self._pbo_ids, self._pbo_size, self._pbo_i = None, 0, 0
+        self._inflight = None
+        self._pbo_fns = None
+        self.render_ms = 0.0         # gleitender Mittelwert: Zeichnen + Auslesen (für den Sparmodus)
+        self.eco = False             # Sparmodus: versetzt auslesen, höchstens in Videoauflösung rechnen
+        self.full = QSize(0, 0)      # Fenstergröße in Gerätepixeln (size kann im Sparmodus kleiner sein)
+        self._req_size = (0, 0, 1.0)
         self._req.connect(self._render, Qt.QueuedConnection)
 
     def attach(self, backend):
@@ -11273,6 +11286,8 @@ class MpvVideoRenderer(QObject):
                 raise RuntimeError("glReadPixels fehlt")
             self._read = ctypes.CFUNCTYPE(None, ctypes.c_int, ctypes.c_int, ctypes.c_int, ctypes.c_int,
                                           ctypes.c_uint, ctypes.c_uint, ctypes.c_void_p)(addr)
+            self._pbo_fns = None if os.environ.get("NEONOTE_VIDEO_PBO") == "0" else self._pbo_funcs(gl)
+            self._pbo = self._pbo_fns if (self.eco or os.environ.get("NEONOTE_VIDEO_PBO") == "1") else None
             self.ctx.update_cb = self._on_update
             # Ausrichtung: Mesa (Linux, Wine) hat GL_MESA_framebuffer_flip_y – damit dreht mpv den Puffer selbst um,
             # und das gilt auch fürs Auslesen. Andere Treiber (NVIDIA, AMD, Intel unter Windows) haben das nicht;
@@ -11287,7 +11302,7 @@ class MpvVideoRenderer(QObject):
                 renderer = ""
             gl.doneCurrent()
             crash_note(f"mpv-Video: OpenGL bereit ({gl.format().majorVersion()}.{gl.format().minorVersion()}, "
-                       f"{renderer}, flip_y={self._flip})")
+                       f"{renderer}, flip_y={self._flip}, asynchron={'ja' if self._pbo else 'nein'})")
         except Exception as e:
             crash_note(f"mpv-Video: OpenGL fehlgeschlagen: {e}")
             self.ctx = None
@@ -11296,14 +11311,122 @@ class MpvVideoRenderer(QObject):
             return
         self.backend.render_ready(self.ctx)
 
+    @staticmethod
+    def _pbo_funcs(gl):
+        """OpenGL-Funktionen fürs versetzte Auslesen (Pixelpuffer + Fence). Fehlt etwas: None → direkt lesen."""
+        C = ctypes
+        sigs = {
+            "glGenBuffers": (None, C.c_int, C.c_void_p), "glDeleteBuffers": (None, C.c_int, C.c_void_p),
+            "glBindBuffer": (None, C.c_uint, C.c_uint),
+            "glBufferData": (None, C.c_uint, C.c_ssize_t, C.c_void_p, C.c_uint),
+            "glMapBufferRange": (C.c_void_p, C.c_uint, C.c_ssize_t, C.c_ssize_t, C.c_uint),
+            "glUnmapBuffer": (C.c_ubyte, C.c_uint),
+            "glFenceSync": (C.c_void_p, C.c_uint, C.c_uint),
+            "glClientWaitSync": (C.c_uint, C.c_void_p, C.c_uint, C.c_uint64),
+            "glDeleteSync": (None, C.c_void_p), "glFlush": (None,),
+        }
+        fns = {}
+        for name, sig in sigs.items():
+            addr = int(gl.getProcAddress(name.encode()) or 0)
+            if not addr:
+                return None
+            fns[name] = C.CFUNCTYPE(*sig)(addr)
+        return fns
+
+    def _pbo_drop(self):
+        if self._pbo and self._pbo_ids is not None:
+            try:
+                self._pbo["glDeleteBuffers"](2, ctypes.addressof(self._pbo_ids))
+            except Exception:
+                pass
+        self._pbo_ids, self._pbo_size = None, 0
+
+    def _collect(self, block=False):
+        """Ausgelesenes Bild abholen, sobald die Grafikkarte fertig ist – ohne die Oberfläche warten zu lassen."""
+        job = self._inflight
+        if job is None:
+            return
+        fence, pbo, w, h, t0, tries = job
+        P = self._pbo
+        try:
+            if not self.gl.makeCurrent(self.surf):
+                raise RuntimeError("makeCurrent")
+            res = P["glClientWaitSync"](fence, 0x1, 50_000_000 if block or tries >= 8 else 0)  # FLUSH_COMMANDS_BIT
+            if res == 0x911B and not block:                    # TIMEOUT_EXPIRED: gleich noch einmal schauen
+                self._inflight = (fence, pbo, w, h, t0, tries + 1)
+                self.gl.doneCurrent()
+                QTimer.singleShot(1, self._collect)
+                return
+            self._inflight = None
+            P["glDeleteSync"](fence)
+            n = w * h * 4
+            P["glBindBuffer"](0x88EB, pbo)                     # GL_PIXEL_PACK_BUFFER
+            ptr = P["glMapBufferRange"](0x88EB, 0, n, 0x0001)  # GL_MAP_READ_BIT
+            if not ptr:
+                P["glBindBuffer"](0x88EB, 0)
+                raise RuntimeError("glMapBufferRange")
+            img = QImage(w, h, QImage.Format_RGB32)
+            ctypes.memmove((ctypes.c_char * n).from_buffer(img.bits()), ptr, n)
+            P["glUnmapBuffer"](0x88EB)
+            P["glBindBuffer"](0x88EB, 0)
+            self.gl.doneCurrent()
+        except Exception as e:
+            self._inflight = None
+            crash_note(f"mpv-Video: versetztes Auslesen fehlgeschlagen ({e}) – lese direkt")
+            self._pbo = None
+            try:
+                self.gl.doneCurrent()
+            except Exception:
+                pass
+            self._force = True; self._on_update()
+            return
+        self._finish(img, t0)
+
+    def _finish(self, img, t0):
+        ms = (time.perf_counter() - t0) * 1000
+        self.render_ms = ms if not self.render_ms else self.render_ms * 0.9 + ms * 0.1
+        if img.size() == self.full:
+            img.setDevicePixelRatio(self.dpr)
+        self.img = img
+        if not getattr(self, "_render_ok", False):
+            self._render_ok = True
+            crash_note("mpv-Video: erstes Bild gezeichnet")
+        self.frame.emit()
+
     def _on_update(self):
         # kommt aus einem mpv-Thread: nur einen Zeichenauftrag gleichzeitig einreihen
         if not self._queued:
             self._queued = True
             self._req.emit()
 
+    def set_eco(self, on):
+        on = bool(on)
+        if on == self.eco:
+            return
+        self.eco = on
+        if self._inflight is not None:
+            self._collect(block=True)
+        if self._pbo_fns is not None and os.environ.get("NEONOTE_VIDEO_PBO") != "1":
+            self._pbo = self._pbo_fns if on else None
+        if self._req_size[0] > 0:
+            self.set_size(*self._req_size)
+
     def set_size(self, w, h, dpr):
-        size = QSize(max(1, int(w * dpr)), max(1, int(h * dpr)))
+        self._req_size = (w, h, dpr)
+        full = QSize(max(1, int(w * dpr)), max(1, int(h * dpr)))
+        size = QSize(full)
+        if self.eco and self.backend is not None:
+            # Sparmodus: nicht größer rechnen als das Video selbst – ein 720p-Video im 4K-Vollbild wurde sonst in 4K
+            # berechnet und ausgelesen. Vergrößert wird dann beim Zeichnen.
+            try:
+                vw, vh = int(self.backend.m.dwidth or 0), int(self.backend.m.dheight or 0)
+            except Exception:
+                vw = vh = 0
+            if vw > 0 and vh > 0:
+                fit = min(full.width() / vw, full.height() / vh)       # so groß würde das Video gezeigt
+                if fit > 1.0:
+                    size = QSize(max(1, int(full.width() / fit)), max(1, int(full.height() / fit)))
+        self.full = full
         self.dpr = dpr
         if size != self.size:
             self.size = size
@@ -11314,7 +11437,10 @@ class MpvVideoRenderer(QObject):
         self._queued = False
         if self.ctx is None or self.size.isEmpty():
             return
+        if self._inflight is not None:
+            self._collect(block=True)                 # vorheriges Bild erst abholen, dann das nächste zeichnen
         w, h = self.size.width(), self.size.height()
+        t0 = time.perf_counter()
         try:
             self.gl.makeCurrent(self.surf)
             # Laut mpv-Schnittstelle nach jeder Benachrichtigung abfragen, ob ein neues Bild ansteht
@@ -11336,6 +11462,37 @@ class MpvVideoRenderer(QObject):
             mpv_render(self.ctx, flip_y=self._flip, opengl_fbo={"w": w, "h": h, "fbo": self.fbo.handle(),
                                                           "internal_format": 0x8058},     # GL_RGBA8
                        block_for_target_time=False)
+            if self._pbo is not None:
+                # Versetzt: Grafikkarte kopiert in einen Pixelpuffer, wir holen ihn ab, sobald sie fertig ist –
+                # vorher wartete die Oberfläche bei jedem Bild auf die Grafikkarte (auf alter Hardware spürbar)
+                P = self._pbo
+                n = w * h * 4
+                if self._pbo_ids is None or self._pbo_size != n:
+                    self._pbo_drop()
+                    self._pbo_ids = (ctypes.c_uint * 2)()
+                    P["glGenBuffers"](2, ctypes.addressof(self._pbo_ids))
+                    for i in range(2):
+                        P["glBindBuffer"](0x88EB, self._pbo_ids[i])
+                        P["glBufferData"](0x88EB, n, None, 0x88E9)      # GL_STREAM_READ
+                    self._pbo_size = n
+                self._pbo_i ^= 1
+                pbo = self._pbo_ids[self._pbo_i]
+                self.fbo.bind()
+                f = self.gl.functions()
+                P["glBindBuffer"](0x88EB, pbo)
+                f.glPixelStorei(0x0D05, 4)
+                if self.gl.format().majorVersion() >= 2 and not self.gl.isOpenGLES():
+                    f.glPixelStorei(0x0D02, 0)
+                self._read(0, 0, w, h, self.GL_BGRA, self.GL_UNSIGNED_BYTE, None)
+                P["glBindBuffer"](0x88EB, 0)
+                fence = P["glFenceSync"](0x9117, 0)                    # GL_SYNC_GPU_COMMANDS_COMPLETE
+                P["glFlush"]()
+                self.fbo.release()
+                self.ctx.report_swap()
+                self.gl.doneCurrent()
+                self._inflight = (fence, pbo, w, h, t0, 0)
+                QTimer.singleShot(0, self._collect)
+                return
             img = QImage(w, h, QImage.Format_RGB32)
             self.fbo.bind()
             # mpv kann einen eigenen Pixelpuffer gebunden lassen – dann landete das Bild dort statt bei uns
@@ -11355,18 +11512,17 @@ class MpvVideoRenderer(QObject):
                 self._render_err = True
                 crash_note(f"mpv-Video: Zeichnen fehlgeschlagen: {e}")
             return
-        img.setDevicePixelRatio(self.dpr)
-        self.img = img
-        if not getattr(self, "_render_ok", False):
-            self._render_ok = True
-            crash_note("mpv-Video: erstes Bild gezeichnet")
-        self.frame.emit()
+        self._finish(img, t0)
 
     def release(self):
         """Render-Kontext freigeben – muss vor dem Beenden von mpv passieren."""
         if self.ctx is not None:
             try:
                 self.gl.makeCurrent(self.surf)
+                if self._inflight is not None and self._pbo:
+                    self._pbo["glDeleteSync"](self._inflight[0])
+                self._inflight = None
+                self._pbo_drop()
                 self.ctx.free()
                 self.fbo = None
                 self.gl.doneCurrent()
@@ -12015,10 +12171,10 @@ class VideoView(QWidget, LyricsPainter):
             self.info.hide()           # Infos-Feld aus der Musikansicht lag sonst über dem Video und schluckte Klicks
         if self._mpv_on and not self.ended:
             img = self.gl.img
-            if img is not None and img.size() == self.gl.size:
+            if img is not None and img.size() == self.gl.full:
                 p.drawImage(r.topLeft(), img)     # mpv hat schon passend skaliert und mit Rändern versehen
             else:
-                p.fillRect(r, QColor(0, 0, 0))
+                p.fillRect(r, QColor(0, 0, 0))    # Sparmodus (kleiner gerechnet) oder gerade beim Größe-Ändern
                 if img is not None:
                     p.drawImage(r, img)
             return
@@ -15887,10 +16043,12 @@ class SettingsDialog(QDialog):
             except Exception:
                 pass
         w.settings.setValue("video/hwtex", self.v_tex.isChecked())
-        w.settings.setValue("video/quality", self.v_quality.currentData())
-        w.player.video_quality = "standard" if SAFE_MODE else self.v_quality.currentData()
-        if w.player.mv is not None:
-            w.player.mv.set_video_quality(w.player.video_quality)
+        newq = self.v_quality.currentData()
+        if newq == "auto" and w.video_quality_setting() != "auto":
+            w._eco_auto = False                              # neu auf „Automatisch“: wieder von vorn beobachten
+            w.settings.setValue("video/eco_learned", False)
+        w.settings.setValue("video/quality", newq)
+        w.apply_video_quality()
         w.settings.setValue("video/audio_lang", self.v_alang.currentData())
         w.settings.setValue("video/sub_lang", self.v_slang.currentData())
         w.settings.setValue("video/subs", self.v_subs.currentData())
@@ -15942,16 +16100,21 @@ class SettingsDialog(QDialog):
         v.addWidget(QLabel(tr_("<b>Bildqualität</b>")))
         gq = QGridLayout(); gq.setHorizontalSpacing(12); gq.setVerticalSpacing(6)
         self.v_quality = QComboBox()
-        self.v_quality.addItem(tr_("Standard"), "standard")
+        self.v_quality.addItem(tr_("Automatisch (empfohlen)"), "auto")
         self.v_quality.addItem(tr_("Hoch (braucht eine stärkere Grafikkarte)"), "high")
-        self.v_quality.setCurrentIndex(max(0, self.v_quality.findData(st.value("video/quality", "standard"))))
+        self.v_quality.addItem(tr_("Sparsam (für ältere Rechner)"), "eco")
+        self.v_quality.setCurrentIndex(max(0, self.v_quality.findData(win.video_quality_setting())))
         gq.addWidget(self.v_quality, 0, 0); gq.setColumnStretch(1, 1)
         v.addLayout(gq)
-        qh = QLabel(tr_("„Hoch“ nutzt schärfere Filter beim Vergrößern und Verkleinern, glättet Streifen in Farbverläufen "
-                        "(z. B. Himmel bei stark komprimierten Videos) und rechnet HDR genauer um. Das Bild wird dabei "
-                        "nicht verfälscht. Ruckelt ein Video, zurück auf „Standard“ stellen. Gilt nur für Videos über mpv "
-                        "und wirkt sofort."))
+        qh = QLabel(tr_("„Automatisch“ zeigt Videos in normaler Qualität und schaltet von selbst in den Sparmodus, wenn der "
+                        "Rechner nicht mehr hinterherkommt. „Sparsam“ nutzt einfachere Filter und rechnet nicht größer als "
+                        "das Video selbst – auf älteren Rechnern läuft es so flüssiger. „Hoch“ nutzt schärfere Filter, "
+                        "glättet Streifen in Farbverläufen und rechnet HDR genauer um. Gilt nur für Videos über mpv und "
+                        "wirkt sofort."))
         qh.setObjectName("hint"); qh.setWordWrap(True); v.addWidget(qh)
+        if win.video_quality_setting() == "auto" and win._eco_auto:
+            qs = QLabel(tr_("Zurzeit: Sparmodus – automatisch eingeschaltet, weil Videos geruckelt haben."))
+            qs.setObjectName("hint"); qs.setWordWrap(True); v.addWidget(qs)
         v.addSpacing(8)
         v.addWidget(QLabel(tr_("<b>Hardwarebeschleunigung</b>")))
         g = QGridLayout(); g.setHorizontalSpacing(12); g.setVerticalSpacing(6)
@@ -18740,6 +18903,62 @@ class MainWindow(QMainWindow):
                 out.append(a)
         return out
 
+    # ── Video: Sparmodus für ältere Rechner ───────────────────────────────
+    def video_quality_setting(self):
+        q = self.settings.value("video/quality", "auto")
+        return "auto" if q not in ("high", "eco") else q          # früheres „standard“ = automatisch
+
+    def video_quality_level(self):
+        """Tatsächlich genutzte Stufe für mpv: standard, high oder eco."""
+        if SAFE_MODE:
+            return "standard"
+        q = self.video_quality_setting()
+        if q == "auto":
+            return "eco" if self._eco_auto else "standard"
+        return q
+
+    def apply_video_quality(self):
+        lvl = self.video_quality_level()
+        self.player.video_quality = lvl
+        if self.player.mv is not None:
+            self.player.mv.set_video_quality(lvl)
+        self.video.gl.set_eco(lvl == "eco")
+
+    def _eco_check(self):
+        """Alle 2 s während ein Video läuft: kommt der Rechner mit? Verwirft mpv laufend Bilder oder dauert ein Bild
+        länger, als Zeit ist, schaltet „Automatisch“ in den Sparmodus – einmal, mit kurzem Hinweis."""
+        gl = self.video.gl
+        if gl.eco:
+            gl.set_size(*gl._req_size)                   # Videogröße steht evtl. erst jetzt fest
+        playing = self.player.on_mpv_video() and self.player.playbackState() == QMediaPlayer.PlayingState
+        if not playing or self.video_quality_setting() != "auto" or self._eco_auto:
+            self._eco_prev, self._eco_bad = None, 0
+            return
+        try:
+            m = self.player.mv.m
+            drops = int(m.frame_drop_count or 0) + int(m.decoder_frame_drop_count or 0)
+            fps = float(m.estimated_vf_fps or m.container_fps or 0) or 25.0
+            pos = float(m.time_pos or 0); speed = float(m.speed or 1)
+        except Exception:
+            return
+        prev, self._eco_prev = self._eco_prev, (drops, pos, time.monotonic())
+        if prev is None:
+            return
+        dt = time.monotonic() - prev[2]
+        if dt <= 0 or abs((pos - prev[1]) - dt * speed) > 1.0:   # gespult oder gerade gestartet
+            self._eco_bad = 0
+            return
+        expected = max(1.0, fps * speed * dt)
+        ratio = max(0, drops - prev[0]) / expected
+        slow = gl.render_ms > 0.9 * 1000.0 / (fps * speed)
+        self._eco_bad = self._eco_bad + 1 if (ratio > 0.08 or slow) else 0
+        if self._eco_bad >= 2:
+            self._eco_auto = True
+            self.settings.setValue("video/eco_learned", True)
+            crash_note(f"Video-Sparmodus automatisch an: {ratio:.0%} Bilder verworfen, {gl.render_ms:.1f} ms/Bild bei {fps:.0f} fps")
+            self.apply_video_quality()
+            self.flash(tr_("Video läuft jetzt im Sparmodus, damit es flüssig bleibt (Einstellungen ▸ Video)."), 8000)
+
     # ── Hörverlauf ────────────────────────────────────────────────────────
     def show_review(self, data, per):
         """Animierten Rückblick über dem ganzen Fenster zeigen."""
@@ -19470,7 +19689,12 @@ class MainWindow(QMainWindow):
         self.player.video_mpv = use_mpv and self.settings.value("video/mpv", True, type=bool)
         self.player.video_hwdec = "no" if SAFE_MODE else mpv_hwdec(self.settings.value("video/hwdec", "auto"))
         self.player.surround = self.settings.value("video/surround", False, type=bool)
-        self.player.video_quality = "standard" if SAFE_MODE else self.settings.value("video/quality", "standard")
+        self._eco_auto = self.settings.value("video/eco_learned", False, type=bool)   # früher schon gebraucht
+        self.player.video_quality = self.video_quality_level()
+        self.video.gl.set_eco(self.player.video_quality == "eco")
+        self._eco_mon = QTimer(self, interval=2000, timeout=self._eco_check)
+        self._eco_mon.start()
+        self._eco_prev, self._eco_bad = None, 0
         crash_note(f"mpv: Musik {'ja' if self.player.mp else 'nein'}, Videos "
                    f"{'ja' if self.player.video_mpv else 'nein (Einstellungen ▸ Video)'}, hwdec={self.player.video_hwdec}")
         self.player.video_needed.connect(self._video_needed)
