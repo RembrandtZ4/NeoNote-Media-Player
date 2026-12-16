@@ -1048,5 +1048,11 @@
  "Abgerundet": "Arrondie",
  "Rund": "Ronde",
  "Rechts neben dem Cover": "À droite de la pochette",
- "Links neben dem Cover": "À gauche de la pochette"
+ "Links neben dem Cover": "À gauche de la pochette",
+ "Auch per Rechtsklick auf die Buttons. Die Reihenfolge änderst du, indem du sie mit der Maus verschiebst.": "Aussi par clic droit sur les boutons. Pour changer l’ordre, fais-les glisser avec la souris.",
+ "Ausgabegerät": "Périphérique de sortie",
+ "Buttons anzeigen": "Afficher les boutons",
+ "Buttons unten rechts": "Boutons en bas à droite",
+ "Reihenfolge: Buttons mit der Maus verschieben": "Ordre : faire glisser les boutons avec la souris",
+ "Unter Einstellungen ▸ Funktionen ausgeschaltet": "Désactivé dans Paramètres ▸ Fonctions"
 }

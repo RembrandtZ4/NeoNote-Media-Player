@@ -13289,6 +13289,20 @@ class ThemePage(QWidget):
         self.np_side.currentIndexChanged.connect(
             lambda i: (win.settings.setValue("np/text_side", "left" if i else "right"), win.video.update()))
         form.addRow(tr_("Songtext und Infos"), self.np_side)
+        # Buttons unten rechts
+        cw = QWidget(); cg = QGridLayout(cw); cg.setContentsMargins(0, 0, 0, 0); cg.setHorizontalSpacing(18)
+        self.ctl_cb = {}
+        for i, (key, label, feat) in enumerate(win.ctl_buttons()):
+            cb = QCheckBox(label); cb.setChecked(win.ctl_shown(key))
+            if feat and not win.feat(feat):
+                cb.setEnabled(False); cb.setToolTip(tr_("Unter Einstellungen ▸ Funktionen ausgeschaltet"))
+            cb.toggled.connect(lambda on, k=key: win.set_ctl_shown(k, on))
+            cg.addWidget(cb, i // 3, i % 3)
+            self.ctl_cb[key] = cb
+        form.addRow(tr_("Buttons unten rechts"), cw)
+        chh = QLabel(tr_("Auch per Rechtsklick auf die Buttons. Die Reihenfolge änderst du, indem du sie mit der Maus verschiebst."))
+        chh.setObjectName("hint"); chh.setWordWrap(True)
+        form.addRow("", chh)
         self.tips = QCheckBox(tr_("Kurzinfos über Buttons und Symbolen anzeigen"))
         self.tips.setChecked(win.settings.value("ui/tips_buttons", True, type=bool))
         self.tips.toggled.connect(lambda v: win.settings.setValue("ui/tips_buttons", v))
@@ -14426,6 +14440,7 @@ class SettingsDialog(QDialog):
         # Schnellwahl des Ausgabegeräts unten in der Navigation
         self.s_outbtn = QCheckBox(tr_("Button für das Ausgabegerät unten rechts anzeigen"))
         self.s_outbtn.setChecked(win.settings.value("audio/outdev_button", True, type=bool))
+        self._outbtn0 = self.s_outbtn.isChecked()
         sv.addWidget(self.s_outbtn)
         self.s_outlist = QListWidget(); self.s_outlist.setObjectName("outdevList")
         self.s_outlist.setFixedHeight(110); self.s_outlist.setEnabled(self.s_outbtn.isChecked())
@@ -14649,7 +14664,8 @@ class SettingsDialog(QDialog):
             w.settings.setValue("audio/device", out[0]); w.settings.setValue("audio/bitperfect", out[1])
             w.settings.setValue("audio/crossfade", out[2]); w.settings.setValue("audio/xf_album_gapless", out[3])
             w.apply_output_settings()
-        w.settings.setValue("audio/outdev_button", self.s_outbtn.isChecked())
+        if self.s_outbtn.isChecked() != self._outbtn0:            # sonst gilt, was unter Darstellung eingestellt wurde
+            w.settings.setValue("audio/outdev_button", self.s_outbtn.isChecked())
         if self._outlist_filled:
             keep_hidden = [n for n in w.outdev_hidden()          # gerade nicht angeschlossene bleiben ausgeblendet
                            if not any(self.s_outlist.item(i).data(Qt.UserRole) == n for i in range(self.s_outlist.count()))]
@@ -15522,8 +15538,7 @@ class MainWindow(QMainWindow):
 
     def _has_video_changed(self, v):
         self.video.set_has_video(v)
-        self.btn_lyrics.setVisible(not v and self.feat("lyrics"))
-        self.btn_info.setVisible(not v and self.feat("artistinfo"))
+        self._sync_ctl_buttons()
         self._update_np_vis()
         self._update_lyrics_panel()
         if v:
@@ -16377,9 +16392,7 @@ class MainWindow(QMainWindow):
             self.lyrics_on = False; self.btn_lyrics.setChecked(False)
         if not self.feat("artistinfo") and self.info_on:
             self.info_on = False; self.btn_info.setChecked(False)
-        vid = self.video.has_video
-        self.btn_lyrics.setVisible(self.feat("lyrics") and not vid)
-        self.btn_info.setVisible(self.feat("artistinfo") and not vid)
+        self._sync_ctl_buttons()
         self._update_lyrics_panel()
         had = self.jf is not None
         self._jf_setup()
@@ -18061,10 +18074,6 @@ class MainWindow(QMainWindow):
         self.btn_lyrics.setChecked(self.lyrics_on)
         self.btn_info = self._icon_btn("artistinfo", 18, tr_("Infos zum Interpreten (Strg+I)"), self.toggle_info, True, "ctl")
         self.btn_info.setChecked(self.info_on)
-        if not self.feat("lyrics"):
-            self.btn_lyrics.hide()
-        if not self.feat("artistinfo"):
-            self.btn_info.hide()
         self.btn_sleep = QToolButton(); self.btn_sleep.setObjectName("ctl")
         self.btn_sleep.setIcon(make_icon("moon", 16)); self.btn_sleep.setIconSize(QSize(16, 16))
         self.btn_sleep.setToolButtonStyle(Qt.ToolButtonTextBesideIcon)
@@ -18091,6 +18100,9 @@ class MainWindow(QMainWindow):
                                                ("outdev", self.btn_outdev), ("eq", self.btn_eq),
                                                ("mini", self.btn_mini)], self.settings, "ui/ctl_order", self)
         self._ctl_level = 0
+        self._sync_ctl_buttons()
+        rightw.setContextMenuPolicy(Qt.CustomContextMenu)       # Rechtsklick: Buttons ein-/ausblenden
+        rightw.customContextMenuRequested.connect(lambda pos, w=rightw: self._ctl_menu(w.mapToGlobal(pos)))
         rl.addWidget(extras); rl.addWidget(self.btn_mode)
         row.addWidget(rightw)
         v.addLayout(row)
@@ -19782,6 +19794,50 @@ class MainWindow(QMainWindow):
             out.append((n, d))
         return out
 
+    # ── Buttons unten rechts ein- und ausblenden ─────────────────────────
+    def ctl_buttons(self):
+        """Die ausblendbaren Buttons unten rechts: (Schlüssel, Name, Funktion aus Einstellungen ▸ Funktionen)."""
+        return [("info", tr_("Infos zum Interpreten"), "artistinfo"), ("lyrics", tr_("Songtext"), "lyrics"),
+                ("outdev", tr_("Ausgabegerät"), ""), ("eq", tr_("Equalizer"), ""), ("mini", tr_("Mini-Player"), "")]
+
+    def ctl_shown(self, key):
+        if key == "outdev":                              # hatte schon vorher eine eigene Einstellung
+            return self.settings.value("audio/outdev_button", True, type=bool)
+        hid = self.settings.value("ui/ctl_hidden", []) or []
+        return key not in ([hid] if isinstance(hid, str) else list(hid))
+
+    def set_ctl_shown(self, key, on):
+        if key == "outdev":
+            self.settings.setValue("audio/outdev_button", bool(on))
+        else:
+            hid = self.settings.value("ui/ctl_hidden", []) or []
+            hid = [hid] if isinstance(hid, str) else list(hid)
+            hid = [k for k in hid if k != key] + ([] if on else [key])
+            self.settings.setValue("ui/ctl_hidden", hid)
+        self._sync_ctl_buttons()
+
+    def _sync_ctl_buttons(self):
+        if not hasattr(self, "btn_mini"):
+            return
+        vid = bool(getattr(self, "video", None) and self.video.has_video)
+        self.btn_info.setVisible(self.feat("artistinfo") and not vid and self.ctl_shown("info"))
+        self.btn_lyrics.setVisible(self.feat("lyrics") and not vid and self.ctl_shown("lyrics"))
+        self.btn_eq.setVisible(self.ctl_shown("eq"))
+        self.btn_mini.setVisible(self.ctl_shown("mini"))
+        self._update_outdev_btn()
+
+    def _ctl_menu(self, gpos):
+        m = QMenu(self)
+        hd = m.addAction(tr_("Buttons anzeigen")); hd.setEnabled(False)
+        for key, label, feat in self.ctl_buttons():
+            a = m.addAction(label); a.setCheckable(True); a.setChecked(self.ctl_shown(key))
+            if feat and not self.feat(feat):
+                a.setEnabled(False)                       # Funktion ist ganz ausgeschaltet
+            a.toggled.connect(lambda on, k=key: self.set_ctl_shown(k, on))
+        m.addSeparator()
+        m.addAction(tr_("Reihenfolge: Buttons mit der Maus verschieben")).setEnabled(False)
+        m.exec(gpos)
+
     def outdev_hidden(self):
         v = self.settings.value("audio/outdev_hidden", []) or []
         return [v] if isinstance(v, str) else list(v)
@@ -19789,9 +19845,9 @@ class MainWindow(QMainWindow):
     def _update_outdev_btn(self):
         if not hasattr(self, "btn_outdev"):
             return
-        on = self.settings.value("audio/outdev_button", True, type=bool)
+        on = self.ctl_shown("outdev")
         self.btn_outdev.setVisible(on)
-        if not on:
+        if not on or not hasattr(self, "player"):
             return
         dev = self.player.device or "auto"
         name = tr_("Systemstandard") if dev == "auto" else self.player.device_label(dev)

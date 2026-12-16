@@ -5,6 +5,7 @@
 ## Next version (in progress)
 
 ### Improvements
+- **Show or hide the bottom-right buttons:** right-click the buttons or go to Settings ▸ Appearance to hide each one individually – artist info, lyrics, output device, equalizer and mini player.
 - **No video after a restart:** if a video was playing when you closed NeoNote, it isn’t picked up again on the next start – just pressing play no longer drops you into the middle of a film. Music in the queue is kept. Resuming still works by double-clicking the video in the library. If you want the video reopened on start, turn that on under Settings ▸ Video.
 - **Info and lyrics at the same time:** both buttons can now be on together. In the library, playlist, artist info and lyrics are stacked on the right – each can be shown or hidden on its own, the dividers can be dragged and are remembered. In “Now playing”, the info sits above the lyrics (with less height, the lyrics take priority).
 - **Customise “Now playing”** under Settings ▸ Appearance: visualization, cover size (small, medium, large), cover shape (square, rounded, round), reflection on or off, and lyrics and info to the right or left of the cover.

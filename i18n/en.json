@@ -1048,5 +1048,11 @@
  "Abgerundet": "Rounded",
  "Rund": "Round",
  "Rechts neben dem Cover": "Right of the cover",
- "Links neben dem Cover": "Left of the cover"
+ "Links neben dem Cover": "Left of the cover",
+ "Auch per Rechtsklick auf die Buttons. Die Reihenfolge änderst du, indem du sie mit der Maus verschiebst.": "Also via right-click on the buttons. To change the order, drag them with the mouse.",
+ "Ausgabegerät": "Output device",
+ "Buttons anzeigen": "Show buttons",
+ "Buttons unten rechts": "Buttons bottom right",
+ "Reihenfolge: Buttons mit der Maus verschieben": "Order: drag the buttons with the mouse",
+ "Unter Einstellungen ▸ Funktionen ausgeschaltet": "Turned off under Settings ▸ Features"
 }

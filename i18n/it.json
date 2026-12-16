@@ -1048,5 +1048,11 @@
  "Abgerundet": "Arrotondata",
  "Rund": "Rotonda",
  "Rechts neben dem Cover": "A destra della copertina",
- "Links neben dem Cover": "A sinistra della copertina"
+ "Links neben dem Cover": "A sinistra della copertina",
+ "Auch per Rechtsklick auf die Buttons. Die Reihenfolge änderst du, indem du sie mit der Maus verschiebst.": "Anche con il clic destro sui pulsanti. Per cambiare l’ordine, trascinali con il mouse.",
+ "Ausgabegerät": "Dispositivo di uscita",
+ "Buttons anzeigen": "Mostra pulsanti",
+ "Buttons unten rechts": "Pulsanti in basso a destra",
+ "Reihenfolge: Buttons mit der Maus verschieben": "Ordine: trascina i pulsanti con il mouse",
+ "Unter Einstellungen ▸ Funktionen ausgeschaltet": "Disattivato in Impostazioni ▸ Funzioni"
 }

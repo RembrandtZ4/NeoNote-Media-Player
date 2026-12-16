@@ -1048,5 +1048,11 @@
  "Abgerundet": "Redondeada",
  "Rund": "Redonda",
  "Rechts neben dem Cover": "A la derecha de la portada",
- "Links neben dem Cover": "A la izquierda de la portada"
+ "Links neben dem Cover": "A la izquierda de la portada",
+ "Auch per Rechtsklick auf die Buttons. Die Reihenfolge änderst du, indem du sie mit der Maus verschiebst.": "También con clic derecho sobre los botones. Para cambiar el orden, arrástralos con el ratón.",
+ "Ausgabegerät": "Dispositivo de salida",
+ "Buttons anzeigen": "Mostrar botones",
+ "Buttons unten rechts": "Botones abajo a la derecha",
+ "Reihenfolge: Buttons mit der Maus verschieben": "Orden: arrastra los botones con el ratón",
+ "Unter Einstellungen ▸ Funktionen ausgeschaltet": "Desactivado en Ajustes ▸ Funciones"
 }

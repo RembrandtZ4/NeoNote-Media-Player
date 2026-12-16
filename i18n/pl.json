@@ -1048,5 +1048,11 @@
  "Abgerundet": "Zaokrąglona",
  "Rund": "Okrągła",
  "Rechts neben dem Cover": "Na prawo od okładki",
- "Links neben dem Cover": "Na lewo od okładki"
+ "Links neben dem Cover": "Na lewo od okładki",
+ "Auch per Rechtsklick auf die Buttons. Die Reihenfolge änderst du, indem du sie mit der Maus verschiebst.": "Także przez kliknięcie prawym przyciskiem na przyciski. Aby zmienić kolejność, przeciągnij je myszą.",
+ "Ausgabegerät": "Urządzenie wyjściowe",
+ "Buttons anzeigen": "Pokaż przyciski",
+ "Buttons unten rechts": "Przyciski w prawym dolnym rogu",
+ "Reihenfolge: Buttons mit der Maus verschieben": "Kolejność: przeciągnij przyciski myszą",
+ "Unter Einstellungen ▸ Funktionen ausgeschaltet": "Wyłączone w Ustawienia ▸ Funkcje"
 }

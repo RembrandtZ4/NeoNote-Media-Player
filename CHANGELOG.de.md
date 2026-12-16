@@ -5,6 +5,7 @@
 ## Nächste Version (in Arbeit)
 
 ### Verbesserungen
+- **Buttons unten rechts ein- und ausblenden:** Per Rechtsklick auf die Buttons oder unter Einstellungen ▸ Darstellung lässt sich jeder einzeln ausblenden – Interpreten-Infos, Songtext, Ausgabegerät, Equalizer und Mini-Player.
 - **Kein Video mehr nach dem Neustart:** Lief beim Schließen ein Video, nimmt NeoNote es beim nächsten Start nicht wieder auf – wer einfach auf Abspielen drückt, landet nicht mehr mitten in einem Film. Musik in der Warteschlange bleibt erhalten. Weiterschauen geht wie gewohnt per Doppelklick auf das Video in der Bibliothek. Wer das Video beim Start wieder geöffnet haben möchte, schaltet das unter Einstellungen ▸ Video ein.
 - **Infos und Songtext gleichzeitig:** Beide Buttons lassen sich jetzt zusammen einschalten. In der Bibliothek stehen rechts Wiedergabeliste, Interpreten-Infos und Songtext untereinander – jeder Bereich einzeln ein- und ausblendbar, die Trennlinien verschiebbar und gemerkt. In „Wird gespielt“ stehen die Infos über dem Songtext (bei wenig Höhe hat der Songtext Vorrang).
 - **„Wird gespielt“ gestalten** unter Einstellungen ▸ Darstellung: Visualisierung, Covergröße (klein, mittel, groß), Coverform (eckig, abgerundet, rund), Spiegelung an oder aus und Songtext und Infos rechts oder links neben dem Cover.

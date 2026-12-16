@@ -1048,5 +1048,11 @@
  "Abgerundet": "Скруглённая",
  "Rund": "Круглая",
  "Rechts neben dem Cover": "Справа от обложки",
- "Links neben dem Cover": "Слева от обложки"
+ "Links neben dem Cover": "Слева от обложки",
+ "Auch per Rechtsklick auf die Buttons. Die Reihenfolge änderst du, indem du sie mit der Maus verschiebst.": "Также через правый клик по кнопкам. Чтобы изменить порядок, перетащите их мышью.",
+ "Ausgabegerät": "Устройство вывода",
+ "Buttons anzeigen": "Показывать кнопки",
+ "Buttons unten rechts": "Кнопки справа внизу",
+ "Reihenfolge: Buttons mit der Maus verschieben": "Порядок: перетащите кнопки мышью",
+ "Unter Einstellungen ▸ Funktionen ausgeschaltet": "Отключено в Настройки ▸ Функции"
 }

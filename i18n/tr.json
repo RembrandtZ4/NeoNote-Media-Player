@@ -1048,5 +1048,11 @@
  "Abgerundet": "Yuvarlatılmış",
  "Rund": "Yuvarlak",
  "Rechts neben dem Cover": "Kapağın sağında",
- "Links neben dem Cover": "Kapağın solunda"
+ "Links neben dem Cover": "Kapağın solunda",
+ "Auch per Rechtsklick auf die Buttons. Die Reihenfolge änderst du, indem du sie mit der Maus verschiebst.": "Düğmelere sağ tıklayarak da yapılabilir. Sırayı değiştirmek için fareyle sürükleyin.",
+ "Ausgabegerät": "Çıkış aygıtı",
+ "Buttons anzeigen": "Düğmeleri göster",
+ "Buttons unten rechts": "Sağ alttaki düğmeler",
+ "Reihenfolge: Buttons mit der Maus verschieben": "Sıra: düğmeleri fareyle sürükleyin",
+ "Unter Einstellungen ▸ Funktionen ausgeschaltet": "Ayarlar ▸ Özellikler altında kapalı"
 }
