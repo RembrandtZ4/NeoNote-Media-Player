@@ -8235,12 +8235,27 @@ class ReviewOverlay(QWidget):
         f = QFont(self.font()); f.setPixelSize(max(8, int(px))); f.setWeight(weight)
         return f
 
+    def _fit(self, text, px, weight, rect):
+        """Schriftgröße, bei der der Text (mit Umbruch) ganz in das Rechteck passt – lange Titel werden kleiner."""
+        ck = ("fit", text, int(px), weight, int(rect.width()), int(rect.height()))
+        if ck not in self._bg_cache:
+            size = px
+            while size > px * 0.4:
+                br = QFontMetrics(self._font(size, weight)).boundingRect(
+                    QRect(0, 0, int(rect.width()), 100000), Qt.TextWordWrap | Qt.AlignHCenter, text)
+                if br.height() <= rect.height() and br.width() <= rect.width():
+                    break
+                size *= 0.92
+            self._bg_cache[ck] = size
+        return self._bg_cache[ck]
+
     def _text(self, p, rect, text, px, weight=QFont.Normal, color=QColor(255, 255, 255), align=Qt.AlignCenter, k=0):
         a = self._appear(k)
         if a <= 0:
             return
         p.save(); p.setOpacity(p.opacity() * a); p.translate(0, 18 * (1 - a))
-        p.setFont(self._font(px, weight)); p.setPen(color)
+        f = self._font(self._fit(text, px, weight, rect), weight)
+        p.setFont(f); p.setPen(color)
         p.drawText(rect, align | Qt.TextWordWrap, text)
         p.restore()
 
@@ -8272,7 +8287,7 @@ class ReviewOverlay(QWidget):
 
     def _paint_card(self, p, c, w, h):
         u = min(w, h) / 100.0
-        cw = min(w * 0.86, 1100)
+        cw = min(w * 0.86, 1300)
         x0 = (w - cw) / 2
         white, soft = QColor(255, 255, 255), QColor(255, 255, 255, 190)
         acc = self._palette(c.get("bg", ""))[0].lighter(125)
@@ -8301,19 +8316,20 @@ class ReviewOverlay(QWidget):
             self._text(p, QRectF(x0, h * 0.10, cw, 6 * u), tr_("Dein Interpret Nummer 1"), 3.6 * u, QFont.DemiBold, acc, k=0)
             s = min(40 * u, h * 0.40)
             self._cover(p, c["cover"], QRectF((w - s) / 2, h * 0.19, s, s), rnd=True, k=1)
-            self._text(p, QRectF(x0, h * 0.19 + s + 3 * u, cw, 11 * u), c["name"], 7.5 * u, QFont.Bold, white, k=2)
-            self._text(p, QRectF(x0, h * 0.19 + s + 13 * u, cw, 6 * u),
+            self._text(p, QRectF(x0, h * 0.19 + s + 3 * u, cw, 15 * u), c["name"], 7.5 * u, QFont.Bold, white, k=2)
+            self._text(p, QRectF(x0, h * 0.19 + s + 18.5 * u, cw, 6 * u),
                        tr_("{0} Wiedergaben · {1}").format(fmt_int(c["plays"]), fmt_hours(c["secs"])) if not self.per[0] == "all"
                        else tr_("{0} Wiedergaben").format(fmt_int(c["plays"])), 3 * u, color=soft, k=3)
         elif kind in ("track", "album"):
             head = tr_("Dein Song Nummer 1") if kind == "track" else tr_("Dein Album Nummer 1")
             self._text(p, QRectF(x0, h * 0.10, cw, 6 * u), head, 3.6 * u, QFont.DemiBold, acc, k=0)
-            s = min(42 * u, h * 0.42)
-            self._cover(p, c["cover"], QRectF((w - s) / 2, h * 0.19, s, s), k=1)
-            self._text(p, QRectF(x0, h * 0.19 + s + 3 * u, cw, 11 * u), c["title"], 6.5 * u, QFont.Bold, white, k=2)
-            self._text(p, QRectF(x0, h * 0.19 + s + 11.5 * u, cw, 6 * u), c["artist"], 3.6 * u, QFont.Normal, soft, k=3)
+            s = min(38 * u, h * 0.38)
+            y = h * 0.18 + s + 2.5 * u
+            self._text(p, QRectF(x0, y, cw, 15 * u), c["title"], 6.5 * u, QFont.Bold, white, k=2)   # bis zu zwei Zeilen
+            self._cover(p, c["cover"], QRectF((w - s) / 2, h * 0.18, s, s), k=1)
+            self._text(p, QRectF(x0, y + 15.5 * u, cw, 5.5 * u), c["artist"], 3.6 * u, QFont.Normal, soft, k=3)
             n = int(round(self._count(c["plays"], 4, 900)))
-            self._text(p, QRectF(x0, h * 0.19 + s + 18 * u, cw, 6 * u), tr_("{0}× gehört").format(fmt_int(n)),
+            self._text(p, QRectF(x0, y + 21.5 * u, cw, 5.5 * u), tr_("{0}× gehört").format(fmt_int(n)),
                        3.2 * u, QFont.DemiBold, acc, k=4)
         elif kind == "list":
             self._text(p, QRectF(x0, h * 0.12, cw, 8 * u), c["head"], 5.5 * u, QFont.Bold, white, k=0)
