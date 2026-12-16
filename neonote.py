@@ -174,7 +174,7 @@ import random
 import subprocess
 import sys
 import queue
-from datetime import timedelta
+from datetime import timedelta, date as _date
 import threading
 import time
 import unicodedata
@@ -183,11 +183,11 @@ import urllib.error
 import urllib.parse
 import urllib.request
 from difflib import SequenceMatcher
-from collections import OrderedDict, defaultdict, deque
+from collections import Counter, OrderedDict, defaultdict, deque
 from pathlib import Path
 
 import mutagen
-from PySide6.QtCore import (QVariantAnimation, QParallelAnimationGroup, QDate, QMimeData, QTime, QPropertyAnimation, QEasingCurve, QProcess, QAbstractItemModel, QBuffer, QEvent, QFileSystemWatcher, QLocale, QObject, QItemSelection,
+from PySide6.QtCore import (QElapsedTimer, QVariantAnimation, QParallelAnimationGroup, QDate, QMimeData, QTime, QPropertyAnimation, QEasingCurve, QProcess, QAbstractItemModel, QBuffer, QEvent, QFileSystemWatcher, QLocale, QObject, QItemSelection,
                             QItemSelectionModel, QModelIndex, QPoint, QPointF, QRect,
                             QRectF, QSettings, QSize, Qt, QThread, QTimer,
                             QUrl, Signal, qVersion)
@@ -259,6 +259,7 @@ def read_json_file(path, default=None):
 
 LIB_FILE = DATA_DIR / "library.json"
 STATS_FILE = DATA_DIR / "stats.json"
+HISTORY_DIR = DATA_DIR / "history"            # Hörverlauf für Statistik und Jahresrückblick, eine Datei pro Jahr
 OVERRIDES_FILE = DATA_DIR / "overrides.json"
 HIDDEN_FILE = DATA_DIR / "hidden.json"
 JF_CACHE_FILE = DATA_DIR / "jellyfin.json"
@@ -7567,6 +7568,882 @@ class CheckWorker(QThread):
         self.done.emit(res)
 
 
+# ════════════════════════════════════════════════════════════════════════════
+#  Hörstatistik und Jahresrückblick
+# ════════════════════════════════════════════════════════════════════════════
+def summarize_listening(items):
+    """items: (Pfad, Wiedergaben, Sekunden, Interpret, Titel, Album, Albuminterpret, Genre, Cover, Zeitpunkt|None).
+    Ergebnis: Summen, Bestenlisten und Verteilungen für Statistik und Rückblick."""
+    from collections import defaultdict
+    tracks, artists, albums, genres = {}, defaultdict(lambda: [0, 0.0, Counter()]), {}, defaultdict(lambda: [0, 0.0])
+    months, hours, wdays, days = [0.0] * 12, [0.0] * 24, [0.0] * 7, defaultdict(float)
+    secs = plays = 0
+    first = last = None
+    for path, n, sec, artist, title, album, aa, genre, cover, ts in items:
+        plays += n; secs += sec
+        tr = tracks.setdefault(path, [0, 0.0, artist, title, cover, path])
+        tr[0] += n; tr[1] += sec
+        if artist and artist not in UNKNOWN:
+            a = artists[artist]; a[0] += n; a[1] += sec; a[2][cover] += n
+        if album and album not in UNKNOWN and cover:
+            al = albums.setdefault(cover, [0, 0.0, album, aa or artist])
+            al[0] += n; al[1] += sec
+        if genre and genre not in UNKNOWN:
+            g = genres[genre]; g[0] += n; g[1] += sec
+        if ts:
+            lt = time.localtime(ts)
+            months[lt.tm_mon - 1] += sec; hours[lt.tm_hour] += sec; wdays[lt.tm_wday] += sec
+            days[(lt.tm_year, lt.tm_mon, lt.tm_mday)] += sec
+            first = ts if first is None else min(first, ts); last = ts if last is None else max(last, ts)
+    rank = lambda d: sorted(d.items(), key=lambda kv: (-kv[1][0], -kv[1][1]))
+    streak = best = 0
+    prev = None
+    for d in sorted(days):
+        cur = _date(*d)
+        streak = streak + 1 if prev is not None and (cur - prev).days == 1 else 1
+        best = max(best, streak); prev = cur
+    top_day = max(days.items(), key=lambda kv: kv[1]) if days else None
+    return {
+        "secs": secs, "plays": plays, "n_tracks": len(tracks), "n_artists": len(artists), "n_albums": len(albums),
+        "tracks": [v for _k, v in rank(tracks)],
+        "artists": [(k, v[0], v[1], v[2].most_common(1)[0][0] if v[2] else "") for k, v in rank(artists)],
+        "albums": [(k, *v) for k, v in rank(albums)],
+        "genres": [(k, *v) for k, v in rank(genres)],
+        "months": months, "hours": hours, "wdays": wdays, "n_days": len(days), "streak": best, "top_day": top_day,
+        "first": first, "last": last, "timed": bool(days),
+    }
+
+
+def _loc():
+    return QLocale(LANG) if LANG else QLocale()
+
+
+def fmt_hours(secs):
+    h = secs / 3600
+    if h < 1:
+        return tr_("{0} Min.").format(max(0, int(round(secs / 60))))
+    return tr_("{0} Std.").format(_loc().toString(h, "f", 1) if h < 10 else _loc().toString(int(round(h))))
+
+
+def fmt_int(n):
+    return _loc().toString(int(n))
+
+
+class StatTile(QWidget):
+    def __init__(self, label):
+        super().__init__()
+        self.label, self.value, self.sub = label, "–", ""
+        self.setMinimumHeight(84)
+        self.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Fixed)
+
+    def set(self, value, sub=""):
+        self.value, self.sub = value, sub
+        self.update()
+
+    def paintEvent(self, _e):
+        p = QPainter(self); p.setRenderHint(QPainter.Antialiasing)
+        r = QRectF(self.rect()).adjusted(0.5, 0.5, -0.5, -0.5)
+        p.setPen(Qt.NoPen); p.setBrush(T.ov(0.05)); p.drawRoundedRect(r, 10, 10)
+        f = QFont(self.font()); f.setPointSizeF(f.pointSizeF() * 0.92); p.setFont(f); p.setPen(T.dim)
+        p.drawText(r.adjusted(16, 12, -12, 0), Qt.AlignLeft | Qt.AlignTop, self.label)
+        f = QFont(self.font()); f.setPointSizeF(f.pointSizeF() * 2.0); f.setWeight(QFont.DemiBold); p.setFont(f)
+        p.setPen(T.fg)
+        p.drawText(r.adjusted(16, 0, -12, -12), Qt.AlignLeft | Qt.AlignBottom, self.value)
+        if self.sub:
+            fm = QFontMetrics(f); w = fm.horizontalAdvance(self.value)
+            f2 = QFont(self.font()); f2.setPointSizeF(f2.pointSizeF() * 0.9); p.setFont(f2); p.setPen(T.dim)
+            p.drawText(r.adjusted(16 + w + 8, 0, -12, -16), Qt.AlignLeft | Qt.AlignBottom, self.sub)
+
+
+class TopList(QWidget):
+    """Bestenliste: Platz, Cover (rund bei Interpreten), Name, Zusatz, Wiedergaben – mit Balken im Hintergrund."""
+    activated = Signal(int)
+    ROW = 46
+
+    def __init__(self, win, title, round_cover=False):
+        super().__init__()
+        self.win, self.title, self.round = win, title, round_cover
+        self.rows, self._hover = [], -1
+        self.setMouseTracking(True)
+        self.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Fixed)
+
+    def set_rows(self, rows):
+        """rows: (Name, Zusatz, Wert-Text, Anteil 0–1, Cover-Schlüssel)"""
+        self.rows = rows
+        self.setFixedHeight(34 + max(1, len(rows)) * self.ROW)
+        self.update()
+
+    def _row_at(self, y):
+        i = int((y - 34) // self.ROW)
+        return i if 0 <= i < len(self.rows) and y >= 34 else -1
+
+    def mouseMoveEvent(self, e):
+        i = self._row_at(e.position().y())
+        if i != self._hover:
+            self._hover = i; self.setCursor(Qt.PointingHandCursor if i >= 0 else Qt.ArrowCursor); self.update()
+
+    def leaveEvent(self, _e):
+        self._hover = -1; self.update()
+
+    def mouseReleaseEvent(self, e):
+        i = self._row_at(e.position().y())
+        if i >= 0 and e.button() == Qt.LeftButton:
+            self.activated.emit(i)
+
+    def paintEvent(self, _e):
+        p = QPainter(self); p.setRenderHint(QPainter.Antialiasing); p.setRenderHint(QPainter.SmoothPixmapTransform)
+        w = self.width()
+        f = QFont(self.font()); f.setWeight(QFont.DemiBold); f.setPointSizeF(f.pointSizeF() * 1.05)
+        p.setFont(f); p.setPen(T.fg)
+        p.drawText(QRectF(2, 0, w, 28), Qt.AlignLeft | Qt.AlignVCenter, self.title)
+        if not self.rows:
+            p.setFont(self.font()); p.setPen(T.dim)
+            p.drawText(QRectF(2, 34, w, self.ROW), Qt.AlignLeft | Qt.AlignVCenter, tr_("Noch nichts gehört"))
+            return
+        dpr = self.devicePixelRatioF()
+        fn, fs = QFont(self.font()), QFont(self.font())
+        fs.setPointSizeF(fs.pointSizeF() * 0.88)
+        fmn, fms = QFontMetrics(fn), QFontMetrics(fs)
+        for i, (name, sub, val, frac, cover) in enumerate(self.rows):
+            y = 34 + i * self.ROW
+            rr = QRectF(0, y + 2, w, self.ROW - 4)
+            p.setPen(Qt.NoPen)
+            if i == self._hover:
+                p.setBrush(T.ov(0.07)); p.drawRoundedRect(rr, 7, 7)
+            p.setBrush(T.acc(0.16 if i else 0.26))
+            p.drawRoundedRect(QRectF(0, y + 2, max(10.0, w * frac), self.ROW - 4), 7, 7)
+            p.setFont(fs); p.setPen(T.dim)
+            p.drawText(QRectF(6, y, 22, self.ROW), Qt.AlignRight | Qt.AlignVCenter, str(i + 1))
+            cs = self.ROW - 12
+            cr = QRectF(36, y + 6, cs, cs)
+            pm = self.win.covers.get_dpr(cover, cs, dpr) if cover else None
+            path = QPainterPath()
+            if self.round:
+                path.addEllipse(cr)
+            else:
+                path.addRoundedRect(cr, 4, 4)
+            p.save(); p.setClipPath(path)
+            if pm is not None and not pm.isNull():
+                p.drawPixmap(cr, pm, QRectF(pm.rect()))
+            else:
+                p.fillRect(cr, T.ov(0.08))
+            p.restore()
+            x = 36 + cs + 10
+            vw = fms.horizontalAdvance(val) + 10
+            p.setFont(fs); p.setPen(T.dim)
+            p.drawText(QRectF(w - vw - 6, y, vw, self.ROW), Qt.AlignRight | Qt.AlignVCenter, val)
+            tw = w - x - vw - 10
+            p.setFont(fn); p.setPen(T.fg)
+            if sub:
+                p.drawText(QRectF(x, y + 5, tw, self.ROW / 2 - 3), Qt.AlignLeft | Qt.AlignVCenter,
+                           fmn.elidedText(name, Qt.ElideRight, int(tw)))
+                p.setFont(fs); p.setPen(T.dim)
+                p.drawText(QRectF(x, y + self.ROW / 2 - 1, tw, self.ROW / 2 - 4), Qt.AlignLeft | Qt.AlignVCenter,
+                           fms.elidedText(sub, Qt.ElideRight, int(tw)))
+            else:
+                p.drawText(QRectF(x, y, tw, self.ROW), Qt.AlignLeft | Qt.AlignVCenter,
+                           fmn.elidedText(name, Qt.ElideRight, int(tw)))
+
+
+class BarChart(QWidget):
+    """Säulendiagramm (Monate, Tageszeit): die stärkste Säule in voller Akzentfarbe."""
+
+    def __init__(self, title, labels, every=1):
+        super().__init__()
+        self.title, self.labels, self.every = title, labels, every
+        self.values = [0.0] * len(labels)
+        self.note = ""
+        self.setFixedHeight(190)
+        self.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Fixed)
+
+    def set_values(self, values, note=""):
+        self.values, self.note = list(values), note
+        self.update()
+
+    def paintEvent(self, _e):
+        p = QPainter(self); p.setRenderHint(QPainter.Antialiasing)
+        w, h = self.width(), self.height()
+        f = QFont(self.font()); f.setWeight(QFont.DemiBold); f.setPointSizeF(f.pointSizeF() * 1.05)
+        p.setFont(f); p.setPen(T.fg)
+        p.drawText(QRectF(2, 0, w, 28), Qt.AlignLeft | Qt.AlignVCenter, self.title)
+        if self.note:
+            fs = QFont(self.font()); fs.setPointSizeF(fs.pointSizeF() * 0.88); p.setFont(fs); p.setPen(T.dim)
+            p.drawText(QRectF(0, 0, w, 28), Qt.AlignRight | Qt.AlignVCenter, self.note)
+        n = len(self.values)
+        top, bot = 40, h - 24
+        mx = max(self.values) if self.values else 0
+        gap = 4 if n > 14 else 8
+        bw = max(2.0, (w - gap * (n - 1)) / n)
+        fs = QFont(self.font()); fs.setPointSizeF(fs.pointSizeF() * 0.82); p.setFont(fs)
+        p.setPen(Qt.NoPen); p.setBrush(T.ov(0.06))
+        p.drawRoundedRect(QRectF(0, bot - 1, w, 1.5), 1, 1)
+        for i, v in enumerate(self.values):
+            x = i * (bw + gap)
+            bh = 0 if mx <= 0 else max(3.0, (bot - top) * v / mx) if v > 0 else 0
+            if bh:
+                p.setPen(Qt.NoPen); p.setBrush(T.acc(1.0 if v == mx else 0.42))
+                p.drawRoundedRect(QRectF(x, bot - bh, bw, bh), min(4, bw / 2), min(4, bw / 2))
+            if i % self.every == 0:
+                p.setPen(T.dim)
+                p.drawText(QRectF(x - 10, bot + 4, bw + 20, 18), Qt.AlignHCenter | Qt.AlignTop, self.labels[i])
+
+
+def month_names(short=True):
+    return [_loc().standaloneMonthName(m, QLocale.ShortFormat if short else QLocale.LongFormat)
+            for m in range(1, 13)]
+
+
+class StatsPage(QWidget):
+    """Ansicht „Statistik“: Hörzeit, Bestenlisten, Verteilung über Monate und Tageszeit."""
+
+    def __init__(self, win):
+        super().__init__()
+        self.win = win
+        self.data = None
+        outer = QVBoxLayout(self); outer.setContentsMargins(0, 0, 0, 0)
+        from PySide6.QtWidgets import QScrollArea
+        sa = QScrollArea(); sa.setWidgetResizable(True); sa.setFrameShape(QFrame.NoFrame)
+        outer.addWidget(sa)
+        body = QWidget(); sa.setWidget(body)
+        lay = QVBoxLayout(body); lay.setContentsMargins(22, 16, 22, 22); lay.setSpacing(14)
+        head = QHBoxLayout()
+        t = QLabel(tr_("Statistik")); t.setObjectName("checkTitle")
+        self.period = QComboBox(); self.period.setMinimumWidth(170)
+        self.period.activated.connect(lambda _i: self.refresh())
+        self.sub = QLabel(""); self.sub.setObjectName("dim")
+        self.btn_review = QPushButton(tr_("Jahresrückblick ansehen")); self.btn_review.setObjectName("accentBtn")
+        self.btn_review.setIcon(make_icon("play", 14, T.on_acc.name()))
+        self.btn_review.clicked.connect(self.open_review)
+        self.btn_more = QToolButton(); self.btn_more.setText("⋯"); self.btn_more.setObjectName("dlgBtn")
+        self.btn_more.setToolTip(tr_("Weitere Optionen")); self.btn_more.setPopupMode(QToolButton.InstantPopup)
+        mm = QMenu(self.btn_more)
+        mm.addAction(tr_("Hörverlauf löschen…"), self.clear_history)
+        self.btn_more.setMenu(mm)
+        head.addWidget(t); head.addSpacing(12); head.addWidget(self.period); head.addSpacing(10)
+        head.addWidget(self.sub, 1); head.addWidget(self.btn_review); head.addWidget(self.btn_more)
+        lay.addLayout(head)
+        self.note = QLabel(""); self.note.setObjectName("hint"); self.note.setWordWrap(True)
+        lay.addWidget(self.note)
+        tiles = QHBoxLayout(); tiles.setSpacing(10)
+        self.t_time, self.t_plays = StatTile(tr_("Hörzeit")), StatTile(tr_("Wiedergaben"))
+        self.t_tracks, self.t_artists = StatTile(tr_("Verschiedene Titel")), StatTile(tr_("Interpreten"))
+        for tl in (self.t_time, self.t_plays, self.t_tracks, self.t_artists):
+            tiles.addWidget(tl, 1)
+        lay.addLayout(tiles)
+        grid = QGridLayout(); grid.setHorizontalSpacing(22); grid.setVerticalSpacing(18)
+        self.l_artists = TopList(win, tr_("Top-Interpreten"), round_cover=True)
+        self.l_tracks = TopList(win, tr_("Top-Titel"))
+        self.l_albums = TopList(win, tr_("Top-Alben"))
+        self.l_artists.activated.connect(self._open_artist)
+        self.l_tracks.activated.connect(self._play_track)
+        self.l_albums.activated.connect(self._open_album)
+        grid.addWidget(self.l_artists, 0, 0, Qt.AlignTop); grid.addWidget(self.l_tracks, 0, 1, Qt.AlignTop)
+        grid.addWidget(self.l_albums, 0, 2, Qt.AlignTop)
+        for c in range(3):
+            grid.setColumnStretch(c, 1)
+        lay.addLayout(grid)
+        charts = QHBoxLayout(); charts.setSpacing(28)
+        self.c_month = BarChart(tr_("Nach Monat"), [m.rstrip(".")[:3] for m in month_names()])
+        self.c_hour = BarChart(tr_("Nach Tageszeit"), [str(h) for h in range(24)], every=3)
+        charts.addWidget(self.c_month, 1); charts.addWidget(self.c_hour, 1)
+        self.charts = QWidget(); self.charts.setLayout(charts); charts.setContentsMargins(0, 6, 0, 0)
+        lay.addWidget(self.charts)
+        self.genres = QLabel(""); self.genres.setObjectName("dim"); self.genres.setWordWrap(True)
+        lay.addWidget(self.genres)
+        lay.addStretch()
+
+    # Zeiträume: Jahre aus dem Verlauf, letzte 30 Tage, gesamt
+    def _fill_periods(self):
+        cur = self.period.currentData()
+        self.period.clear()
+        this = time.localtime().tm_year
+        years = sorted(set(self.win.listen.years()) | {this}, reverse=True)
+        for y in years:
+            self.period.addItem(str(y), ("year", y))
+        self.period.addItem(tr_("Letzte 30 Tage"), ("days", 30))
+        self.period.addItem(tr_("Gesamt"), ("all", 0))
+        if cur is None:
+            cur = ("year", this) if self.win.listen.year(this) else ("all", 0)
+        i = next((k for k in range(self.period.count()) if self.period.itemData(k) == cur), 0)
+        self.period.setCurrentIndex(i)
+
+    def period_items(self, per):
+        """Daten eines Zeitraums. Gesamt nutzt die Wiedergabezahlen (gibt es länger als den Verlauf) –
+        die Hörzeit wird dort aus Wiedergaben × Länge geschätzt."""
+        kind, v = per
+        if kind == "all":
+            lib = {t["path"]: t for t in self.win.local_lib.tracks}
+            items = []
+            for path, d in self.win.stats.data.items():
+                n = d.get("p", 0) if isinstance(d, dict) else 0
+                t = lib.get(path)
+                if n and t is not None and Path(path).suffix.lower() not in VIDEO_EXT:
+                    items.append((path, n, n * (t.get("length") or 0), t.get("artist", ""), t.get("title", ""),
+                                  t.get("album", ""), t.get("albumartist", ""), t.get("genre", ""), t.get("cover", ""),
+                                  None))
+            timed = [self._ev_item(e) for e in self.win.listen.events()]
+            return items, timed
+        if kind == "year":
+            evs = self.win.listen.year(v)
+        else:
+            evs = self.win.listen.events(since=time.time() - v * 86400)
+        items = [self._ev_item(e) for e in evs]
+        return items, items
+
+    @staticmethod
+    def _ev_item(e):
+        return (e[1], 1, e[2], e[3], e[4], e[5], e[6], e[7], e[8], e[0])
+
+    def refresh(self):
+        if self.period.count() == 0:
+            self._fill_periods()
+        per = self.period.currentData() or ("all", 0)
+        items, timed = self.period_items(per)
+        s = summarize_listening(items)
+        tdist = summarize_listening(timed) if timed is not items else s
+        self.data, self.per = s, per
+        est = per[0] == "all"
+        self.t_time.set(("≈ " if est else "") + fmt_hours(s["secs"]))
+        self.t_plays.set(fmt_int(s["plays"]))
+        self.t_tracks.set(fmt_int(s["n_tracks"]))
+        self.t_artists.set(fmt_int(s["n_artists"]))
+        mx = lambda lst: max([r[1] for r in lst] or [1]) or 1
+        plays_txt = lambda n: tr_("{0}×").format(fmt_int(n))
+        m = max([r[0] for r in s["tracks"]] or [1]) or 1
+        self.l_tracks.set_rows([(disp(r[3]) or Path(r[5]).stem, disp(r[2]), plays_txt(r[0]), r[0] / m, r[4])
+                                for r in s["tracks"][:10]])
+        ma = mx(s["artists"])
+        self.l_artists.set_rows([(r[0], fmt_hours(r[2]) if not est else "", plays_txt(r[1]), r[1] / ma, r[3])
+                                 for r in s["artists"][:10]])
+        mal = mx(s["albums"])
+        self.l_albums.set_rows([(r[3], disp(r[4]), plays_txt(r[1]), r[1] / mal, r[0]) for r in s["albums"][:10]])
+        self.charts.setVisible(tdist["timed"])
+        since = time.strftime("%d.%m.%Y", time.localtime(tdist["first"])) if tdist["first"] else ""
+        note = tr_("seit {0}").format(since) if est and since else ""
+        self.c_month.set_values(tdist["months"], note); self.c_hour.set_values(tdist["hours"], note)
+        g = s["genres"][:6]
+        self.genres.setText(tr_("Genres: {0}").format(" · ".join(f"{k} ({fmt_int(n)})" for k, n, _sec in g)) if g else "")
+        hist_on = self.win.feat("stats")
+        if est:
+            self.note.setText(tr_("Gesamt zählt alle Wiedergaben, auch aus der Zeit vor dem Hörverlauf. Die Hörzeit ist "
+                                  "daraus geschätzt (Wiedergaben × Länge)."))
+        elif not s["plays"]:
+            self.note.setText(tr_("Für diesen Zeitraum gibt es noch keinen Hörverlauf. NeoNote zeichnet ab jetzt auf, was "
+                                  "du hörst – unter „Gesamt“ siehst du schon deine Wiedergabezahlen.") if hist_on else
+                              tr_("Der Hörverlauf ist ausgeschaltet (Einstellungen ▸ Funktionen ▸ Hörstatistik)."))
+        else:
+            self.note.setText("")
+        self.note.setVisible(bool(self.note.text()))
+        if s["first"] and not est:
+            self.sub.setText(tr_("{0} Tage mit Musik").format(fmt_int(s["n_days"])))
+        else:
+            self.sub.setText("")
+        yr = per[1] if per[0] == "year" else None
+        self.btn_review.setText(tr_("Jahresrückblick {0}").format(yr) if yr else tr_("Rückblick ansehen"))
+        self.btn_review.setEnabled(s["plays"] > 0)
+        self.win.count_label.setText("")
+
+    def reload(self):
+        self._fill_periods()
+        self.refresh()
+
+    def _open_artist(self, i):
+        self.win.navigate("artist:" + self.data["artists"][i][0])
+
+    def _open_album(self, i):
+        key = self.data["albums"][i][0]
+        if key in self.win.local_lib.albums:
+            self.win.navigate("album:" + key)
+
+    def _play_track(self, i):
+        path = self.data["tracks"][i][5]
+        t = next((x for x in self.win.local_lib.tracks if x["path"] == path), None)
+        if t is not None:
+            self.win.play_tracks([t], 0) if hasattr(self.win, "play_tracks") else None
+        else:
+            self.win.flash(tr_("Diesen Titel gibt es nicht mehr in der Bibliothek."))
+
+    def clear_history(self):
+        if QMessageBox.question(self, tr_("Hörverlauf löschen"),
+                                tr_("Den ganzen Hörverlauf löschen?\n\nStatistik und Jahresrückblick beginnen dann von "
+                                    "vorn. Wiedergabezahlen und Bewertungen bleiben erhalten.")) != QMessageBox.Yes:
+            return
+        self.win.listen.clear()
+        self.reload()
+        self.win.flash(tr_("Der Hörverlauf ist gelöscht."))
+
+    def open_review(self):
+        if self.data and self.data["plays"]:
+            self.win.show_review(self.data, self.per)
+
+
+class ReviewOverlay(QWidget):
+    """Animierter Rückblick im Vollbild-Stil: Karten zum Durchklicken (Hörzeit, Top-Interpret, Song des Jahres …)
+    mit weichgezeichnetem Cover im Hintergrund, Hochzählen und gestaffelt einblendendem Text."""
+    CARD_MS = 8000
+
+    def __init__(self, win, data, per):
+        super().__init__(win.centralWidget())
+        self.win, self.d, self.per = win, data, per
+        self.setAttribute(Qt.WA_OpaquePaintEvent)
+        self.setFocusPolicy(Qt.StrongFocus)
+        self.setMouseTracking(True)
+        self.cards = self._build_cards()
+        self.i, self.prev_i = 0, None
+        self.clock = QElapsedTimer(); self.clock.start()
+        self.t_card = 0                       # ms seit Kartenbeginn
+        self.paused = False
+        self._bg_cache, self._img_cache = {}, {}
+        self._timer = QTimer(self, interval=16, timeout=self._tick)
+        win.centralWidget().installEventFilter(self)
+        self.setGeometry(win.centralWidget().rect())
+        self.show(); self.raise_(); self.setFocus()
+        self._card_start = 0
+        self._timer.start()
+
+    # ── Inhalt ───────────────────────────────────────────────────────────
+    def _build_cards(self):
+        d, per = self.d, self.per
+        kind, v = per
+        if kind == "year":
+            intro = (tr_("Dein Jahr {0}").format(v), tr_("in Musik"))
+        elif kind == "days":
+            intro = (tr_("Deine letzten {0} Tage").format(v), tr_("in Musik"))
+        else:
+            intro = (tr_("Deine Musik"), tr_("alles zusammen"))
+        top_al = d["albums"][0][0] if d["albums"] else ""
+        cards = [dict(kind="intro", bg=top_al, title=intro)]
+        hours = d["secs"] / 3600
+        cards.append(dict(kind="time", bg=d["albums"][1][0] if len(d["albums"]) > 1 else top_al, hours=hours,
+                          plays=d["plays"], est=kind == "all"))
+        if d["artists"]:
+            a = d["artists"][0]
+            cards.append(dict(kind="artist", bg=a[3], name=a[0], plays=a[1], secs=a[2], cover=a[3]))
+            if len(d["artists"]) >= 3:
+                cards.append(dict(kind="list", bg=d["artists"][1][3], head=tr_("Deine Top-Interpreten"), round=True,
+                                  rows=[(r[0], "", r[1], r[3]) for r in d["artists"][:5]]))
+        if d["tracks"]:
+            t = d["tracks"][0]
+            cards.append(dict(kind="track", bg=t[4], title=disp(t[3]) or Path(t[5]).stem, artist=disp(t[2]),
+                              plays=t[0], cover=t[4]))
+            if len(d["tracks"]) >= 3:
+                cards.append(dict(kind="list", bg=d["tracks"][1][4], head=tr_("Deine Top-Songs"), round=False,
+                                  rows=[(disp(r[3]) or Path(r[5]).stem, disp(r[2]), r[0], r[4]) for r in d["tracks"][:5]]))
+        if d["albums"]:
+            a = d["albums"][0]
+            cards.append(dict(kind="album", bg=a[0], title=a[3], artist=disp(a[4]), plays=a[1], cover=a[0]))
+        if d["timed"] and kind != "days":
+            m = max(range(12), key=lambda k: d["months"][k])
+            if d["months"][m] > 0 and sum(1 for x in d["months"] if x > 0) >= 2:
+                cards.append(dict(kind="month", bg=top_al, month=m, values=d["months"]))
+        if d["timed"]:
+            h = max(range(24), key=lambda k: d["hours"][k])
+            blocks = {"morning": range(5, 11), "day": range(11, 17), "evening": range(17, 22),
+                      "night": [22, 23, 0, 1, 2, 3, 4]}
+            blk = max(blocks, key=lambda b: sum(d["hours"][x] for x in blocks[b]) / len(blocks[b]))
+            if blk == "morning":
+                persona, line = tr_("Frühaufsteher"), tr_("Musik gehört bei dir zum Morgen.")
+            elif blk == "day":
+                persona, line = tr_("Tagträumer"), tr_("Tagsüber läuft bei dir die meiste Musik.")
+            elif blk == "evening":
+                persona, line = tr_("Feierabend-Hörer"), tr_("Abends drehst du richtig auf.")
+            else:
+                persona, line = tr_("Nachteule"), tr_("Wenn andere schlafen, läuft bei dir Musik.")
+            cards.append(dict(kind="hour", bg=d["albums"][2][0] if len(d["albums"]) > 2 else top_al, hour=h,
+                              persona=persona, line=line, values=d["hours"]))
+            if d["n_days"] >= 3:
+                cards.append(dict(kind="days", bg=top_al, days=d["n_days"], streak=d["streak"]))
+        if d["genres"]:
+            cards.append(dict(kind="genres", bg=d["albums"][-1][0] if d["albums"] else top_al,
+                              rows=[g[0] for g in d["genres"][:3]]))
+        cards.append(dict(kind="outro", bg=top_al))
+        return cards
+
+    # ── Ablauf ───────────────────────────────────────────────────────────
+    def _tick(self):
+        now = self.clock.elapsed()
+        if self.paused:
+            self._card_start += now - getattr(self, "_last", now)
+        self._last = now
+        self.t_card = now - self._card_start
+        if not self.paused and self.t_card >= self.CARD_MS and self.i < len(self.cards) - 1:
+            self.go(self.i + 1)
+        self.update()
+
+    def go(self, i):
+        i = max(0, min(len(self.cards) - 1, i))
+        if i == self.i:
+            return
+        self.prev_i, self.i = self.i, i
+        self._card_start = self.clock.elapsed(); self.t_card = 0
+
+    def close_review(self):
+        self._timer.stop()
+        self.win.centralWidget().removeEventFilter(self)
+        self.win._review = None
+        self.deleteLater()
+
+    def eventFilter(self, obj, ev):
+        if ev.type() == QEvent.Resize:
+            self.setGeometry(self.win.centralWidget().rect())
+        return False
+
+    def event(self, e):
+        # Tasten des Rückblicks gehen vor die Tastenkürzel des Players (Leertaste, Pfeile …)
+        if e.type() == QEvent.ShortcutOverride and e.key() in (Qt.Key_Escape, Qt.Key_Right, Qt.Key_Left, Qt.Key_Space,
+                                                                Qt.Key_Return, Qt.Key_Enter, Qt.Key_R):
+            e.accept()
+            return True
+        return super().event(e)
+
+    def keyPressEvent(self, e):
+        k = e.key()
+        if k == Qt.Key_Escape:
+            self.close_review()
+        elif k in (Qt.Key_Right, Qt.Key_Space, Qt.Key_Return, Qt.Key_Enter):
+            self.go(self.i + 1) if self.i < len(self.cards) - 1 else (self.close_review() if k != Qt.Key_Space else None)
+        elif k == Qt.Key_Left:
+            self.go(self.i - 1)
+        elif k == Qt.Key_R:
+            self.prev_i = None; self.i = -1; self.go(0)
+        else:
+            super().keyPressEvent(e)
+
+    def _close_rect(self):
+        return QRectF(self.width() - 52, 18, 34, 34)
+
+    def mousePressEvent(self, e):
+        if e.button() == Qt.LeftButton:
+            self._press = e.position(); self.paused = True
+
+    def mouseReleaseEvent(self, e):
+        self.paused = False
+        if e.button() != Qt.LeftButton:
+            return
+        pos = e.position()
+        if self._close_rect().contains(pos):
+            self.close_review()
+        elif self.i == len(self.cards) - 1 and pos.x() > self.width() / 3:
+            self.close_review()
+        elif pos.x() < self.width() / 3:
+            self.go(self.i - 1)
+        else:
+            self.go(self.i + 1)
+
+    def mouseMoveEvent(self, e):
+        self.setCursor(Qt.PointingHandCursor)
+
+    def wheelEvent(self, e):
+        self.go(self.i + (1 if e.angleDelta().y() < 0 else -1))
+
+    # ── Bilder ───────────────────────────────────────────────────────────
+    def _img(self, key, size):
+        ck = (key, size)
+        if ck not in self._img_cache:
+            self._img_cache[ck] = load_cover_image(key, size) if key else None
+        return self._img_cache[ck]
+
+    def _bg(self, key):
+        if key not in self._bg_cache:
+            img = self._img(key, 256)
+            if img is None or img.isNull():
+                self._bg_cache[key] = None
+            else:
+                s = img.scaled(14, 14, Qt.IgnoreAspectRatio, Qt.SmoothTransformation)
+                n = 14
+                while n < 384:
+                    n = min(384, int(n * 1.4) + 2)
+                    s = s.scaled(n, n, Qt.IgnoreAspectRatio, Qt.SmoothTransformation)
+                self._bg_cache[key] = s
+        return self._bg_cache[key]
+
+    def _palette(self, key):
+        try:
+            return self.win.video._vis_palette({"cover": key})
+        except Exception:
+            return [QColor(T.accent), QColor(T.accent).lighter(140), QColor(T.accent).darker(140)]
+
+    # ── Zeichnen ─────────────────────────────────────────────────────────
+    @staticmethod
+    def _ease(x):
+        x = max(0.0, min(1.0, x))
+        return 1 - (1 - x) ** 3
+
+    def _appear(self, k):
+        """Gestaffeltes Einblenden: Element k erscheint nach 250 ms + k·320 ms."""
+        return self._ease((self.t_card - 250 - k * 320) / 650)
+
+    def paintEvent(self, _e):
+        p = QPainter(self)
+        p.setRenderHint(QPainter.Antialiasing); p.setRenderHint(QPainter.SmoothPixmapTransform)
+        p.setRenderHint(QPainter.TextAntialiasing)
+        w, h = self.width(), self.height()
+        p.fillRect(self.rect(), QColor(8, 10, 14))
+        fade = self._ease(self.t_card / 600)
+        if self.prev_i is not None and 0 <= self.prev_i < len(self.cards) and fade < 1:
+            self._paint_bg(p, self.cards[self.prev_i], 1.0, 8000)
+        self._paint_bg(p, self.cards[self.i], fade, self.t_card)
+        # Inhalt: neue Karte gleitet herein, alte gleitet hinaus
+        if self.prev_i is not None and fade < 1:
+            p.save(); p.setOpacity(1 - fade); p.translate(0, -40 * fade)
+            saved = self.t_card; self.t_card = 99999
+            self._paint_card(p, self.cards[self.prev_i], w, h)
+            self.t_card = saved
+            p.restore()
+        p.save(); p.setOpacity(fade); p.translate(0, 30 * (1 - fade))
+        self._paint_card(p, self.cards[self.i], w, h)
+        p.restore()
+        self._paint_chrome(p, w, h)
+
+    def _bg_frame(self, key):
+        """Hintergrund einer Karte fertig zusammengesetzt (Cover weich, Farbschein, abgedunkelt) in Fenstergröße –
+        einmal pro Karte und Größe statt in jedem Bild neu."""
+        w, h = self.width(), self.height()
+        ck = ("frame", key, w, h)
+        if ck in self._bg_cache:
+            return self._bg_cache[ck]
+        dpr = self.devicePixelRatioF()
+        pm = QPixmap(int(w * dpr), int(h * dpr)); pm.setDevicePixelRatio(dpr)
+        p = QPainter(pm); p.setRenderHint(QPainter.SmoothPixmapTransform)
+        img = self._bg(key)
+        if img is not None:
+            side = max(w, h) * 1.12
+            p.drawImage(QRectF((w - side) / 2, (h - side) / 2, side, side), img)
+        else:
+            g = QLinearGradient(0, 0, w, h); g.setColorAt(0, T.accent.darker(220)); g.setColorAt(1, QColor(10, 12, 18))
+            p.fillRect(QRectF(0, 0, w, h), g)
+        pal = self._palette(key)
+        glow = QRadialGradient(QPointF(w * 0.2, h * 1.05), max(w, h) * 0.8)
+        c = QColor(pal[0]); c.setAlpha(110); glow.setColorAt(0, c); glow.setColorAt(1, QColor(0, 0, 0, 0))
+        p.fillRect(QRectF(0, 0, w, h), glow)
+        p.fillRect(QRectF(0, 0, w, h), QColor(6, 8, 12, 150))           # abdunkeln für lesbare Schrift
+        p.end()
+        for k in [k for k in self._bg_cache if k[0] == "frame" and (k[2], k[3]) != (w, h)]:
+            del self._bg_cache[k]                                         # alte Fenstergrößen wegwerfen
+        self._bg_cache[ck] = pm
+        return pm
+
+    def _paint_bg(self, p, card, alpha, t):
+        w, h = self.width(), self.height()
+        pm = self._bg_frame(card.get("bg", ""))
+        z = 1.0 + 0.06 * self._ease(min(1.0, t / self.CARD_MS))          # langsamer Zoom
+        p.save(); p.setOpacity(alpha); p.setRenderHint(QPainter.SmoothPixmapTransform, False)
+        p.drawPixmap(QRectF(w * (1 - z) / 2, h * (1 - z) / 2, w * z, h * z), pm, QRectF(pm.rect()))
+        p.restore()
+
+    def _font(self, px, weight=QFont.Normal):
+        f = QFont(self.font()); f.setPixelSize(max(8, int(px))); f.setWeight(weight)
+        return f
+
+    def _text(self, p, rect, text, px, weight=QFont.Normal, color=QColor(255, 255, 255), align=Qt.AlignCenter, k=0):
+        a = self._appear(k)
+        if a <= 0:
+            return
+        p.save(); p.setOpacity(p.opacity() * a); p.translate(0, 18 * (1 - a))
+        p.setFont(self._font(px, weight)); p.setPen(color)
+        p.drawText(rect, align | Qt.TextWordWrap, text)
+        p.restore()
+
+    def _cover(self, p, key, rect, rnd=False, k=0, shadow=True):
+        a = self._appear(k)
+        if a <= 0:
+            return
+        img = self._img(key, int(rect.width() * self.devicePixelRatioF()) if key else 64)
+        p.save(); p.setOpacity(p.opacity() * a)
+        s = 0.92 + 0.08 * a
+        c = rect.center(); r = QRectF(0, 0, rect.width() * s, rect.height() * s); r.moveCenter(c)
+        if shadow:
+            for i in range(6):
+                sh = r.adjusted(-i * 3, -i * 3 + 10, i * 3, i * 3 + 10)
+                p.setPen(Qt.NoPen); p.setBrush(QColor(0, 0, 0, 26 - i * 4))
+                p.drawEllipse(sh) if rnd else p.drawRoundedRect(sh, 12 + i * 3, 12 + i * 3)
+        path = QPainterPath()
+        path.addEllipse(r) if rnd else path.addRoundedRect(r, 10, 10)
+        p.setClipPath(path)
+        if img is not None and not img.isNull():
+            p.drawImage(r, img)
+        else:
+            p.fillRect(r, QColor(255, 255, 255, 30))
+        p.restore()
+
+    def _count(self, value, k=0, dur=1400):
+        x = self._ease((self.t_card - 250 - k * 320) / dur)
+        return value * x
+
+    def _paint_card(self, p, c, w, h):
+        u = min(w, h) / 100.0
+        cw = min(w * 0.86, 1100)
+        x0 = (w - cw) / 2
+        white, soft = QColor(255, 255, 255), QColor(255, 255, 255, 190)
+        acc = self._palette(c.get("bg", ""))[0].lighter(125)
+        kind = c["kind"]
+        if kind == "intro":
+            self._text(p, QRectF(x0, h * 0.28, cw, 8 * u), "NeoNote", 3.2 * u, QFont.DemiBold, acc, k=0)
+            self._text(p, QRectF(x0, h * 0.36, cw, 14 * u), c["title"][0], 10 * u, QFont.Bold, white, k=1)
+            self._text(p, QRectF(x0, h * 0.50, cw, 10 * u), c["title"][1], 7 * u, QFont.Light, soft, k=2)
+            self._text(p, QRectF(x0, h * 0.70, cw, 6 * u), tr_("Klick oder → für weiter"), 2.4 * u, color=QColor(255, 255, 255, 140), k=4)
+        elif kind == "time":
+            self._text(p, QRectF(x0, h * 0.22, cw, 6 * u), tr_("Du hast"), 4 * u, QFont.Normal, soft, k=0)
+            hv = self._count(c["hours"], 1)
+            big = (_loc().toString(hv, "f", 1) if c["hours"] < 10 else _loc().toString(int(round(hv))))
+            unit = tr_("Stunden") if c["hours"] >= 1 else tr_("Minuten")
+            if c["hours"] < 1:
+                big = _loc().toString(int(round(self._count(c["hours"] * 60, 1))))
+            self._text(p, QRectF(x0, h * 0.30, cw, 22 * u), ("≈ " if c["est"] else "") + big, 18 * u, QFont.Black, acc, k=1)
+            self._text(p, QRectF(x0, h * 0.52, cw, 8 * u), unit + " " + tr_("Musik gehört"), 5.2 * u, QFont.DemiBold, white, k=2)
+            if c["hours"] >= 24:
+                sub = tr_("Das sind {0} Tage rund um die Uhr – mit {1} Wiedergaben.").format(
+                    _loc().toString(c["hours"] / 24, "f", 1), fmt_int(c["plays"]))
+            else:
+                sub = tr_("Verteilt auf {0} Wiedergaben.").format(fmt_int(c["plays"]))
+            self._text(p, QRectF(x0, h * 0.64, cw, 8 * u), sub, 3 * u, color=soft, k=3)
+        elif kind == "artist":
+            self._text(p, QRectF(x0, h * 0.10, cw, 6 * u), tr_("Dein Interpret Nummer 1"), 3.6 * u, QFont.DemiBold, acc, k=0)
+            s = min(40 * u, h * 0.40)
+            self._cover(p, c["cover"], QRectF((w - s) / 2, h * 0.19, s, s), rnd=True, k=1)
+            self._text(p, QRectF(x0, h * 0.19 + s + 3 * u, cw, 11 * u), c["name"], 7.5 * u, QFont.Bold, white, k=2)
+            self._text(p, QRectF(x0, h * 0.19 + s + 13 * u, cw, 6 * u),
+                       tr_("{0} Wiedergaben · {1}").format(fmt_int(c["plays"]), fmt_hours(c["secs"])) if not self.per[0] == "all"
+                       else tr_("{0} Wiedergaben").format(fmt_int(c["plays"])), 3 * u, color=soft, k=3)
+        elif kind in ("track", "album"):
+            head = tr_("Dein Song Nummer 1") if kind == "track" else tr_("Dein Album Nummer 1")
+            self._text(p, QRectF(x0, h * 0.10, cw, 6 * u), head, 3.6 * u, QFont.DemiBold, acc, k=0)
+            s = min(42 * u, h * 0.42)
+            self._cover(p, c["cover"], QRectF((w - s) / 2, h * 0.19, s, s), k=1)
+            self._text(p, QRectF(x0, h * 0.19 + s + 3 * u, cw, 11 * u), c["title"], 6.5 * u, QFont.Bold, white, k=2)
+            self._text(p, QRectF(x0, h * 0.19 + s + 11.5 * u, cw, 6 * u), c["artist"], 3.6 * u, QFont.Normal, soft, k=3)
+            n = int(round(self._count(c["plays"], 4, 900)))
+            self._text(p, QRectF(x0, h * 0.19 + s + 18 * u, cw, 6 * u), tr_("{0}× gehört").format(fmt_int(n)),
+                       3.2 * u, QFont.DemiBold, acc, k=4)
+        elif kind == "list":
+            self._text(p, QRectF(x0, h * 0.12, cw, 8 * u), c["head"], 5.5 * u, QFont.Bold, white, k=0)
+            rows = c["rows"]
+            rh = min(12 * u, h * 0.62 / max(1, len(rows)))
+            lw = min(cw, 92 * u)
+            lx = (w - lw) / 2
+            for i, (name, sub, n, cover) in enumerate(rows):
+                y = h * 0.25 + i * rh
+                a = self._appear(1 + i * 0.6)
+                if a <= 0:
+                    continue
+                p.save(); p.setOpacity(p.opacity() * a); p.translate(40 * (1 - a), 0)
+                p.setFont(self._font(rh * 0.42, QFont.Black)); p.setPen(acc if i == 0 else soft)
+                p.drawText(QRectF(lx, y, rh * 0.9, rh), Qt.AlignLeft | Qt.AlignVCenter, str(i + 1))
+                cs = rh * 0.78
+                self._cover(p, cover, QRectF(lx + rh * 0.9, y + (rh - cs) / 2, cs, cs), rnd=c["round"], k=-5, shadow=False)
+                tx = lx + rh * 0.9 + cs + rh * 0.3
+                tw = lx + lw - tx - rh * 1.25
+                fm = QFontMetrics(self._font(rh * 0.30, QFont.DemiBold))
+                p.setFont(self._font(rh * 0.30, QFont.DemiBold)); p.setPen(white)
+                if sub:
+                    p.drawText(QRectF(tx, y + rh * 0.08, tw, rh * 0.5), Qt.AlignLeft | Qt.AlignBottom,
+                               fm.elidedText(name, Qt.ElideRight, int(tw)))
+                    p.setFont(self._font(rh * 0.24)); p.setPen(soft)
+                    p.drawText(QRectF(tx, y + rh * 0.55, tw, rh * 0.4), Qt.AlignLeft | Qt.AlignTop,
+                               QFontMetrics(self._font(rh * 0.24)).elidedText(sub, Qt.ElideRight, int(tw)))
+                else:
+                    p.drawText(QRectF(tx, y, tw, rh), Qt.AlignLeft | Qt.AlignVCenter, fm.elidedText(name, Qt.ElideRight, int(tw)))
+                p.setFont(self._font(rh * 0.26, QFont.DemiBold)); p.setPen(soft)
+                p.drawText(QRectF(lx + lw - rh * 1.2, y, rh * 1.2, rh), Qt.AlignRight | Qt.AlignVCenter, f"{fmt_int(n)}×")
+                p.restore()
+        elif kind in ("month", "hour"):
+            if kind == "month":
+                names = month_names(short=False)
+                self._text(p, QRectF(x0, h * 0.12, cw, 6 * u), tr_("Dein Monat"), 3.6 * u, QFont.DemiBold, acc, k=0)
+                self._text(p, QRectF(x0, h * 0.19, cw, 14 * u), names[c["month"]], 11 * u, QFont.Black, white, k=1)
+                self._text(p, QRectF(x0, h * 0.33, cw, 6 * u), tr_("In keinem Monat hast du mehr Musik gehört."),
+                           3 * u, color=soft, k=2)
+                labels = [m.rstrip(".")[:3] for m in month_names()]
+                hi = c["month"]
+            else:
+                self._text(p, QRectF(x0, h * 0.12, cw, 6 * u), tr_("Dein Hörtyp"), 3.6 * u, QFont.DemiBold, acc, k=0)
+                self._text(p, QRectF(x0, h * 0.19, cw, 14 * u), c["persona"], 10 * u, QFont.Black, white, k=1)
+                self._text(p, QRectF(x0, h * 0.33, cw, 6 * u),
+                           c["line"] + " " + tr_("Am meisten um {0} Uhr.").format(c["hour"]), 3 * u, color=soft, k=2)
+                labels = [str(i) if i % 3 == 0 else "" for i in range(24)]
+                hi = c["hour"]
+            vals = c["values"]; mx = max(vals) or 1
+            n = len(vals)
+            bw_all = min(cw, 80 * u); bx = (w - bw_all) / 2
+            gap = bw_all * (0.012 if n > 14 else 0.025)
+            bw = (bw_all - gap * (n - 1)) / n
+            base, top = h * 0.82, h * 0.45
+            grow = self._ease((self.t_card - 1100) / 1200)
+            for i, v in enumerate(vals):
+                d = self._ease((self.t_card - 1100 - i * 40) / 900)
+                bh = (base - top) * (v / mx) * d
+                col = QColor(acc) if i == hi else QColor(255, 255, 255, 70)
+                p.setPen(Qt.NoPen); p.setBrush(col)
+                if bh > 0.5:
+                    p.drawRoundedRect(QRectF(bx + i * (bw + gap), base - bh, bw, bh), min(6, bw / 2), min(6, bw / 2))
+                if labels[i] and grow > 0:
+                    p.setOpacity(grow); p.setFont(self._font(1.9 * u)); p.setPen(soft if i != hi else white)
+                    p.drawText(QRectF(bx + i * (bw + gap) - 20, base + 0.8 * u, bw + 40, 4 * u), Qt.AlignHCenter | Qt.AlignTop, labels[i])
+                    p.setOpacity(1.0)
+        elif kind == "days":
+            self._text(p, QRectF(x0, h * 0.20, cw, 6 * u), tr_("Treu dabei"), 3.6 * u, QFont.DemiBold, acc, k=0)
+            self._text(p, QRectF(x0, h * 0.28, cw, 22 * u), fmt_int(round(self._count(c["days"], 1))), 18 * u, QFont.Black, acc, k=1)
+            self._text(p, QRectF(x0, h * 0.50, cw, 8 * u), tr_("Tage mit Musik"), 5.2 * u, QFont.DemiBold, white, k=2)
+            if c["streak"] >= 2:
+                self._text(p, QRectF(x0, h * 0.62, cw, 8 * u),
+                           tr_("Deine längste Serie: {0} Tage am Stück.").format(fmt_int(c["streak"])), 3 * u, color=soft, k=3)
+        elif kind == "genres":
+            self._text(p, QRectF(x0, h * 0.14, cw, 6 * u), tr_("Deine Genres"), 3.6 * u, QFont.DemiBold, acc, k=0)
+            for i, g in enumerate(c["rows"]):
+                px = (12, 8, 6)[i] * u
+                self._text(p, QRectF(x0, h * (0.24 + i * 0.17), cw, px * 1.5), g, px, QFont.Black,
+                           white if i == 0 else QColor(255, 255, 255, 200 - i * 50), k=1 + i)
+        elif kind == "outro":
+            d = self.d
+            self._text(p, QRectF(x0, h * 0.10, cw, 9 * u), tr_("Das war's!"), 7 * u, QFont.Black, white, k=0)
+            cells = [(tr_("Hörzeit"), ("≈ " if self.per[0] == "all" else "") + fmt_hours(d["secs"])),
+                     (tr_("Wiedergaben"), fmt_int(d["plays"]))]
+            if d["artists"]:
+                cells.append((tr_("Top-Interpret"), d["artists"][0][0]))
+            if d["tracks"]:
+                cells.append((tr_("Top-Song"), disp(d["tracks"][0][3]) or Path(d["tracks"][0][5]).stem))
+            if d["albums"]:
+                cells.append((tr_("Top-Album"), d["albums"][0][3]))
+            if d["genres"]:
+                cells.append((tr_("Top-Genre"), d["genres"][0][0]))
+            gw = min(cw, 76 * u); gx = (w - gw) / 2
+            colw, rowh = gw / 2, 12 * u
+            for i, (lab, val) in enumerate(cells):
+                cx, cy = gx + (i % 2) * colw, h * 0.26 + (i // 2) * rowh
+                a = self._appear(1 + i * 0.5)
+                if a <= 0:
+                    continue
+                p.save(); p.setOpacity(p.opacity() * a); p.translate(0, 14 * (1 - a))
+                p.setFont(self._font(2.3 * u)); p.setPen(acc)
+                p.drawText(QRectF(cx, cy, colw - 2 * u, 4 * u), Qt.AlignLeft | Qt.AlignVCenter, lab)
+                f = self._font(4 * u, QFont.Bold); p.setFont(f); p.setPen(white)
+                p.drawText(QRectF(cx, cy + 4 * u, colw - 2 * u, 6 * u), Qt.AlignLeft | Qt.AlignVCenter,
+                           QFontMetrics(f).elidedText(val, Qt.ElideRight, int(colw - 2 * u)))
+                p.restore()
+            self._text(p, QRectF(x0, h * 0.84, cw, 6 * u), tr_("Danke fürs Zuhören.  ·  R: nochmal  ·  Esc: schließen"),
+                       2.4 * u, color=QColor(255, 255, 255, 150), k=5)
+
+    def _paint_chrome(self, p, w, h):
+        """Fortschritt oben (wie bei Stories) und Schließen-Kreuz."""
+        n = len(self.cards)
+        gap, x0, x1 = 6, 24, w - 72
+        sw = (x1 - x0 - gap * (n - 1)) / n
+        for i in range(n):
+            r = QRectF(x0 + i * (sw + gap), 30, sw, 4)
+            p.setPen(Qt.NoPen); p.setBrush(QColor(255, 255, 255, 60)); p.drawRoundedRect(r, 2, 2)
+            f = 1.0 if i < self.i else (min(1.0, self.t_card / self.CARD_MS) if i == self.i else 0)
+            if i == self.i and i == n - 1:
+                f = 1.0
+            if f > 0:
+                p.setBrush(QColor(255, 255, 255, 230)); p.drawRoundedRect(QRectF(r.x(), r.y(), r.width() * f, 4), 2, 2)
+        cr = self._close_rect()
+        p.setBrush(QColor(255, 255, 255, 40)); p.drawEllipse(cr)
+        pen = QPen(QColor(255, 255, 255, 230), 2); pen.setCapStyle(Qt.RoundCap); p.setPen(pen)
+        c = cr.center(); d = 6
+        p.drawLine(QPointF(c.x() - d, c.y() - d), QPointF(c.x() + d, c.y() + d))
+        p.drawLine(QPointF(c.x() + d, c.y() - d), QPointF(c.x() - d, c.y() + d))
+
+
 class CheckPage(QWidget):
     """Ansicht „Bibliothek prüfen“."""
 
@@ -9174,6 +10051,64 @@ class Stats:
         atomic_write_text(STATS_FILE, json.dumps(self.data))
 
 
+class History:
+    """Hörverlauf: ein Eintrag pro gezähltem Titel – [Zeitpunkt, Pfad, gehörte Sekunden, Interpret, Titel, Album,
+    Albuminterpret, Genre, Cover-Schlüssel, Länge]. Die Metadaten stehen mit drin, damit der Rückblick auch dann
+    stimmt, wenn Dateien später umbenannt oder gelöscht werden. Nur lokal, eine JSON-Datei pro Jahr."""
+
+    def __init__(self):
+        self._years = {}                    # Jahr → Liste (bei Bedarf geladen)
+        self._dirty = set()
+        self._timer = QTimer(singleShot=True, interval=4000)
+        self._timer.timeout.connect(self.save)
+
+    def years(self):
+        ys = set(self._years)
+        try:
+            ys |= {int(p.stem) for p in HISTORY_DIR.glob("*.json") if p.stem.isdigit()}
+        except OSError:
+            pass
+        return sorted(ys)
+
+    def year(self, y):
+        if y not in self._years:
+            d = read_json_file(HISTORY_DIR / f"{y}.json", [])
+            self._years[y] = [e for e in d if isinstance(e, list) and len(e) >= 10] if isinstance(d, list) else []
+        return self._years[y]
+
+    def events(self, since=0, until=None):
+        until = until if until is not None else time.time() + 86400
+        y0, y1 = time.localtime(max(since, 0)).tm_year if since else 0, time.localtime(until).tm_year
+        out = []
+        for y in self.years():
+            if (not since or y >= y0) and y <= y1:
+                out += [e for e in self.year(y) if since <= e[0] < until]
+        return out
+
+    def add(self, ev):
+        y = time.localtime(ev[0]).tm_year
+        self.year(y).append(ev)
+        self._dirty.add(y)
+        self._timer.start()
+
+    def save(self):
+        if not self._dirty:
+            return
+        HISTORY_DIR.mkdir(parents=True, exist_ok=True)
+        for y in sorted(self._dirty):
+            atomic_write_text(HISTORY_DIR / f"{y}.json", json.dumps(self._years.get(y, []), ensure_ascii=False,
+                                                                     separators=(",", ":")))
+        self._dirty.clear()
+
+    def clear(self):
+        self._timer.stop(); self._years.clear(); self._dirty.clear()
+        try:
+            for p in HISTORY_DIR.glob("*.json"):
+                p.unlink()
+        except OSError:
+            pass
+
+
 # ════════════════════════════════════════════════════════════════════════════
 #  Cover-Cache
 # ════════════════════════════════════════════════════════════════════════════
@@ -9670,6 +10605,12 @@ def make_icon(name, size=20, color=None):
         p.drawLine(P(.3, .36), P(.66, .16))
         p.setPen(Qt.NoPen); p.setBrush(c); p.drawEllipse(P(.64, .59), .1 * s, .1 * s)
         p.drawRect(QRectF(.24 * s, .52 * s, .18 * s, .04 * s)); p.drawRect(QRectF(.24 * s, .62 * s, .18 * s, .04 * s))
+    elif name == "chart":                  # Statistik: drei Balken auf einer Grundlinie
+        lp = QPen(c, 1.5); lp.setCapStyle(Qt.RoundCap); p.setPen(lp)
+        p.drawLine(P(.16, .82), P(.84, .82))
+        p.setPen(Qt.NoPen); p.setBrush(c)
+        for x, h in ((.22, .26), (.43, .5), (.64, .36)):
+            p.drawRoundedRect(QRectF(x * s, (.76 - h) * s, .14 * s, h * s), 1, 1)
     elif name == "check":                  # Bibliothek prüfen: Klemmbrett mit Haken
         lp = QPen(c, 1.5); lp.setCapStyle(Qt.RoundCap); lp.setJoinStyle(Qt.RoundJoin); p.setPen(lp)
         p.setBrush(Qt.NoBrush)
@@ -11888,13 +12829,14 @@ NAV_DEF = OrderedDict([
     ("auto:new", (tr_("Zuletzt hinzugefügt"), "auto", "item")),
     ("playlists", (tr_("Wiedergabelisten"), "list", "header")),
     ("radio", (tr_("Internetradio"), "radio", "item")),
+    ("stats", (tr_("Statistik"), "chart", "item")),
     ("check", (tr_("Bibliothek prüfen"), "check", "item")),
     ("jellyfin", (tr_("Jellyfin"), "server", "header")),
     ("playing", (tr_("Wird gespielt"), "nowplaying", "item")),
     ("queue", (tr_("Wiedergabeliste"), "queue", "item")),
 ])
 DEFAULT_NAV = ["auto:recent", "artists", "albums", "genres", "songs", "folders", "sep", "autohead", "auto:favs", "auto:top",
-               "auto:new", "sep", "playlists", "sep", "jellyfin", "sep", "radio", "playing", "check", "sep", "queue"]
+               "auto:new", "sep", "playlists", "sep", "jellyfin", "sep", "radio", "stats", "playing", "check", "sep", "queue"]
 
 
 # Funktionen, die sich unter Einstellungen ▸ Funktionen ganz ausschalten lassen: (Schlüssel, Name, Beschreibung)
@@ -11907,8 +12849,10 @@ FEATURES = [
     ("lyrics", tr_("Songtexte"), tr_("Button „Songtext“ (Strg+T) und mitlaufende Texte, auch in „Wird gespielt“.")),
     ("artistinfo", tr_("Infos zum Interpreten"), tr_("Button „Infos zum Interpreten“ (Strg+I) mit Biografie und "
                                                     "ähnlichen Künstlern.")),
+    ("stats", tr_("Hörstatistik"), tr_("Merkt sich, was du wann hörst – für die Statistik und den Jahresrückblick. "
+                                      "Bleibt auf deinem Rechner. Ausgeschaltet wird nichts mehr aufgezeichnet.")),
 ]
-NAV_FEATURE = {"jellyfin": "jellyfin", "radio": "radio"}     # Navigationseintrag → Funktion
+NAV_FEATURE = {"jellyfin": "jellyfin", "radio": "radio", "stats": "stats"}     # Navigationseintrag → Funktion
 
 
 def add_reveal(le):
@@ -15478,6 +16422,8 @@ class MainWindow(QMainWindow):
             self._title_styler = DialogTitleStyler(self)
             QApplication.instance().installEventFilter(self._title_styler)
         self.local_lib, self.stats, self.covers = Library(), Stats(), CoverCache()
+        self.listen = History()
+        self._hist_ev, self._hist_secs, self._hist_t0 = None, 0.0, None
         self.scrobbler = Scrobbler()
         self.scrobbler.configure(self.scrobble_config())
         self.smart = read_json_file(SMART_FILE, [])           # intelligente Wiedergabelisten
@@ -17778,6 +18724,36 @@ class MainWindow(QMainWindow):
                 out.append(a)
         return out
 
+    # ── Hörverlauf ────────────────────────────────────────────────────────
+    def show_review(self, data, per):
+        """Animierten Rückblick über dem ganzen Fenster zeigen."""
+        if getattr(self, "_review", None) is not None:
+            return
+        self._review = ReviewOverlay(self, data, per)
+
+    def _hist_start(self, t):
+        """Titel wurde gezählt: Eintrag für den Hörverlauf vormerken (geschrieben wird beim Titelwechsel)."""
+        if not self.feat("stats") or t.get("stream") or Path(t["path"]).suffix.lower() in VIDEO_EXT:
+            self._hist_ev = None
+            return
+        self._hist_ev = [int(time.time()), t["path"], 0, t.get("artist") or "", t.get("title") or "",
+                         t.get("album") or "", t.get("albumartist") or "", t.get("genre") or "", t.get("cover") or "",
+                         int(t.get("length") or 0)]
+
+    def _hist_flush(self):
+        """Hörzeit des bisherigen Titels abschließen und ihn – falls gezählt – in den Hörverlauf schreiben."""
+        if self._hist_t0 is not None:
+            now = time.monotonic()
+            self._hist_secs += now - self._hist_t0
+            self._hist_t0 = now
+        ev, self._hist_ev = self._hist_ev, None
+        secs, self._hist_secs = self._hist_secs, 0.0
+        if ev is not None:
+            if ev[9]:
+                secs = min(secs, ev[9] * 1.05 + 5)            # Pause mit laufender Uhr o. Ä. nicht mitzählen
+            ev[2] = int(round(secs))
+            self.listen.add(ev)
+
     # ── ReplayGain berechnen ──────────────────────────────────────────────
     def albums_of_tracks(self, tracks):
         """Die ganzen Alben zu ausgewählten Titeln (ReplayGain pro Album braucht alle Titel)."""
@@ -18110,6 +19086,8 @@ class MainWindow(QMainWindow):
         self.stack.addWidget(self.radio)
         self.check = CheckPage(self)
         self.stack.addWidget(self.check)
+        self.statspage = StatsPage(self)
+        self.stack.addWidget(self.statspage)
         self.video = VideoView(self)
         self.video.double_clicked.connect(self.toggle_fullscreen)
         self.video.activity.connect(self._fs_activity)
@@ -18712,6 +19690,8 @@ class MainWindow(QMainWindow):
             parts = [(tr_("Medienbibliothek"), "artists"), (tr_("Internetradio"), None)]
         elif st == "check":
             parts = [(tr_("Medienbibliothek"), "artists"), (tr_("Bibliothek prüfen"), None)]
+        elif st == "stats":
+            parts = [(tr_("Medienbibliothek"), "artists"), (tr_("Statistik"), None)]
         elif st.startswith("album:"):
             a = self.lib.albums.get(st[6:])
             parts += [(tr_("Album"), "albums"), (a["title"] if a else "?", None)]
@@ -18771,6 +19751,12 @@ class MainWindow(QMainWindow):
             self.empty.setText(tr_("Die Jellyfin-Bibliothek wird geladen …") if self.jf else
                                tr_("Noch kein Jellyfin-Server verbunden.\n\nEinstellungen ▸ Jellyfin"))
             self.stack.setCurrentWidget(self.empty)
+            self.count_label.setText("")
+            return
+
+        if st == "stats":
+            self.statspage.reload()
+            self.stack.setCurrentWidget(self.statspage)
             self.count_label.setText("")
             return
 
@@ -20279,6 +21265,7 @@ class MainWindow(QMainWindow):
         self._next_entry = None
         if e is None or not any(x is e for x in self.queue):
             return
+        self._hist_flush()
         self.cur = e
         self._counted = False
         self._end_handled = False
@@ -20333,6 +21320,7 @@ class MainWindow(QMainWindow):
         self._cast_deferred = None
         if e is not self.cur:
             self._save_resume()
+        self._hist_flush()
         pe, self._pending_entry = getattr(self, "_pending_entry", None), None
         if pe is not None and e is not pe:
             # Stelle aus der letzten Sitzung gehört zum alten Titel – nicht auf eine neu geöffnete Datei übertragen
@@ -20979,12 +21967,22 @@ class MainWindow(QMainWindow):
         if not self._counted and self.cur and d > 0 and pos >= min(30000, d * 0.5):
             self._counted = True
             self.stats.add_play(self.cur["t"]["path"])
+            self._hist_start(self.cur["t"])
             self.jf_report_play(self.cur["t"])
             self.track_model.refresh()
             if self.state in ("auto:recent", "auto:top") and not self.np_mode:
                 self._rerender_keep_scroll()              # gerade gezählter Titel gleich oben sichtbar
 
     def _state_changed(self, s):
+        now = time.monotonic()                                # Hörzeit: nur Zeit, in der wirklich gespielt wird
+        if s == QMediaPlayer.PlayingState:
+            if self._hist_t0 is None:
+                self._hist_t0 = now
+        elif self._hist_t0 is not None:
+            self._hist_secs += now - self._hist_t0
+            self._hist_t0 = None
+            if s == QMediaPlayer.StoppedState:
+                self._hist_flush()
         self.btn_play.set_playing(s == QMediaPlayer.PlayingState)
         self._update_vis()
         if self.mpris:
@@ -21920,6 +22918,7 @@ class MainWindow(QMainWindow):
         self.sleep_guard.set(None)
         self.settings.setValue("layout/splitter", self.split.saveState())
         self.settings.setValue("trackview/header", self.tracks.header().saveState())
+        self._hist_flush(); self.listen.save()
         self.stats.save()
         if self.batch:
             self.batch.requestInterruption(); self.batch.wait(3000)
@@ -22152,6 +23151,10 @@ QMainWindow#main {{ background: transparent; }}
     text-align: left; font-size: 10pt; }}
 #root QToolButton#checkCard:hover {{ background: {css(T.ov(0.09))}; }}
 #root QLabel#checkTitle {{ font-size: 14pt; font-weight: 600; }}
+#root QPushButton#accentBtn {{ background: {css(T.accent)}; color: {css(T.on_acc)}; border: none; border-radius: 6px;
+                              padding: 6px 16px; font-weight: 600; }}
+#root QPushButton#accentBtn:hover {{ background: {css(T.accent.lighter(115))}; }}
+#root QPushButton#accentBtn:disabled {{ background: {css(T.ov(0.12))}; color: {css(T.dim)}; }}
 #root QLabel#checkOk {{ color: {css(T.dim)}; }}
 #root QTreeView::indicator {{ width: 14px; height: 14px; border-radius: 3px; border: 1px solid {css(T.ov(0.32))};
     background: {css(T.ov(0.05))}; }}
