@@ -11,6 +11,26 @@ Notizen für den Bau von `NeoNote-Setup-<Version>.exe` ohne Windows-Rechner.
   winrt-Windows.Media.Playback winrt-Windows.Storage winrt-Windows.Storage.Streams`
 - NSIS (`apt install nsis`, Linux-`makensis`)
 
+## Umgebung ohne python.org (nur Paketquellen erreichbar)
+
+- Windows-Python: `micromamba create -p /opt/winpy --platform win-64 -c conda-forge python=3.12`
+  (micromamba selbst als linux-64-Paket von conda-forge). pip fehlt darin: das pip-Wheel nach
+  `Lib/site-packages` entpacken.
+- Wheels unter Linux holen und offline installieren:
+  `pip download --platform win_amd64 --python-version 3.12 --only-binary=:all: <Pakete> pywin32-ctypes`,
+  `pip wheel pefile` (gibt es nur als Quellpaket), dann unter Wine
+  `python -m pip install --no-index --find-links Z:\tmp\whl …`.
+- libmpv-2.dll lässt sich aus dem letzten eigenen Installer holen: `7z e NeoNote-Setup-<v>.exe -r libmpv-2.dll`.
+
+## ICU für Qt ab 6.12
+
+Qt6Core.dll nutzt seit Qt 6.12 die ICU von Windows (`icuuc.dll`, ab Windows 10 1903 im System). Wine 9 hat sie
+nicht – PySide6 lädt dann nicht, und PyInstaller packt still **keine Qt-Plugins** ein (Programm startet nicht).
+Nur für den Bau: ICU von conda-forge (`micromamba … -c conda-forge icu`) und eine kleine Weiterleitungs-DLL
+`icuuc.dll`, die Qts 20 `ucnv_*`-Funktionen auf `icuuc79.<name>_79` umlenkt (mingw, .def-Datei), zusammen mit
+`icuuc79.dll` und `icudt79.dll` nach `drive_c/windows/system32` des Wine-Präfixes. Dort gilt sie als Systembibliothek
+und landet nicht im Installer. Prüfen: `dist/NeoNote/_internal/PySide6/plugins` muss existieren.
+
 ## Stolperfallen
 
 - Wine immer mit minimaler Umgebung starten, sonst Absturz („free(): invalid pointer“):
