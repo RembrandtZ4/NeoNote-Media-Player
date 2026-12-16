@@ -166,6 +166,7 @@ import html
 import json
 import locale
 import calendar
+import array
 import math
 import os
 import platform
@@ -186,17 +187,17 @@ from collections import OrderedDict, defaultdict, deque
 from pathlib import Path
 
 import mutagen
-from PySide6.QtCore import (QParallelAnimationGroup, QDate, QMimeData, QTime, QPropertyAnimation, QEasingCurve, QProcess, QAbstractItemModel, QBuffer, QEvent, QFileSystemWatcher, QLocale, QObject, QItemSelection,
+from PySide6.QtCore import (QVariantAnimation, QParallelAnimationGroup, QDate, QMimeData, QTime, QPropertyAnimation, QEasingCurve, QProcess, QAbstractItemModel, QBuffer, QEvent, QFileSystemWatcher, QLocale, QObject, QItemSelection,
                             QItemSelectionModel, QModelIndex, QPoint, QPointF, QRect,
                             QRectF, QSettings, QSize, Qt, QThread, QTimer,
                             QUrl, Signal, qVersion)
-from PySide6.QtGui import (QCursor, QOpenGLContext, QOffscreenSurface, QSurfaceFormat, QRegion, QAction, QDrag, QHoverEvent, QActionGroup, QColor, QFont, QFontMetrics, QGuiApplication, QLinearGradient, QRadialGradient, QTransform,
+from PySide6.QtGui import (QVector3D, QCursor, QOpenGLContext, QOffscreenSurface, QSurfaceFormat, QRegion, QAction, QDrag, QHoverEvent, QActionGroup, QColor, QFont, QFontMetrics, QGuiApplication, QLinearGradient, QRadialGradient, QTransform,
                            QIcon, QImage, QImageReader, QKeySequence, QPainter,
                            QPainterPath, QPalette, QPen, QPixmap, QPolygonF,
                            QShortcut, QStandardItem, QStandardItemModel, QDesktopServices, QFontDatabase)
 from PySide6.QtMultimedia import QAudioOutput, QMediaMetaData, QMediaPlayer, QVideoSink
 from PySide6.QtNetwork import QLocalServer, QLocalSocket
-from PySide6.QtOpenGL import QOpenGLFramebufferObject
+from PySide6.QtOpenGL import QOpenGLFramebufferObject, QOpenGLShaderProgram, QOpenGLShader, QOpenGLBuffer
 from PySide6.QtWidgets import (QSizePolicy, QPlainTextEdit, QProxyStyle, QStyleFactory, QScrollArea, QTextBrowser, QAbstractButton, QAbstractItemView, QGraphicsOpacityEffect,
                                QApplication, QButtonGroup, QCheckBox,
                                QColorDialog, QComboBox, QDialog,
@@ -561,6 +562,9 @@ def show_in_file_manager(path):
 
 def album_key(artist, album):
     return hashlib.md5(f"{artist.lower()}|{album.lower()}".encode()).hexdigest()
+
+
+COVER_MAX = 800          # gespeicherte Cover: höchstens so groß (bis 1.3.5 waren es 400 – bei Skalierung zu klein)
 
 
 def cover_path(key):
@@ -950,9 +954,10 @@ def save_cover(path, key):
     img = QImage()
     if not img.loadFromData(data):
         return False
-    img = img.scaled(400, 400, Qt.KeepAspectRatio, Qt.SmoothTransformation)
+    if max(img.width(), img.height()) > COVER_MAX:
+        img = img.scaled(COVER_MAX, COVER_MAX, Qt.KeepAspectRatio, Qt.SmoothTransformation)
     COVER_DIR.mkdir(parents=True, exist_ok=True)
-    return img.save(str(cover_path(key)), "JPG", 90)
+    return img.save(str(cover_path(key)), "JPG", 92)
 
 
 def rounded_region(w, h, r):
@@ -984,7 +989,37 @@ class GlassTitle(QFrame):
         self.btn.setIcon(make_icon("close", 14)); self.btn.setToolTip(tr_("Schließen"))
         self.btn.setFocusPolicy(Qt.NoFocus)
         self.btn.clicked.connect(dlg.close)
-        lay.addWidget(self.lbl, 1); lay.addWidget(self.btn)
+        lay.addWidget(self.lbl, 1)
+        fl = dlg.windowFlags()
+        self.bmin = self.bmax = None
+        if fl & Qt.WindowMinimizeButtonHint:
+            self.bmin = self._small("minimize", tr_("Minimieren"), dlg.showMinimized); lay.addWidget(self.bmin)
+        if fl & Qt.WindowMaximizeButtonHint:
+            self.bmax = self._small("maximize", tr_("Maximieren"), self.toggle_max); lay.addWidget(self.bmax)
+        lay.addWidget(self.btn)
+
+    def _small(self, icon, tip, fn):
+        b = QToolButton(); b.setObjectName("glassWin"); b.setIconSize(QSize(14, 14))
+        b.setIcon(make_icon(icon, 14)); b.setToolTip(tip); b.setFocusPolicy(Qt.NoFocus)
+        b.clicked.connect(fn)
+        return b
+
+    def toggle_max(self):
+        d = self.dlg
+        d.showNormal() if d.isMaximized() else d.showMaximized()
+        QTimer.singleShot(0, self.sync_max)
+
+    def sync_max(self):
+        if self.bmax is not None:
+            mx = self.dlg.isMaximized()
+            self.bmax.setIcon(make_icon("restore" if mx else "maximize", 14))
+            self.bmax.setToolTip(tr_("Wiederherstellen") if mx else tr_("Maximieren"))
+
+    def mouseDoubleClickEvent(self, e):
+        if self.bmax is not None and e.button() == Qt.LeftButton:
+            self.toggle_max()
+            return
+        super().mouseDoubleClickEvent(e)
 
     def mousePressEvent(self, e):
         if e.button() == Qt.LeftButton and self.dlg.windowHandle():
@@ -1011,6 +1046,10 @@ class NeoStyle(QProxyStyle):
 
     def styleHint(self, hint, opt=None, widget=None, ret=None):
         if hint == QStyle.StyleHint.SH_DialogButtonBox_ButtonsHaveIcons:
+            return 0
+        if hint == QStyle.StyleHint.SH_Slider_AbsoluteSetButtons:
+            return int(Qt.LeftButton.value) if hasattr(Qt.LeftButton, "value") else 1   # Klick setzt den Griff direkt dorthin
+        if hint == QStyle.StyleHint.SH_Slider_PageSetButtons:
             return 0
         return super().styleHint(hint, opt, widget, ret)
 
@@ -1132,11 +1171,14 @@ class GlassDialogs(QObject):
             if tb is not None:
                 tb.setGeometry(0, 0, obj.width(), GlassTitle.H); tb.raise_()
             if t == QEvent.Show and not ev.spontaneous():
+                self.place(obj)
                 self.animate_in(obj)
             if t == QEvent.Show or not getattr(obj, "_nn_blur_t", None):
                 QTimer.singleShot(0, lambda o=obj: self.blur(o))
             else:
                 obj._nn_blur_t.start()
+        elif t == QEvent.WindowStateChange and getattr(obj, "_nn_title", None):
+            obj._nn_title.sync_max()
         elif t == QEvent.WindowTitleChange and getattr(obj, "_nn_title", None):
             obj._nn_title.lbl.setText(obj.windowTitle())
         elif t in (QEvent.HoverMove, QEvent.MouseButtonPress, QEvent.HoverLeave) and self.resizable(obj):
@@ -1255,6 +1297,23 @@ class GlassDialogs(QObject):
         tb.setGeometry(0, 0, max(d.width(), 100), GlassTitle.H)
         d._nn_blur_t = QTimer(d, singleShot=True, interval=120)
         d._nn_blur_t.timeout.connect(lambda: self.blur(d))
+
+    def place(self, d):
+        """Beim ersten Öffnen mittig über NeoNote (bzw. dem Elternfenster) – rahmenlose Fenster landeten sonst
+        oben links auf dem Bildschirm. Danach bleibt das Fenster, wo man es hingeschoben hat."""
+        if d.property("nnPlaced") or d.isMaximized() or QGuiApplication.platformName() == "wayland":
+            return
+        d.setProperty("nnPlaced", True)
+        ref = d.parentWidget().window() if d.parentWidget() is not None else self.win
+        if ref is None or not ref.isVisible():
+            return
+        g = ref.frameGeometry()
+        x = g.center().x() - d.width() // 2
+        y = g.center().y() - d.height() // 2
+        scr = (ref.screen() or QGuiApplication.primaryScreen()).availableGeometry()
+        x = max(scr.left(), min(x, scr.right() - d.width() + 1))
+        y = max(scr.top(), min(y, scr.bottom() - d.height() + 1))
+        d.move(x, y)
 
     def blur(self, d):
         if d.isVisible():
@@ -1686,7 +1745,7 @@ def mb_release(mbid):
     }
 
 
-def caa_cover(mbid, rgid="", size=500):
+def caa_cover(mbid, rgid="", size=1200):
     """Lädt das Frontcover aus dem Cover Art Archive (erst Release, dann Release-Gruppe)."""
     urls = [f"{CAA_URL}release/{mbid}/front-{size}"]
     if rgid:
@@ -1944,8 +2003,8 @@ def write_album(album, changes, cover_bytes, opts, replace_cover):
         if jpg:
             img = QImage(); img.loadFromData(jpg)
             COVER_DIR.mkdir(parents=True, exist_ok=True)
-            img.scaled(400, 400, Qt.KeepAspectRatio, Qt.SmoothTransformation).save(
-                str(cover_path(album['key'])), "JPG", 90)
+            (img.scaled(COVER_MAX, COVER_MAX, Qt.KeepAspectRatio, Qt.SmoothTransformation)
+             if max(img.width(), img.height()) > COVER_MAX else img).save(str(cover_path(album['key'])), "JPG", 92)
             if opts.get("embed_cover"):
                 for t in album["tracks"]:
                     try:
@@ -3659,7 +3718,8 @@ class MpvBackend(QObject):
             return []
 
     VIS_AF = "@nnvis:lavfi=[astats=metadata=1:reset=1:measure_perchannel=none:measure_overall=RMS_level+Peak_level]"
-    VIS_BANDS = (55, 110, 220, 440, 880, 1760, 3500, 7000, 12000)
+    # 20 Bänder, logarithmisch von 45 Hz bis 14 kHz (je ~0,4 Oktaven) – Grundlage aller Visualisierungen
+    VIS_BANDS = tuple(int(round(45 * (14000 / 45) ** (i / 19))) for i in range(20))
 
     @classmethod
     def vis_band_graph(cls):
@@ -3668,7 +3728,7 @@ class MpvBackend(QObject):
         n = len(cls.VIS_BANDS)
         g = ["aformat=channel_layouts=stereo,asplit=2[m][a]", f"[a]asplit={n}" + "".join(f"[s{i}]" for i in range(n))]
         for i, f in enumerate(cls.VIS_BANDS):
-            g.append(f"[s{i}]bandpass=f={f}:width_type=q:w=1.4,pan=mono|c0=0.5*c0+0.5*c1[b{i}]")
+            g.append(f"[s{i}]bandpass=f={f}:width_type=q:w=3.2,pan=mono|c0=0.5*c0+0.5*c1[b{i}]")
         g.append("[m]" + "".join(f"[b{i}]" for i in range(n)) + f"amerge=inputs={n + 1},"
                  "astats=metadata=1:reset=1:measure_overall=none:measure_perchannel=RMS_level+Peak_level,"
                  "pan=stereo|c0=c0|c1=c1")
@@ -3695,8 +3755,8 @@ class MpvBackend(QObject):
                 db = float(md.get(f"lavfi.astats.{i + 3}.RMS_level", "-inf"))
             except ValueError:
                 db = float("-inf")
-            db += i * 1.2                                   # Höhen haben weniger Energie – etwas anheben
-            vals.append(0.0 if db != db or db < -62 else max(0.0, min(1.0, (db + 58) / 46)))
+            db += i * 0.75                                  # Höhen haben weniger Energie – etwas anheben
+            vals.append(0.0 if db != db or db < -66 else max(0.0, min(1.0, (db + 62) / 50)))
         return vals
 
     def level(self):
@@ -7108,7 +7168,7 @@ class Jellyfin:
         q["audioCodec"] = "mp3"
         return f"{self.url}/Audio/{item_id}/stream.mp3?{urllib.parse.urlencode(q)}"
 
-    def cover(self, album_id, size=600):
+    def cover(self, album_id, size=COVER_MAX):
         return self._req("GET", f"/Items/{album_id}/Images/Primary", params={"maxHeight": size, "quality": 90},
                          raw=True, timeout=20)
 
@@ -7958,6 +8018,7 @@ class CrashReportDialog(QDialog):
     """Nach einem unerwarteten Ende – oder über „Fehler melden…“: Bericht zum Kopieren, per E-Mail oder auf GitHub."""
     def __init__(self, parent, report, safe, manual=False):
         super().__init__(parent)
+        self.setWindowFlags(self.windowFlags() | Qt.WindowMinMaxButtonsHint)
         self.setWindowTitle(tr_("Fehler melden") if manual else tr_("NeoNote wurde unerwartet beendet"))
         self.resize(660, 540)
         lay = QVBoxLayout(self); lay.setContentsMargins(18, 16, 18, 14); lay.setSpacing(10)
@@ -8345,6 +8406,7 @@ class EqualizerDialog(QDialog):
     def __init__(self, win):
         super().__init__(win)
         self.win = win
+        self.setWindowFlags(self.windowFlags() | Qt.WindowMinimizeButtonHint)
         self.setWindowTitle(tr_("Equalizer"))
         self.setMinimumWidth(620)
         st = win.settings
@@ -8909,6 +8971,54 @@ def load_cover_image(key, size):
     return img.convertToFormat(QImage.Format_ARGB32_Premultiplied)
 
 
+class CoverUpgrade(QThread):
+    """Einmalig: Cover, die noch mit höchstens 400 px gespeichert wurden, aus Musikdatei bzw. Ordner neu in bis zu
+    COVER_MAX px einlesen – nur wenn die Quelle wirklich größer ist. Online geladene Cover bleiben, wie sie sind."""
+    done = Signal(int)
+    MARK = "upgrade-800.done"
+
+    def __init__(self, pairs, parent=None):
+        super().__init__(parent)
+        self.pairs = pairs                    # [(Album-Schlüssel, Pfad eines Titels)]
+
+    @classmethod
+    def needed(cls):
+        return COVER_DIR.exists() and not (COVER_DIR / cls.MARK).exists()
+
+    def run(self):
+        n = 0
+        for key, path in self.pairs:
+            if self.isInterruptionRequested():
+                return
+            cp = cover_path(key)
+            try:
+                if not cp.exists():
+                    continue
+                sz = QImageReader(str(cp)).size()
+                if not sz.isValid() or max(sz.width(), sz.height()) > 400:
+                    continue                                  # schon groß genug
+                data = embedded_cover(path) or folder_cover(path)
+                if not data:
+                    continue
+                img = QImage()
+                if not img.loadFromData(data) or max(img.width(), img.height()) <= max(sz.width(), sz.height()):
+                    continue                                  # Quelle ist nicht größer – nichts gewonnen
+                if max(img.width(), img.height()) > COVER_MAX:
+                    img = img.scaled(COVER_MAX, COVER_MAX, Qt.KeepAspectRatio, Qt.SmoothTransformation)
+                tmp = cp.with_suffix(".tmp.jpg")
+                if img.save(str(tmp), "JPG", 92):
+                    os.replace(tmp, cp)
+                    n += 1
+            except Exception:
+                continue
+            self.msleep(2)                                    # die Platte nicht dauerhaft blockieren
+        try:
+            (COVER_DIR / self.MARK).write_text("ok")
+        except OSError:
+            pass
+        self.done.emit(n)
+
+
 class CoverLoader(QThread):
     """Lädt Cover im Hintergrund. Was gerade sichtbar ist, kommt zuerst dran."""
     loaded = Signal(str, int, QImage)
@@ -9002,6 +9112,15 @@ class CoverCache:
         else:
             pm = QPixmap.fromImage(img)
         self._put(ck, pm)
+        return pm
+
+    def get_dpr(self, key, size, dpr=1.0):
+        """Wie get(), aber in echten Bildschirmpixeln (scharf bei Skalierung über 100 %), für QLabel & Co."""
+        dpr = max(1.0, float(dpr or 1.0))
+        if dpr == 1.0:
+            return self.get(key, size)
+        pm = QPixmap(self.get(key, int(round(size * dpr))))
+        pm.setDevicePixelRatio(dpr)
         return pm
 
     def peek(self, key, size, urgent=True):
@@ -9468,8 +9587,24 @@ class WaveView(QWidget):
         self.levels = [0.0] * 40
         self.live = False
         self.phase = 0
+        self.bars = None                  # Spektrum-Balken (0…1) statt Waveform, wenn gesetzt
+        self._agc = 0.5
         self.setCursor(Qt.PointingHandCursor)
-        self.setToolTip(tr_("Klicken: Cover / Waveform"))
+        self.setToolTip(tr_("Klicken: Cover / Waveform / Balken"))
+
+    def push_bands(self, bands):
+        """Spektrum für die Balken-Anzeige: 20 Bänder auf 10 Balken, ausgesteuert, schnell hoch, langsam runter."""
+        if bands is None:
+            self.bars = None; self.live = False; self.update()
+            return
+        top = max(bands) if bands else 0.0
+        self._agc = max(0.30, top if top > self._agc else self._agc * 0.996 + top * 0.004)
+        m = 10
+        tgt = [min(1.0, max(bands[2 * i], bands[2 * i + 1]) / self._agc) for i in range(m)]
+        cur = self.bars or [0.0] * m
+        self.bars = [c + (t - c) * (0.6 if t > c else 0.18) for c, t in zip(cur, tgt)]
+        self.live = True
+        self.update()
 
     def push(self, lv):
         if lv is None:
@@ -9483,7 +9618,7 @@ class WaveView(QWidget):
         self.update()
 
     def reset(self):
-        self.live = False; self.levels = [0.0] * len(self.levels); self.update()
+        self.live = False; self.levels = [0.0] * len(self.levels); self.bars = None; self.update()
 
     def mousePressEvent(self, e):
         if e.button() == Qt.LeftButton:
@@ -9493,6 +9628,18 @@ class WaveView(QWidget):
         p = QPainter(self); p.setRenderHint(QPainter.Antialiasing)
         r = QRectF(self.rect()).adjusted(2, 4, -2, -4)
         mid = r.center().y()
+        if self.bars is not None and self.live:                 # Spektrum-Balken in der Akzentfarbe
+            m = len(self.bars)
+            gap = 2.0
+            bw = (r.width() - gap * (m - 1)) / m
+            p.setPen(Qt.NoPen)
+            for i, v in enumerate(self.bars):
+                h = max(2.0, v * r.height())
+                x = r.left() + i * (bw + gap)
+                g = QLinearGradient(0, r.bottom() - h, 0, r.bottom())
+                g.setColorAt(0, T.acc(1.0)); g.setColorAt(1, T.acc(0.45))
+                p.setBrush(g); p.drawRoundedRect(QRectF(x, r.bottom() - h, bw, h), 1.2, 1.2)
+            return
         if not self.live or max(self.levels) < 0.01:
             # Ruhezustand: gestrichelte Linie wie im WMP
             pen = QPen(T.dim, 1, Qt.DashLine); pen.setDashPattern([2, 2])
@@ -9694,6 +9841,18 @@ class RootWidget(QWidget):
         r = w.corner_radius() if hasattr(w, "corner_radius") else 0
         if not w.testAttribute(Qt.WA_TranslucentBackground):
             p.fillRect(self.rect(), T.bg)                 # deckendes Fenster (Windows mit Systemrahmen)
+            return
+        if hasattr(w, "backdrop_active") and w.backdrop_active():
+            # Cover bzw. eigenes Bild verschwommen als Hintergrund (statt durchscheinend)
+            p.setRenderHint(QPainter.Antialiasing)
+            if r:
+                path = QPainterPath(); path.addRoundedRect(QRectF(self.rect()), r, r)
+                p.setClipPath(path)
+            w.paint_backdrop(p, self.rect())
+            if r:
+                p.setClipping(False)
+                p.setPen(QPen(T.ov(0.14), 1)); p.setBrush(Qt.NoBrush)
+                p.drawRoundedRect(QRectF(self.rect()).adjusted(0.5, 0.5, -0.5, -0.5), r, r)
             return
         bg = T.bga()
         if not r:                                           # eckig (Windows, maximiert): schnelle Füllung
@@ -10363,6 +10522,183 @@ class ArtistInfoView(QTextBrowser):
         self.setHtml("".join(out))
 
 
+_VIS_VERT = """
+attribute vec2 pos;
+varying vec2 uv;
+void main() { uv = pos * 0.5 + 0.5; gl_Position = vec4(pos, 0.0, 1.0); }
+"""
+
+_VIS_HEAD = """
+#ifdef GL_ES
+precision highp float;
+#endif
+varying vec2 uv;
+uniform vec2 res;
+uniform float time, flow, bass, mid, high, beat, level;
+uniform vec3 c0, c1, c2;
+float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+float noise(vec2 p) {
+    vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
+    return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x), mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), f.x), f.y);
+}
+float fbm(vec2 p) { float v = 0.0, a = 0.5; for (int i = 0; i < 5; i++) { v += a * noise(p); p *= 2.03; a *= 0.5; } return v; }
+vec3 pal(float t) { t = fract(t); return t < 0.333 ? mix(c0, c1, t * 3.0) : (t < 0.666 ? mix(c1, c2, (t - 0.333) * 3.0) : mix(c2, c0, (t - 0.666) * 3.0)); }
+"""
+
+# Lichttunnel: Ringe rasen auf einen zu, Bass beschleunigt, Takt lässt die Wände aufleuchten
+_VIS_TUNNEL = _VIS_HEAD + """
+void main() {
+    vec2 p = (uv - 0.5) * vec2(res.x / res.y, 1.0) * 2.0;
+    float r = length(p), a = atan(p.y, p.x);
+    float z = 0.35 / max(r, 0.02) + flow;
+    float rings = 0.5 + 0.5 * sin(z * 6.2832 * 1.2);
+    float spokes = 0.5 + 0.5 * sin(a * 8.0 + z * 1.3 + time * 0.4);
+    float wall = pow(rings, 6.0) * (0.6 + 0.8 * high) + pow(spokes, 12.0) * 0.5 * (0.4 + mid);
+    vec3 col = pal(z * 0.08 + a / 6.2832) * wall * (1.2 + 2.0 * beat);
+    col += pal(z * 0.05) * 0.25 * fbm(vec2(a * 2.0, z));
+    col *= smoothstep(0.0, 0.55, r) * (0.7 + 0.6 * bass);
+    col += pal(time * 0.05) * pow(max(0.0, 0.25 - r), 2.0) * 6.0 * (0.5 + bass);
+    gl_FragColor = vec4(col, 1.0);
+}
+"""
+
+# Flüssigkeit: verwirbelte Farbströme, die Musik treibt die Strömung an
+_VIS_LIQUID = _VIS_HEAD + """
+void main() {
+    vec2 p = (uv - 0.5) * vec2(res.x / res.y, 1.0) * 1.8;
+    float t = flow;
+    vec2 q = vec2(fbm(p + vec2(0.0, t)), fbm(p + vec2(5.2, 1.3 - t)));
+    vec2 w = vec2(fbm(p + 2.2 * q + vec2(1.7, 9.2) + t * 0.5), fbm(p + 2.2 * q + vec2(8.3, 2.8) - t * 0.4));
+    float f = fbm(p + (2.2 + 0.5 * bass) * w);
+    vec3 col = mix(c0 * 0.25, c1, smoothstep(0.2, 0.9, f));
+    col = mix(col, c2, smoothstep(0.55, 1.0, length(w) * (0.85 + 0.3 * mid)));
+    col *= 0.6 + 0.8 * f + 0.25 * beat * smoothstep(0.6, 1.0, f);
+    col += vec3(1.0) * pow(max(0.0, f - 0.74), 3.0) * (2.5 + 2.5 * high);
+    gl_FragColor = vec4(col, 1.0);
+}
+"""
+
+# Kaleidoskop: gespiegelte Segmente drehen sich, Muster atmen mit Bass und Höhen
+_VIS_KALEIDO = _VIS_HEAD + """
+void main() {
+    vec2 p = (uv - 0.5) * vec2(res.x / res.y, 1.0) * 2.0;
+    float r = length(p), a = atan(p.y, p.x) + time * 0.12;
+    float seg = 6.2832 / 10.0;
+    a = mod(a, seg); a = abs(a - seg * 0.5);
+    vec2 k = vec2(cos(a), sin(a)) * r;
+    k *= 2.2 + 0.6 * sin(time * 0.2) - 0.5 * bass;
+    float n = fbm(k * 1.5 + vec2(flow, -flow * 0.7));
+    float lines = abs(sin((k.x + n) * 6.0 + time)) ;
+    float glow = pow(1.0 - lines, 8.0) * (0.6 + 1.2 * high);
+    vec3 col = pal(n + r * 0.4 + time * 0.03) * (0.35 + 0.9 * n) + pal(r - time * 0.1) * glow;
+    col *= 0.8 + 0.8 * beat * smoothstep(0.8, 0.0, r);
+    col *= smoothstep(1.9, 0.2, r) * (0.75 + 0.5 * mid);
+    gl_FragColor = vec4(col, 1.0);
+}
+"""
+
+
+def vis_styles():
+    """Alle Visualisierungen (Schlüssel, Anzeigename) – für Menü, Einstellungen und Durchschalten."""
+    return [("off", tr_("Aus (Cover)")), ("bars", tr_("Balken")), ("waves", tr_("Wellen")),
+            ("ring", tr_("Ring ums Cover")), ("aurora", tr_("Aurora")), ("particles", tr_("Partikel")),
+            ("ribbon", tr_("Wellenband")), ("tunnel", tr_("Lichttunnel")), ("liquid", tr_("Flüssigkeit")),
+            ("kaleido", tr_("Kaleidoskop"))]
+
+
+class ShaderVis:
+    """Spektakuläre Visualisierungen auf der Grafikkarte: ein Fragment-Shader rechnet das Bild in einem
+    unsichtbaren Puffer (wie beim mpv-Video), NeoNote legt Cover und Titel darüber. Ohne OpenGL → None."""
+    SOURCES = {"tunnel": _VIS_TUNNEL, "liquid": _VIS_LIQUID, "kaleido": _VIS_KALEIDO}
+
+    def __init__(self):
+        self.gl = self.surf = self.fbo = self.vbo = None
+        self.progs = {}
+        self.failed = False
+        self.t0 = time.monotonic()
+
+    def _init(self):
+        gl = QOpenGLContext()
+        if not gl.create():
+            raise RuntimeError("kein OpenGL-Kontext")
+        surf = QOffscreenSurface(); surf.setFormat(gl.format()); surf.create()
+        if not surf.isValid() or not gl.makeCurrent(surf):
+            raise RuntimeError("keine OpenGL-Fläche")
+        self.gl, self.surf = gl, surf
+        vbo = QOpenGLBuffer(QOpenGLBuffer.VertexBuffer); vbo.create(); vbo.bind()
+        data = array.array("f", [-1, -1, 1, -1, -1, 1, 1, 1]).tobytes()
+        vbo.allocate(data, len(data)); vbo.release()
+        self.vbo = vbo
+        crash_note(f"Visualisierung: OpenGL bereit ({gl.format().majorVersion()}.{gl.format().minorVersion()})")
+
+    def _prog(self, name):
+        if name in self.progs:
+            return self.progs[name]
+        pr = QOpenGLShaderProgram()
+        frag = self.SOURCES[name]
+        if self.gl.isOpenGLES():
+            frag = frag.replace("#ifdef GL_ES", "#if 1")
+        if not (pr.addShaderFromSourceCode(QOpenGLShader.Vertex, _VIS_VERT)
+                and pr.addShaderFromSourceCode(QOpenGLShader.Fragment, frag)):
+            raise RuntimeError("Shader: " + pr.log())
+        pr.bindAttributeLocation("pos", 0)
+        if not pr.link():
+            raise RuntimeError("Shader: " + pr.log())
+        self.progs[name] = pr
+        return pr
+
+    def render(self, name, w, h, u):
+        """Bild w×h (Gerätepixel) des Effekts `name` mit den Musikwerten `u` (dict) – oder None."""
+        if self.failed or name not in self.SOURCES:
+            return None
+        try:
+            if self.gl is None:
+                self._init()
+            if not self.gl.makeCurrent(self.surf):
+                raise RuntimeError("Kontext verloren")
+            size = QSize(max(16, int(w)), max(16, int(h)))
+            if self.fbo is None or self.fbo.size() != size:
+                self.fbo = QOpenGLFramebufferObject(size)
+            pr = self._prog(name)
+            self.fbo.bind()
+            f = self.gl.functions()
+            f.glViewport(0, 0, size.width(), size.height())
+            pr.bind()
+            pr.setUniformValue("res", QPointF(size.width(), size.height()))
+            now = time.monotonic()
+            dt = min(0.1, now - getattr(self, "_last", now)); self._last = now
+            # Geschwindigkeit weich der Musik folgen lassen und aufsummieren – nie springen
+            want = {"tunnel": 0.5 + 1.4 * u.get("level", 0.0), "liquid": 0.05 + 0.10 * u.get("level", 0.0),
+                    "kaleido": 0.15 + 0.35 * u.get("level", 0.0)}.get(name, 0.3)
+            sp = getattr(self, "_speed", {}); cur = sp.get(name, want)
+            cur += (want - cur) * min(1.0, dt * 1.5); sp[name] = cur; self._speed = sp
+            fl = getattr(self, "_flow", {}); fl[name] = (fl.get(name, 0.0) + cur * dt) % 1000.0; self._flow = fl
+            pr.setUniformValue1f("time", now - self.t0)
+            pr.setUniformValue1f("flow", fl[name])
+            for k in ("bass", "mid", "high", "beat", "level"):
+                pr.setUniformValue1f(k, float(u.get(k, 0.0)))
+            for k, c in zip(("c0", "c1", "c2"), u["pal"]):
+                pr.setUniformValue(k, QVector3D(c.redF(), c.greenF(), c.blueF()))
+            self.vbo.bind()
+            pr.enableAttributeArray(0)
+            pr.setAttributeBuffer(0, 0x1406, 0, 2)          # GL_FLOAT, x/y
+            f.glDrawArrays(0x0005, 0, 4)                     # GL_TRIANGLE_STRIP
+            pr.disableAttributeArray(0)
+            self.vbo.release(); pr.release()
+            img = self.fbo.toImage()
+            self.fbo.release()
+            self.gl.doneCurrent()
+            return img
+        except Exception as e:
+            self.failed = True
+            crash_note(f"Visualisierung: Grafikkarten-Effekte nicht möglich: {e}")
+            try:
+                self.gl and self.gl.doneCurrent()
+            except Exception:
+                pass
+            return None
+
+
 class VideoView(QWidget, LyricsPainter):
     """„Wird gespielt“: zeigt das Video oder – bei Musik – groß das Cover vor leuchtendem Hintergrund."""
     double_clicked = Signal()
@@ -10470,6 +10806,9 @@ class VideoView(QWidget, LyricsPainter):
         self.end_box.move((self.width() - self.end_box.width()) // 2, (self.height() - self.end_box.height()) // 2)
 
     def _background(self, p, r):
+        if self.win.backdrop_active(np=True):
+            self.win.paint_backdrop(p, self.rect())
+            return
         p.fillRect(r, QColor(0, 0, 0))
         acc = QColor(T.accent)
         band = QLinearGradient(0, r.top(), 0, r.bottom())
@@ -10518,27 +10857,53 @@ class VideoView(QWidget, LyricsPainter):
         self._ly_hits = []
         self._ly_area = None
         show_info = self.win.info_visible() and not self.ended
+        text_left = self.win.settings.value("np/text_side", "right") == "left"
+
+        def split(r):
+            """Cover-Bereich und Text-Bereich (Infos/Songtext) – je nach Einstellung Text rechts oder links."""
+            cw = int(r.width() * 0.44)
+            if text_left:
+                cov = QRect(r.right() - cw + 1, r.top(), cw, r.height())
+                txt = QRect(r.left() + 50, r.top() + 40, cov.left() - 10 - r.left() - 50, r.height() - 70)
+            else:
+                cov = QRect(r.left(), r.top(), cw, r.height())
+                txt = QRect(cov.right() + 10, r.top() + 40, r.right() - cov.right() - 50, r.height() - 70)
+            return cov, txt
+        both = show_info and self.win.lyrics_visible()
         if show_info:
             if r.width() >= 620:
-                left = QRect(r.left(), r.top(), int(r.width() * 0.44), r.height())
-                area = QRect(left.right() + 10, r.top() + 40, r.right() - left.right() - 50, r.height() - 70)
-                r = left
+                r, area = split(r)
+                if both:
+                    if area.height() >= 520:                    # Platz für beides: Infos oben, Songtext darunter
+                        ih = int(area.height() * 0.40)
+                        self._ly_area = QRect(area.left(), area.top() + ih + 24, area.width(), area.height() - ih - 24)
+                        area = QRect(area.left(), area.top(), area.width(), ih)
+                        self._paint_lyrics(p, self._ly_area, False)
+                    else:                                       # zu wenig Höhe: der Songtext hat Vorrang
+                        self._ly_area = area
+                        self._paint_lyrics(p, self._ly_area, False)
+                        area = None
+            elif both:                                          # schmales Fenster, beides an: nur der Songtext
+                area = None
+                show_info = False
             else:
                 area = QRect(r.left() + 24, r.top() + 40, r.width() - 48, r.height() - 70)
-            if self.info.geometry() != area:
-                self.info.setGeometry(area)
-            if self.info.isHidden():
-                self.info.show()
-            if r.width() >= self.width() - 1:              # schmales Fenster: nur die Infos
-                return
+            if area is None:
+                if not self.info.isHidden():
+                    self.info.hide()
+            else:
+                if self.info.geometry() != area:
+                    self.info.setGeometry(area)
+                if self.info.isHidden():
+                    self.info.show()
+                if r.width() >= self.width() - 1:          # schmales Fenster: nur die Infos
+                    return
         elif not self.info.isHidden():
             self.info.hide()
         if self.win.lyrics_visible() and not self.ended and not show_info:
             if r.width() >= 620:
-                left = QRect(r.left(), r.top(), int(r.width() * 0.44), r.height())
-                self._ly_area = QRect(left.right() + 10, r.top() + 40, r.right() - left.right() - 50, r.height() - 70)
+                r, self._ly_area = split(r)
                 self._paint_lyrics(p, self._ly_area, False)
-                r = left
             else:                                       # schmales Fenster: nur der Text
                 self._ly_area = QRect(r.left() + 24, r.top() + 40, r.width() - 48, r.height() - 70)
                 self._paint_lyrics(p, self._ly_area, True)
@@ -10551,32 +10916,59 @@ class VideoView(QWidget, LyricsPainter):
             S = int(max(40, min(r.height() * 0.86, r.width() * 0.8)))
             cr = QRect(r.center().x() - S // 2, r.center().y() - S // 2, S, S)
         else:
-            S = int(max(110, min(r.height() * 0.42, r.width() * 0.4 if r.width() == self.width() else r.width() * 0.62, 380)))
+            # Covergröße: klein / mittel / groß
+            k = (0.72, 1.0, 1.32)[max(0, min(2, self.win.settings.value("np/cover_size", 1, type=int)))]
+            with_refl = self.win.settings.value("np/reflection", True, type=bool) and \
+                self.win.settings.value("np/cover_shape", 0, type=int) < 2
+            # Cover + Spiegelung + Titel müssen unter die Mitte passen (Mitte des Covers liegt bei 46 %)
+            fit = (r.height() * 0.54 - 64) / (0.5 + (1 / 3 if with_refl else 0.0) + 0.02)
+            S = int(max(110, min(r.height() * 0.42 * k, (r.width() * 0.4 if r.width() == self.width() else r.width() * 0.62) * min(k, 1.15),
+                                 380 * k, fit)))
             cr = QRect(r.center().x() - S // 2, r.top() + int(r.height() * 0.46) - S // 2, S, S)
         pm = self.win.covers.get(t["cover"] if t else "", S)
+        dpr = self.devicePixelRatioF()
+        pm_hd = self.win.covers.get(t["cover"] if t else "", int(S * dpr)) if dpr > 1.0 else pm
         if self.ended:
             p.setOpacity(0.25)
-        p.setPen(Qt.NoPen); p.setBrush(QColor(0, 0, 0, 120)); p.drawRect(QRectF(cr).translated(0, 8))
-        p.drawPixmap(cr, pm)
+        rnd = 0.0 if small else (0.0, S * 0.04, S * 0.5)[max(0, min(2, self.win.settings.value("np/cover_shape", 0, type=int)))]
+        p.setPen(Qt.NoPen); p.setBrush(QColor(0, 0, 0, 120))
+        if rnd:
+            p.setRenderHint(QPainter.Antialiasing)
+            p.drawRoundedRect(QRectF(cr).translated(0, 8), rnd, rnd)
+            clip = QPainterPath(); clip.addRoundedRect(QRectF(cr), rnd, rnd)
+            p.save(); p.setClipPath(clip); p.drawPixmap(cr, pm_hd); p.restore()
+        else:
+            p.drawRect(QRectF(cr).translated(0, 8))
+            p.drawPixmap(cr, pm_hd)
         if small:
             p.setOpacity(1.0)
             return
-        # Spiegelung unter dem Cover
-        refl = QImage(S, S // 3, QImage.Format_ARGB32_Premultiplied); refl.fill(Qt.transparent)
-        rp = QPainter(refl)
-        img = pm.toImage()                                   # Qt ≥ 6.9: flipped(), mirrored() ist veraltet
-        img = img.flipped(Qt.Vertical) if hasattr(img, "flipped") else img.mirrored(False, True)
-        rp.drawImage(0, 0, img.copy(0, 0, S, S // 3))
-        rp.setCompositionMode(QPainter.CompositionMode_DestinationIn)
-        g = QLinearGradient(0, 0, 0, S // 3); g.setColorAt(0, QColor(0, 0, 0, 90)); g.setColorAt(1, QColor(0, 0, 0, 0))
-        rp.fillRect(refl.rect(), g); rp.end()
-        p.drawImage(cr.left(), cr.bottom() + 3, refl)
+        if not self.win.settings.value("np/reflection", True, type=bool) or rnd >= S * 0.4:
+            refl = None                                  # ohne Spiegelung (bei rundem Cover passt keine)
+        else:
+            refl = True
+        if refl:                                             # Spiegelung unter dem Cover
+            refl = QImage(S, S // 3, QImage.Format_ARGB32_Premultiplied); refl.fill(Qt.transparent)
+            rp = QPainter(refl)
+            img = pm.toImage()                               # Qt ≥ 6.9: flipped(), mirrored() ist veraltet
+            img = img.flipped(Qt.Vertical) if hasattr(img, "flipped") else img.mirrored(False, True)
+            rp.drawImage(0, 0, img.copy(0, 0, S, S // 3))
+            rp.setCompositionMode(QPainter.CompositionMode_DestinationIn)
+            g = QLinearGradient(0, 0, 0, S // 3); g.setColorAt(0, QColor(0, 0, 0, 90)); g.setColorAt(1, QColor(0, 0, 0, 0))
+            rp.fillRect(refl.rect(), g); rp.end()
+            if rnd:
+                p.save(); clip = QPainterPath()
+                clip.addRoundedRect(QRectF(cr.left(), cr.bottom() + 3 - rnd, S, S // 3 + rnd), rnd, rnd)
+                p.setClipPath(clip)
+            p.drawImage(cr.left(), cr.bottom() + 3, refl)
+            if rnd:
+                p.restore()
         p.setOpacity(1.0)
         if self.ended:
             return
         f = QFont(self.font()); f.setPointSizeF(f.pointSizeF() + 5); f.setWeight(QFont.DemiBold)
         p.setFont(f); p.setPen(QColor("white"))
-        ty = cr.bottom() + S // 3 + 6
+        ty = cr.bottom() + (S // 3 + 6 if refl else 22)
         tr = QRect(r.left() + 20, ty, r.width() - 40, QFontMetrics(f).height() + 4)
         p.drawText(tr, Qt.AlignCenter, QFontMetrics(f).elidedText(t["title"] if t else tr_("Keine Wiedergabe"),
                                                                   Qt.ElideRight, tr.width()))
@@ -10609,7 +11001,7 @@ class VideoView(QWidget, LyricsPainter):
         m = QMenu(self)
         vm = m.addMenu(tr_("Visualisierung"))
         g = QActionGroup(vm)
-        for key, label in (("off", tr_("Aus (Cover)")), ("bars", tr_("Balken")), ("waves", tr_("Wellen"))):
+        for key, label in vis_styles():
             va = vm.addAction(label); va.setCheckable(True); va.setChecked(self.win.vis_style == key); g.addAction(va)
             va.triggered.connect(lambda _=False, key=key: self.win.set_vis_style(key))
         if self.win.player.bitperfect:
@@ -10631,29 +11023,323 @@ class VideoView(QWidget, LyricsPainter):
 
     # ── Visualisierung ───────────────────────────────────────────────────
     def vis_push(self, bands):
-        """Neue Bandpegel (0…1) – schnell hoch, langsam runter; Spitzen fallen langsam nach."""
+        """Neue Bandpegel (0…1): automatisch ausgesteuert, schnell hoch, langsam runter; Spitzen fallen langsam
+        nach. Dazu Gesamtpegel, Bass und Takt (Bassschlag) – Grundlage aller Stile."""
         if bands is None:
             self._vis_vals = None
             return
+        now = time.monotonic()
+        # Aussteuerung: leise und laute Titel füllen die Fläche gleich gut (schnell hoch, sehr langsam runter)
+        top = max(bands) if bands else 0.0
+        agc = getattr(self, "_vis_agc", 0.5)
+        agc = top if top > agc else agc * 0.997 + top * 0.003
+        self._vis_agc = agc = max(agc, 0.30)
+        bands = [min(1.0, v / agc) ** 1.15 for v in bands]
         n = 48
         nb = len(bands)
         tgt = []
-        for i in range(n):                                       # 9 Bänder weich auf 48 Balken verteilen
+        for i in range(n):                                       # Bänder weich auf 48 Balken verteilen
             x = i / (n - 1) * (nb - 1)
             k = min(nb - 2, int(x)); f = x - k
             f = f * f * (3 - 2 * f)
-            v = bands[k] * (1 - f) + bands[k + 1] * f
-            v *= 0.88 + 0.12 * math.sin(i * 2.3 + time.monotonic() * 1.7)   # etwas Leben zwischen den Bändern
-            tgt.append(max(0.0, min(1.0, v)))
+            tgt.append(max(0.0, min(1.0, bands[k] * (1 - f) + bands[k + 1] * f)))
         cur = getattr(self, "_vis_vals", None) or [0.0] * n
         pk = getattr(self, "_vis_peaks", None) or [0.0] * n
-        cur = [c + (t - c) * (0.55 if t > c else 0.14) for c, t in zip(cur, tgt)]
-        pk = [max(c, p_ - 0.012) for c, p_ in zip(cur, pk)]
+        cur = [c + (t - c) * (0.6 if t > c else 0.16) for c, t in zip(cur, tgt)]
+        pk = [max(c, p_ - 0.010) for c, p_ in zip(cur, pk)]
         self._vis_vals, self._vis_peaks = cur, pk
-        self._vis_t = time.monotonic()
+        # Bass und Takt: ein Schlag, wenn der Bass deutlich über seinem Mittel liegt
+        bass = sum(bands[:3]) / 3
+        avg = getattr(self, "_vis_bass_avg", bass)
+        self._vis_bass_avg = avg * 0.94 + bass * 0.06
+        beat = getattr(self, "_vis_beat", 0.0) * 0.90
+        if bass > 0.32 and bass > avg * 1.28 and now - getattr(self, "_vis_beat_t", 0.0) > 0.22:
+            beat = 1.0; self._vis_beat_t = now
+        self._vis_beat = beat
+        self._vis_bass = getattr(self, "_vis_bass", 0.0) * 0.6 + bass * 0.4
+        self._vis_level = sum(cur) / n
+        dt = min(0.05, now - getattr(self, "_vis_t", now)) if getattr(self, "_vis_t", None) else 0.016
+        self._vis_t = now
+        if self.win.vis_style == "particles":
+            self._step_particles(dt, beat == 1.0)
         self.update()
 
+    def _step_particles(self, dt, burst):
+        """Teilchen: bei jedem Bassschlag stiebt ein Schwarm vom Cover weg, dazwischen ein leiser Strom."""
+        ps = getattr(self, "_parts", None)
+        if ps is None:
+            ps = self._parts = []
+        lvl = getattr(self, "_vis_level", 0.0)
+        new = (36 + int(40 * getattr(self, "_vis_bass", 0.0))) if burst else (1 if random.random() < lvl * 1.6 else 0)
+        for _ in range(new):
+            a = random.random() * math.tau
+            sp = (0.22 + random.random() * 0.55) * (1.6 if burst else 0.6)
+            ps.append([math.cos(a), math.sin(a), math.cos(a) * sp, math.sin(a) * sp, 1.0,
+                       random.randrange(3), 0.6 + random.random() * 0.9])
+        keep = []
+        for q in ps:                                 # x, y (in Coverradien ab Mitte), vx, vy, Leben, Farbe, Größe
+            q[0] += q[2] * dt * 3.2; q[1] += q[3] * dt * 3.2
+            q[2] *= 0.985; q[3] *= 0.985
+            q[4] -= dt * (0.55 if q[6] < 1.0 else 0.4)
+            if q[4] > 0:
+                keep.append(q)
+        self._parts = keep[-600:]
+
+    def _vis_palette(self, t):
+        """Drei kräftige Farben aus dem Albumcover (zwischengespeichert); ohne Cover die Akzentfarbe."""
+        key = t["cover"] if t else ""
+        cache = getattr(self, "_pal_cache", None)
+        if cache is None:
+            cache = self._pal_cache = {}
+        if key in cache:
+            return cache[key]
+        acc = QColor(T.accent)
+        pal = [acc, QColor(acc).lighter(140), QColor.fromHsv((acc.hsvHue() + 40) % 360, 200, 230)]
+        try:
+            pm = self.win.covers.get(key, 32) if key else None
+            img = pm.toImage().scaled(24, 24, Qt.IgnoreAspectRatio, Qt.SmoothTransformation) if pm else None
+            if img is not None and not img.isNull():
+                bins = {}
+                for y in range(img.height()):
+                    for x in range(img.width()):
+                        c = QColor(img.pixel(x, y))
+                        h, sat, val = c.hsvHue(), c.hsvSaturation(), c.value()
+                        if h < 0 or sat < 50 or val < 50:
+                            continue
+                        b = h // 24
+                        w = sat * val
+                        e = bins.setdefault(b, [0, 0, 0])
+                        e[0] += w; e[1] += h * w; e[2] += 1
+                top3 = sorted(bins.items(), key=lambda kv: -kv[1][0])[:3]
+                cols = [QColor.fromHsv(int(e[1] / e[0]) % 360, 205, 245) for _b, e in top3 if e[0] > 0]
+                if cols:
+                    while len(cols) < 3:                     # einfarbiges Cover: Nachbartöne dazu
+                        base = cols[0]
+                        cols.append(QColor.fromHsv((base.hsvHue() + 30 * len(cols)) % 360, 190, 235))
+                    pal = cols
+        except Exception:
+            pass
+        if len(cache) > 64:
+            cache.clear()
+        cache[key] = pal
+        return pal
+
+    def _paint_vis_title(self, p, r, t, ty, center_only=False):
+        """Titel und Interpret mittig; ohne center_only mit kleinem Cover links daneben."""
+        f = QFont(self.font()); f.setPointSizeF(f.pointSizeF() + 5); f.setWeight(QFont.DemiBold)
+        fm = QFontMetrics(f)
+        f2 = QFont(self.font()); f2.setPointSizeF(f2.pointSizeF() + 1)
+        title = t["title"] if t else tr_("Keine Wiedergabe")
+        sub = (self.win.stream_title if t and t.get("stream") and self.win.stream_title
+               else f"{disp(t['artist'])} – {disp(t['album'])}" if t else "")
+        S = 0 if center_only else 56
+        gap = 0 if center_only else 16
+        tw = min(r.width() - 120, max(fm.horizontalAdvance(title), QFontMetrics(f2).horizontalAdvance(sub)) + 12)
+        x0 = r.center().x() - (S + gap + tw) // 2
+        al = (Qt.AlignHCenter if center_only else Qt.AlignLeft) | Qt.AlignVCenter
+        if S:
+            p.drawPixmap(QRect(x0, ty, S, S), self.win.covers.get(t["cover"] if t else "", int(S * self.devicePixelRatioF())))
+        p.setFont(f); p.setPen(QColor("white"))
+        p.drawText(QRect(x0 + S + gap, ty + 2, tw, fm.height()), al, fm.elidedText(title, Qt.ElideRight, tw))
+        p.setFont(f2); p.setPen(QColor(255, 255, 255, 170))
+        p.drawText(QRect(x0 + S + gap, ty + fm.height() + 4, tw, QFontMetrics(f2).height()), al,
+                   QFontMetrics(f2).elidedText(sub, Qt.ElideRight, tw))
+
+    def _paint_vis_ring(self, p, r, t):
+        """Ring ums Cover: rundes Cover in der Mitte, das Spektrum strahlt gespiegelt rundherum, Puls im Takt."""
+        vals = self._vis_vals
+        pal = self._vis_palette(t)
+        beat, bass = getattr(self, "_vis_beat", 0.0), getattr(self, "_vis_bass", 0.0)
+        S = int(max(90, min(r.height() * 0.40, r.width() * 0.34, 340)))
+        cx, cy = r.center().x(), r.top() + r.height() * 0.42
+        rad = S / 2 * (1 + 0.035 * beat)
+        # weiches Leuchten hinter dem Cover, stärker bei Bass
+        glow = QRadialGradient(QPointF(cx, cy), rad * 2.3)
+        g0 = QColor(pal[0]); g0.setAlpha(int(70 + 110 * bass)); g1 = QColor(pal[0]); g1.setAlpha(0)
+        glow.setColorAt(0.35, g0); glow.setColorAt(1, g1)
+        p.setPen(Qt.NoPen); p.setBrush(glow); p.drawEllipse(QPointF(cx, cy), rad * 2.3, rad * 2.3)
+        # Strahlen: rechte Hälfte von oben nach unten (Bass oben), links gespiegelt
+        half = 40
+        r0 = rad + 10
+        lw = max(2.0, 2 * math.pi * r0 / (half * 2) * 0.42)
+        n = len(vals)
+        for j in range(half):
+            v = vals[min(n - 1, int(j / (half - 1) * (n - 1)))]
+            ln = 4 + v * S * 0.42
+            a = -math.pi / 2 + (j + 0.5) / half * math.pi
+            col = QColor.fromRgbF(
+                pal[0].redF() + (pal[1].redF() - pal[0].redF()) * v,
+                pal[0].greenF() + (pal[1].greenF() - pal[0].greenF()) * v,
+                pal[0].blueF() + (pal[1].blueF() - pal[0].blueF()) * v, 0.92)
+            pen = QPen(col, lw); pen.setCapStyle(Qt.RoundCap); p.setPen(pen)
+            for sgn in (1, -1):
+                ca, sa = math.cos(a) * sgn, math.sin(a)
+                p.drawLine(QPointF(cx + ca * r0, cy + sa * r0), QPointF(cx + ca * (r0 + ln), cy + sa * (r0 + ln)))
+        # rundes Cover mit feinem Rand
+        pm = self.win.covers.get(t["cover"] if t else "", int((rad * 2 + 2) * self.devicePixelRatioF()))
+        path = QPainterPath(); path.addEllipse(QPointF(cx, cy), rad, rad)
+        p.save(); p.setClipPath(path)
+        p.drawPixmap(QRectF(cx - rad, cy - rad, rad * 2, rad * 2), pm, QRectF(pm.rect()))
+        p.restore()
+        rim = QColor(255, 255, 255, int(60 + 120 * beat)); p.setPen(QPen(rim, 1.5)); p.setBrush(Qt.NoBrush)
+        p.drawEllipse(QPointF(cx, cy), rad, rad)
+        self._paint_vis_title(p, r, t, int(cy + rad + S * 0.42 + 26), center_only=True)
+
+    def _paint_vis_aurora(self, p, r, t):
+        """Aurora: weiche Farbschleier in den Farben des Covers, die mit der Musik wogen. Klein gezeichnet und
+        hochskaliert – das macht sie weich und kostet kaum Rechenzeit."""
+        vals = self._vis_vals
+        pal = self._vis_palette(t)
+        n = len(vals)
+        lo, mid_, hi = (sum(vals[:n // 4]) / (n // 4), sum(vals[n // 4:n * 2 // 3]) / (n * 2 // 3 - n // 4),
+                        sum(vals[n * 2 // 3:]) / (n - n * 2 // 3))
+        beat = getattr(self, "_vis_beat", 0.0)
+        W, H = max(64, r.width() // 4), max(48, r.height() // 4)
+        img = getattr(self, "_aur_img", None)
+        if img is None or img.width() != W or img.height() != H:
+            img = self._aur_img = QImage(W, H, QImage.Format_ARGB32_Premultiplied)
+        img.fill(Qt.transparent)
+        q = QPainter(img); q.setRenderHint(QPainter.Antialiasing)
+        q.setCompositionMode(QPainter.CompositionMode_Plus)
+        tt = time.monotonic()
+        for layer, (e, col, base, spd) in enumerate(((lo, pal[0], 0.62, 0.35), (mid_, pal[1], 0.50, 0.55),
+                                                       (hi, pal[2], 0.40, 0.8))):
+            path = QPainterPath()
+            amp = H * (0.10 + 0.26 * e)
+            y0 = H * (base - 0.08 * beat * (layer == 0))
+            pts = [QPointF(x, y0 + math.sin(x / W * 6.2 * (1 + layer * 0.3) + tt * spd + layer * 1.7) * amp
+                           + math.sin(x / W * 13.0 - tt * spd * 1.6) * amp * 0.35) for x in range(0, W + 4, 4)]
+            path.moveTo(0, H); path.lineTo(pts[0])
+            for a, b in zip(pts, pts[1:]):
+                path.lineTo(b)
+            path.lineTo(W, H); path.closeSubpath()
+            top = min(pt.y() for pt in pts)
+            g = QLinearGradient(0, top - amp * 0.3, 0, H)
+            c0 = QColor(col); c0.setAlpha(0)
+            c1 = QColor(col); c1.setAlpha(int(85 + 130 * e))
+            c2 = QColor(col); c2.setAlpha(int(18 + 30 * e))
+            c3 = QColor(col); c3.setAlpha(0)
+            g.setColorAt(0, c0); g.setColorAt(0.14, c1); g.setColorAt(0.42, c2); g.setColorAt(0.8, c3)
+            q.setPen(Qt.NoPen); q.setBrush(g); q.drawPath(path)
+        q.end()
+        p.save()
+        p.setRenderHint(QPainter.SmoothPixmapTransform)
+        p.drawImage(QRectF(r), img, QRectF(img.rect()))
+        p.restore()
+        self._paint_vis_title(p, r, t, int(r.top() + r.height() * 0.70))
+
+    def _paint_vis_particles(self, p, r, t):
+        """Partikel: Cover in der Mitte, Teilchen in den Coverfarben stieben im Takt davon."""
+        pal = self._vis_palette(t)
+        beat = getattr(self, "_vis_beat", 0.0)
+        S = int(max(90, min(r.height() * 0.36, r.width() * 0.3, 300)))
+        cx, cy = r.center().x(), r.top() + r.height() * 0.42
+        rad = S / 2
+        p.setPen(Qt.NoPen)
+        for x, y, _vx, _vy, life, ci, size in getattr(self, "_parts", []):
+            c = QColor(pal[ci]); a = max(0.0, min(1.0, life))
+            px, py = cx + x * rad, cy + y * rad
+            rr = 1.6 + size * 2.4 * (0.5 + 0.5 * a)
+            c.setAlphaF(0.18 * a); p.setBrush(c); p.drawEllipse(QPointF(px, py), rr * 2.6, rr * 2.6)
+            c.setAlphaF(0.9 * a); p.setBrush(c); p.drawEllipse(QPointF(px, py), rr, rr)
+        k = 1 + 0.05 * beat
+        cr = QRectF(cx - rad * k, cy - rad * k, 2 * rad * k, 2 * rad * k)
+        p.setBrush(QColor(0, 0, 0, 110)); p.drawRoundedRect(cr.translated(0, 8), 8, 8)
+        pm = self.win.covers.get(t["cover"] if t else "", int((cr.width() + 2) * self.devicePixelRatioF()))
+        path = QPainterPath(); path.addRoundedRect(cr, 8, 8)
+        p.save(); p.setClipPath(path); p.drawPixmap(cr, pm, QRectF(pm.rect())); p.restore()
+        self._paint_vis_title(p, r, t, int(cy + rad + max(60, r.height() * 0.14)), center_only=True)
+
+    def _paint_vis_ribbon(self, p, r, t):
+        """Wellenband: mehrere leuchtende Stränge fließen quer durchs Bild, links Bass, rechts Höhen."""
+        vals = self._vis_vals
+        pal = self._vis_palette(t)
+        n = len(vals)
+        beat = getattr(self, "_vis_beat", 0.0)
+        V = QRectF(r.left() + 30, r.top() + r.height() * 0.14, r.width() - 60, r.height() * 0.46)
+        mid = V.center().y()
+        tt = time.monotonic()
+        strands = 6
+        steps = 120
+        # Pegel weich über die Breite verteilen (sonst wirken die Stränge stufig)
+        env_v = []
+        for i in range(steps + 1):
+            x = i / steps * (n - 1)
+            j = min(n - 2, int(x)); f = x - j
+            env_v.append(vals[j] * (1 - f) + vals[j + 1] * f)
+        for _ in range(6):
+            env_v = [(env_v[max(0, i - 1)] + 2 * env_v[i] + env_v[min(steps, i + 1)]) / 4 for i in range(steps + 1)]
+        for k in range(strands):
+            col = QColor(pal[k % 3])
+            ph = tt * (0.7 + k * 0.23) + k * 1.9
+            freq = 0.9 + k * 0.32
+            damp = 1 - k / strands * 0.45
+            pts = []
+            for i in range(steps + 1):
+                u = i / steps
+                env = math.sin(u * math.pi) ** 1.2              # an den Rändern zusammenlaufen
+                y = mid + env * V.height() * 0.62 * (0.10 + 0.90 * env_v[i]) * (1 + 0.15 * beat) * \
+                    math.sin(u * math.tau * freq + ph) * damp
+                pts.append(QPointF(V.left() + u * V.width(), y))
+            path = QPainterPath(pts[0])
+            for b in pts[1:]:                                  # dicht genug abgetastet – gerade Stücke reichen
+                path.lineTo(b)
+            for wdt, alpha in ((6.0, 0.12), (1.8, 0.8)):        # weicher Schein + heller Kern
+                c = QColor(col); c.setAlphaF(alpha * (0.55 + 0.45 * (1 - k / strands)))
+                pen = QPen(c, wdt); pen.setCapStyle(Qt.RoundCap)
+                p.setPen(pen); p.setBrush(Qt.NoBrush); p.drawPath(path)
+        self._paint_vis_title(p, r, t, int(V.bottom() + V.height() * 0.30))
+
+    def _paint_vis_gpu(self, p, r, t):
+        """Lichttunnel, Flüssigkeit, Kaleidoskop: auf der Grafikkarte gerechnet, in halber Auflösung (die Effekte
+        sind weich, das spart viel Rechenzeit), darüber Cover und Titel."""
+        sv = getattr(self, "_shader", None)
+        if sv is None:
+            sv = self._shader = ShaderVis()
+        vals = self._vis_vals
+        n = len(vals)
+        u = {"bass": getattr(self, "_vis_bass", 0.0), "mid": sum(vals[n // 4:n * 2 // 3]) / max(1, n * 2 // 3 - n // 4),
+             "high": sum(vals[n * 2 // 3:]) / max(1, n - n * 2 // 3), "beat": getattr(self, "_vis_beat", 0.0),
+             "level": getattr(self, "_vis_level", 0.0), "pal": self._vis_palette(t)}
+        dpr = self.devicePixelRatioF()
+        full = QRect(self.rect())                         # hinter Titel- und Steuerleiste weiterlaufen lassen
+        base = 0.5 if full.width() * dpr > 900 else 0.75
+        # ohne echte Grafikkarte (z. B. in einer VM) rechnet die CPU – dann automatisch gröber statt ruckelig
+        k = min(base, getattr(self, "_gpu_k", base))
+        t0 = time.perf_counter()
+        img = sv.render(self.win.vis_style, full.width() * dpr * k + 4, full.height() * dpr * k + 4, u)
+        ms = (time.perf_counter() - t0) * 1000
+        if ms > 14 and k > 0.12:
+            self._gpu_k = k * 0.8
+        elif ms < 5 and k < base:
+            self._gpu_k = min(base, k * 1.08)
+        if img is None:                                  # kein OpenGL: weicher Ersatz statt leerem Bild
+            return self._paint_vis_aurora(p, r, t)
+        p.save(); p.setRenderHint(QPainter.SmoothPixmapTransform)
+        p.drawImage(QRectF(full), img, QRectF(img.rect()).adjusted(2, 2, -2, -2))    # Randpixel abschneiden
+        p.restore()
+        y0 = r.bottom() - r.height() * 0.38                 # Titel und Steuerleiste unten gut lesbar
+        sh = QLinearGradient(0, y0, 0, full.bottom())
+        sh.setColorAt(0, QColor(0, 0, 0, 0)); sh.setColorAt((r.bottom() - y0) / max(1, full.bottom() - y0), QColor(0, 0, 0, 150))
+        sh.setColorAt(1, QColor(0, 0, 0, 190))
+        p.fillRect(QRectF(full.left(), y0, full.width(), full.bottom() - y0 + 1), sh)
+        if r.top() > full.top():                             # hinter der Titelleiste etwas abdunkeln
+            tg = QLinearGradient(0, full.top(), 0, r.top() + 30)
+            tg.setColorAt(0, QColor(0, 0, 0, 140)); tg.setColorAt(1, QColor(0, 0, 0, 0))
+            p.fillRect(QRectF(full.left(), full.top(), full.width(), r.top() + 30 - full.top()), tg)
+        self._paint_vis_title(p, r, t, int(r.bottom() - max(90, r.height() * 0.16)))
+
     def _paint_vis(self, p, r, t):
+        if self.win.vis_style in ShaderVis.SOURCES:
+            return self._paint_vis_gpu(p, r, t)
+        if self.win.vis_style == "particles":
+            return self._paint_vis_particles(p, r, t)
+        if self.win.vis_style == "ribbon":
+            return self._paint_vis_ribbon(p, r, t)
+        if self.win.vis_style == "ring":
+            return self._paint_vis_ring(p, r, t)
+        if self.win.vis_style == "aurora":
+            return self._paint_vis_aurora(p, r, t)
         vals, peaks = self._vis_vals, self._vis_peaks
         acc = QColor(T.accent)
         V = QRectF(r.left() + 40, r.top() + r.height() * 0.12, r.width() - 80, r.height() * 0.5)
@@ -10712,7 +11398,7 @@ class VideoView(QWidget, LyricsPainter):
         f2 = QFont(self.font()); f2.setPointSizeF(f2.pointSizeF() + 1)
         tw = min(r.width() - 120, max(fm.horizontalAdvance(title), QFontMetrics(f2).horizontalAdvance(sub)) + 12)
         x0 = r.center().x() - (S + 16 + tw) // 2
-        p.drawPixmap(QRect(x0, ty, S, S), self.win.covers.get(t["cover"] if t else "", S))
+        p.drawPixmap(QRect(x0, ty, S, S), self.win.covers.get(t["cover"] if t else "", int(S * self.devicePixelRatioF())))
         p.setFont(f); p.setPen(QColor("white"))
         p.drawText(QRect(x0 + S + 16, ty + 2, tw, fm.height()), Qt.AlignLeft | Qt.AlignVCenter,
                    fm.elidedText(title, Qt.ElideRight, tw))
@@ -10922,7 +11608,7 @@ class MiniPlayer(QWidget):
         self.title.setText(fm.elidedText(t["title"] if t else tr_("Keine Wiedergabe"), Qt.ElideRight, 290))
         sub = (w.stream_title or tr_("Internetradio")) if t and t.get("stream") else (f"{disp(t['artist'])} – {disp(t['album'])}" if t else "")
         self.artist.setText(self.artist.fontMetrics().elidedText(sub, Qt.ElideRight, 290))
-        self.cover.setPixmap(w.covers.get(t["cover"] if t else "", 80))
+        self.cover.setPixmap(w.covers.get_dpr(t["cover"] if t else "", 80, self.cover.devicePixelRatioF()))
         self.play.set_playing(w.player.playbackState() == QMediaPlayer.PlayingState)
         live = bool(t and t.get("stream"))
         self.seek.setRange(0, 0 if live else w.player.duration()); self.seek.setEnabled(w.player.duration() > 0 and not live)
@@ -11690,7 +12376,8 @@ class TileDelegate(QStyledItemDelegate):
         p.setPen(Qt.NoPen)
         if shadow:
             p.setBrush(QColor(0, 0, 0, 80)); p.drawRect(QRectF(rect).translated(2, 3))
-        p.drawPixmap(rect, key if isinstance(key, QPixmap) else self.covers.get(key, rect.width()))
+        p.drawPixmap(rect, key if isinstance(key, QPixmap) else
+                     self.covers.get(key, int(rect.width() * max(1.0, p.device().devicePixelRatioF()))))
         if dim:
             p.fillRect(rect, QColor(0, 0, 0, int(255 * dim)))
         p.setPen(QPen(QColor(255, 255, 255, 50), 1)); p.setBrush(Qt.NoBrush)
@@ -11999,7 +12686,8 @@ class TrackDelegate(QStyledItemDelegate):
                 r = opt.rect
                 cs = r.height() - 6
                 p.save(); p.setRenderHint(QPainter.SmoothPixmapTransform)
-                p.drawPixmap(QRect(r.left() + 6, r.top() + 3, cs, cs), self.win.covers.get(a["key"], cs))
+                p.drawPixmap(QRect(r.left() + 6, r.top() + 3, cs, cs),
+                             self.win.covers.get(a["key"], int(cs * max(1.0, p.device().devicePixelRatioF()))))
                 p.setPen(T.fg); p.setFont(opt.font)
                 tr = QRect(r.left() + cs + 14, r.top(), r.width() - cs - 18, r.height())
                 p.drawText(tr, Qt.AlignLeft | Qt.AlignVCenter, p.fontMetrics().elidedText(a["title"], Qt.ElideRight, tr.width()))
@@ -12448,6 +13136,31 @@ class QueueDelegate(QStyledItemDelegate):
 class ThemePage(QWidget):
     """Reiter „Darstellung“ – Änderungen werden sofort als Vorschau übernommen."""
 
+    def _backdrop_changed(self, _i=None):
+        w = self.win
+        key = self.bd.currentData()
+        if key == "image":
+            path, _ = QFileDialog.getOpenFileName(self, tr_("Hintergrundbild wählen"),
+                                                  w.settings.value("ui/backdrop_image", "") or str(Path.home()),
+                                                  tr_("Bilder") + " (*.jpg *.jpeg *.png *.webp *.bmp)")
+            if not path:
+                self.bd.setCurrentIndex(max(0, self.bd.findData(w.backdrop_mode())))
+                return
+            w.settings.setValue("ui/backdrop_image", path)
+        w.settings.setValue("ui/backdrop", key)
+        w.update_backdrop(force=True)
+        w.central.update()
+        self._sync_backdrop_ui()
+
+    def _backdrop_blur(self):
+        self.win.settings.setValue("ui/backdrop_blur", self.bd_blur.value())
+        self.win.backdrop_reblur()
+
+    def _sync_backdrop_ui(self):
+        on = self.bd.currentData() != "desktop"
+        for wd in (self.bd_np, self.bd_dim, self.bd_dim_lbl, self.bd_blur, self.bd_blur_lbl):
+            wd.setEnabled(on)
+
     def __init__(self, win, theme):
         super().__init__()
         self.win = win
@@ -12471,6 +13184,36 @@ class ThemePage(QWidget):
         self.blur_hint = QLabel(); self.blur_hint.setWordWrap(True); self.blur_hint.setObjectName("hint")
         form.addRow("", self.blur)
         form.addRow("", self.blur_hint)
+        # Hintergrundbild: Albumcover oder eigenes Foto, verschwommen hinter dem Glas
+        self.bd = QComboBox()
+        for key, label in (("desktop", tr_("Desktop (durchscheinend)")), ("cover", tr_("Aktuelles Albumcover")),
+                           ("image", tr_("Eigenes Bild…"))):
+            self.bd.addItem(label, key)
+        self.bd.setCurrentIndex(max(0, self.bd.findData(win.backdrop_mode())))
+        self.bd.activated.connect(self._backdrop_changed)
+        form.addRow(tr_("Hintergrundbild"), self.bd)
+        self.bd_np = QCheckBox(tr_("Nur in „Wird gespielt“"))
+        self.bd_np.setChecked(win.settings.value("ui/backdrop_np_only", False, type=bool))
+        self.bd_np.toggled.connect(lambda v: (win.settings.setValue("ui/backdrop_np_only", v), win.central.update()))
+        form.addRow("", self.bd_np)
+        drow = QHBoxLayout()
+        self.bd_dim = QSlider(Qt.Horizontal); self.bd_dim.setRange(15, 85)
+        self.bd_dim.setValue(win.settings.value("ui/backdrop_dim", 55, type=int))
+        self.bd_dim_lbl = QLabel(f"{self.bd_dim.value()} %"); self.bd_dim_lbl.setFixedWidth(44)
+        self.bd_dim.valueChanged.connect(lambda v: (win.settings.setValue("ui/backdrop_dim", v),
+                                                    self.bd_dim_lbl.setText(f"{v} %"), win._bd_step(1.0)))
+        drow.addWidget(self.bd_dim, 1); drow.addWidget(self.bd_dim_lbl)
+        form.addRow(tr_("Abdunkeln"), drow)
+        brow = QHBoxLayout()
+        self.bd_blur = QSlider(Qt.Horizontal); self.bd_blur.setRange(0, 100)
+        self.bd_blur.setValue(win.settings.value("ui/backdrop_blur", 40, type=int))
+        self.bd_blur_lbl = QLabel(f"{self.bd_blur.value()} %"); self.bd_blur_lbl.setFixedWidth(44)
+        self._bd_blur_t = QTimer(self, singleShot=True, interval=40)     # beim Ziehen live, aber gedrosselt
+        self._bd_blur_t.timeout.connect(self._backdrop_blur)
+        self.bd_blur.valueChanged.connect(lambda v: (self.bd_blur_lbl.setText(f"{v} %"), self._bd_blur_t.start()))
+        brow.addWidget(self.bd_blur, 1); brow.addWidget(self.bd_blur_lbl)
+        form.addRow(tr_("Unschärfe"), brow)
+        self._sync_backdrop_ui()
         if not glass_supported():                 # GNOME & Co.: deckend, Regler und Häkchen ohne Wirkung
             self.op.setEnabled(False); self.op_lbl.setEnabled(False); self.blur.setEnabled(False)
         if IS_WIN:
@@ -12522,6 +13265,30 @@ class ThemePage(QWidget):
         self.np_size.toggled.connect(lambda v: win.settings.setValue("ui/np_own_size", v))
         form.addRow(tr_("„Wird gespielt“"), self.np_hide)
         form.addRow("", self.np_size)
+        # „Wird gespielt“ gestalten
+        def np_combo(key, default, items, label):
+            cb = QComboBox(); cb.addItems(items)
+            cb.setCurrentIndex(max(0, min(len(items) - 1, win.settings.value(key, default, type=int))))
+            cb.currentIndexChanged.connect(lambda i: (win.settings.setValue(key, i), win.video.update()))
+            form.addRow(label, cb)
+            return cb
+        self.np_vis = QComboBox()
+        for key, label in vis_styles():
+            self.np_vis.addItem(label, key)
+        self.np_vis.setCurrentIndex(max(0, self.np_vis.findData(win.vis_style)))
+        self.np_vis.currentIndexChanged.connect(lambda _i: win.set_vis_style(self.np_vis.currentData()))
+        form.addRow(tr_("Visualisierung"), self.np_vis)
+        self.np_csize = np_combo("np/cover_size", 1, [tr_("Klein"), tr_("Mittel"), tr_("Groß")], tr_("Cover"))
+        self.np_cshape = np_combo("np/cover_shape", 0, [tr_("Eckig"), tr_("Abgerundet"), tr_("Rund")], tr_("Coverform"))
+        self.np_refl = QCheckBox(tr_("Spiegelung unter dem Cover"))
+        self.np_refl.setChecked(win.settings.value("np/reflection", True, type=bool))
+        self.np_refl.toggled.connect(lambda v: (win.settings.setValue("np/reflection", v), win.video.update()))
+        form.addRow("", self.np_refl)
+        self.np_side = QComboBox(); self.np_side.addItems([tr_("Rechts neben dem Cover"), tr_("Links neben dem Cover")])
+        self.np_side.setCurrentIndex(1 if win.settings.value("np/text_side", "right") == "left" else 0)
+        self.np_side.currentIndexChanged.connect(
+            lambda i: (win.settings.setValue("np/text_side", "left" if i else "right"), win.video.update()))
+        form.addRow(tr_("Songtext und Infos"), self.np_side)
         self.tips = QCheckBox(tr_("Kurzinfos über Buttons und Symbolen anzeigen"))
         self.tips.setChecked(win.settings.value("ui/tips_buttons", True, type=bool))
         self.tips.toggled.connect(lambda v: win.settings.setValue("ui/tips_buttons", v))
@@ -14726,9 +15493,9 @@ class MainWindow(QMainWindow):
         if d.get("accent") != (cur or {}).get("accent") or T.cover != old_cover:
             self.covers.clear_placeholders()         # echte Cover bleiben, nur die Neon-Platzhalter neu
         if self.cur:
-            self.np_cover.setPixmap(self.covers.get(self.cur["t"]["cover"], 42))
+            self.np_cover.setPixmap(self.covers.get_dpr(self.cur["t"]["cover"], 42, self.np_cover.devicePixelRatioF()))
         else:
-            self.np_cover.setPixmap(CoverCache.placeholder(42))
+            self.np_cover.setPixmap(self.covers.get_dpr("", 42, self.np_cover.devicePixelRatioF()))
         hh = self.tracks.header()
         if T.cover != old_cover:
             hh.resizeSection(0, max(hh.sectionSize(0), T.cover + 170) if T.cover > old_cover else T.cover + 170)
@@ -15343,7 +16110,8 @@ class MainWindow(QMainWindow):
         self.covers.forget(key)
         self.grid.viewport().update(); self.tracks.viewport().update()
         if self.cur and self.cur["t"].get("cover") == key:
-            self.np_cover.setPixmap(self.covers.get(key, 42))
+            self.np_cover.setPixmap(self.covers.get_dpr(key, 42, self.np_cover.devicePixelRatioF()))
+            self.update_backdrop(force=True)
 
     def jf_refresh(self, quiet=True):
         """Bibliothek vom Server holen (im Hintergrund)."""
@@ -16710,8 +17478,9 @@ class MainWindow(QMainWindow):
         self.local_lib.save_overrides()
         if cover_written:
             self.covers.clear()
+            self.update_backdrop(force=True)
             if self.cur:
-                self.np_cover.setPixmap(self.covers.get(self.cur["t"]["cover"], 42))
+                self.np_cover.setPixmap(self.covers.get_dpr(self.cur["t"]["cover"], 42, self.np_cover.devicePixelRatioF()))
         if failed:
             self.flash(tr_("{0} Datei(en) konnten nicht beschrieben werden (schreibgeschützt?). Die Angaben sind trotzdem in der Bibliothek gespeichert.").format(len(failed)), 9000)
         if rerender:
@@ -17061,28 +17830,33 @@ class MainWindow(QMainWindow):
         self.qfoot = QLabel(); self.qfoot.setObjectName("qfoot")
         qtop = QWidget(); qtl = QVBoxLayout(qtop); qtl.setContentsMargins(0, 0, 0, 0); qtl.setSpacing(0)
         qtl.addWidget(self.qlist, 1); qtl.addWidget(self.qfoot); self._qtop = qtop
-        # Songtext unter der Wiedergabeliste (Bibliotheksansicht), Höhe per Teiler
-        self.lyrics_box = QFrame(); self.lyrics_box.setObjectName("lyricsBox")
-        lbl_ = QVBoxLayout(self.lyrics_box); lbl_.setContentsMargins(0, 0, 0, 0); lbl_.setSpacing(0)
-        lyh = QFrame(); lyh.setObjectName("queueHead")
-        lyhl = QHBoxLayout(lyh); lyhl.setContentsMargins(12, 6, 6, 6)
-        lyt = QLabel(tr_("Songtext")); lyt.setObjectName("queueTitle"); lyt.setMinimumWidth(40)
-        self.side_title = lyt
-        lyx = self._icon_btn("close", 14, tr_("Ausblenden"), self.close_side)
-        lyhl.addWidget(lyt, 1); lyhl.addWidget(lyx)
-        self.lyrics_panel = LyricsPanel(self)
+        # Infos und Songtext unter der Wiedergabeliste (Bibliotheksansicht): je ein eigener Bereich mit Überschrift,
+        # alle drei unabhängig ein- und ausblendbar, Höhen per Teiler (gemerkt)
+        def side_box(title, close):
+            box = QFrame(); box.setObjectName("lyricsBox")
+            bl = QVBoxLayout(box); bl.setContentsMargins(0, 0, 0, 0); bl.setSpacing(0)
+            hd = QFrame(); hd.setObjectName("queueHead")
+            hl = QHBoxLayout(hd); hl.setContentsMargins(12, 6, 6, 6)
+            lt = QLabel(title); lt.setObjectName("queueTitle"); lt.setMinimumWidth(40)
+            hl.addWidget(lt, 1); hl.addWidget(self._icon_btn("close", 14, tr_("Ausblenden"), close))
+            bl.addWidget(hd)
+            return box, bl
+        self.info_box, ibl = side_box(tr_("Interpret"), lambda: self.info_on and self.toggle_info())
         self.info_panel = ArtistInfoView(self)
         ipw = QWidget(); ipl = QVBoxLayout(ipw); ipl.setContentsMargins(12, 6, 8, 6); ipl.addWidget(self.info_panel)
-        self.side_stack = QStackedWidget(); self.side_stack.addWidget(self.lyrics_panel); self.side_stack.addWidget(ipw)
-        lbl_.addWidget(lyh); lbl_.addWidget(self.side_stack, 1)
+        ibl.addWidget(ipw, 1)
+        self.lyrics_box, lbl_ = side_box(tr_("Songtext"), lambda: self.lyrics_on and self.toggle_lyrics())
+        self.lyrics_panel = LyricsPanel(self)
+        lbl_.addWidget(self.lyrics_panel, 1)
         self.qsplit = QSplitter(Qt.Vertical); self.qsplit.setChildrenCollapsible(False); self.qsplit.setHandleWidth(1)
-        self.qsplit.addWidget(qtop); self.qsplit.addWidget(self.lyrics_box)
-        self.qsplit.setStretchFactor(0, 1); self.qsplit.setStretchFactor(1, 1)
-        qs = self.settings.value("layout/qsplit")
+        self.qsplit.addWidget(qtop); self.qsplit.addWidget(self.info_box); self.qsplit.addWidget(self.lyrics_box)
+        for i in range(3):
+            self.qsplit.setStretchFactor(i, 1)
+        qs = self.settings.value("layout/qsplit3")
         if not (qs and self.qsplit.restoreState(qs)):
-            self.qsplit.setSizes([300, 300])
-        self.qsplit.splitterMoved.connect(lambda *_: self.settings.setValue("layout/qsplit", self.qsplit.saveState()))
-        self.lyrics_box.hide()
+            self.qsplit.setSizes([300, 220, 300])
+        self.qsplit.splitterMoved.connect(lambda *_: self.settings.setValue("layout/qsplit3", self.qsplit.saveState()))
+        self.info_box.hide(); self.lyrics_box.hide()
         ql.addWidget(self.qsplit, 1)
         split.addWidget(qpanel)
         split.setStretchFactor(0, 0); split.setStretchFactor(1, 1); split.setStretchFactor(2, 0)
@@ -17166,7 +17940,7 @@ class MainWindow(QMainWindow):
         aber aktiv blieben)."""
         if not hasattr(self, "_qtop"):
             return
-        side = not self.lyrics_box.isHidden()
+        side = not self.lyrics_box.isHidden() or not self.info_box.isHidden()
         self._qhead.setVisible(self.queue_visible)
         self._qtop.setVisible(self.queue_visible)
         if not self.np_mode:
@@ -17204,9 +17978,9 @@ class MainWindow(QMainWindow):
         self.np_cover.setCursor(Qt.PointingHandCursor); self.np_cover.setToolTip(tr_("Klicken: Cover / Waveform"))
         self.np_cover.mousePressEvent = lambda e: e.button() == Qt.LeftButton and self._toggle_vis()
         info.addWidget(self.np_cover); info.addWidget(self.np_wave); info.addLayout(tv)
-        self._vis_mode = self.settings.value("ui/vis_mode", "auto")     # auto | cover | wave
+        self._vis_mode = self.settings.value("ui/vis_mode", "auto")     # auto | cover | wave | bars
         self._vis_timer = QTimer(self, interval=40); self._vis_timer.timeout.connect(self._vis_tick)
-        self._bvis_timer = QTimer(self, interval=33); self._bvis_timer.timeout.connect(self._bvis_tick)
+        self._bvis_timer = QTimer(self, interval=16); self._bvis_timer.timeout.connect(self._bvis_tick)
         infow = QWidget(); infow.setLayout(info); infow.setFixedWidth(320); self._ctl_left = infow
         row.addWidget(infow)
         self._ctl_lpad = QWidget(); self._ctl_lpad.hide(); row.addWidget(self._ctl_lpad)   # kompakt: Gegengewicht
@@ -18496,6 +19270,7 @@ class MainWindow(QMainWindow):
         self.scanner = Scanner(folders, self, self.extra_files(), known)
         self.scanner.progress.connect(self._scan_progress)
         self.scanner.finished_scan.connect(self._scan_done)
+        QTimer.singleShot(15000, self._upgrade_covers)
         self.scanner.dirs_found.connect(self._watch_dirs)
         if not quiet:
             self.progress.setRange(0, 0); self.progress.show()
@@ -18530,6 +19305,144 @@ class MainWindow(QMainWindow):
             return
         self.progress.setRange(0, max(1, total)); self.progress.setValue(i)
         self.count_label.show_msg(tr_("Lese ein … {0}/{1}").format(i, total))
+
+    # ── Hintergrund: Albumcover oder eigenes Bild, stark verschwommen hinter dem Glas ──────────────────────
+    def backdrop_mode(self):
+        return self.settings.value("ui/backdrop", "desktop") or "desktop"
+
+    def backdrop_active(self, np=False):
+        """Hintergrundbild zeichnen? np=True: für „Wird gespielt“ (gilt auch bei „nur in Wird gespielt“)."""
+        m = self.backdrop_mode()
+        if m == "desktop" or getattr(self, "_bd_cur", None) is None:
+            return False
+        return np or not self.settings.value("ui/backdrop_np_only", False, type=bool)
+
+    def _soft_image(self, img):
+        """Bild weichzeichnen: verkleinern (je stärker die Unschärfe, desto kleiner) und in Stufen weich hochziehen.
+        Unschärfe 0 % → noch gut erkennbar, 100 % → nur noch Farbflächen."""
+        if img is None or img.isNull():
+            return None
+        blur = max(0, min(100, self.settings.value("ui/backdrop_blur", 40, type=int)))
+        n = max(8, int(round(8 * 16 ** ((100 - blur) / 100))))          # 128 … 8 Pixel
+        s = img.scaled(max(n, 32) * 2, max(n, 32) * 2, Qt.KeepAspectRatioByExpanding, Qt.SmoothTransformation)
+        s = s.scaled(n, n, Qt.IgnoreAspectRatio, Qt.SmoothTransformation)
+        while n < 512:                                    # in kleinen Stufen weich hoch – sonst treppige Kanten
+            n = min(512, max(n + 2, int(n * 1.35)))
+            s = s.scaled(n, n, Qt.IgnoreAspectRatio, Qt.SmoothTransformation)
+        # zum Schluss einmal halb so groß und wieder hoch: glättet letzte Pixelstufen zu echter Unschärfe
+        s = s.scaled(256, 256, Qt.IgnoreAspectRatio, Qt.SmoothTransformation).scaled(
+            512, 512, Qt.IgnoreAspectRatio, Qt.SmoothTransformation)
+        return s.convertToFormat(QImage.Format_RGB32)
+
+    def update_backdrop(self, force=False):
+        """Bei Titelwechsel und nach Änderungen in den Einstellungen: neues Bild weich überblenden."""
+        m = self.backdrop_mode()
+        if m == "cover":
+            key = self.cur["t"]["cover"] if self.cur else ""
+            ident = ("cover", key)
+        elif m == "image":
+            path = self.settings.value("ui/backdrop_image", "") or ""
+            ident = ("image", path)
+        else:
+            ident = None
+        if ident == getattr(self, "_bd_ident", None) and not force:
+            return
+        self._bd_ident = ident
+        img = None
+        if ident is not None:
+            try:
+                if ident[0] == "cover":
+                    img = self.covers.get(ident[1], 256).toImage() if ident[1] else None
+                else:
+                    rd = QImageReader(ident[1]); rd.setAutoTransform(True)
+                    sz = rd.size()
+                    if sz.isValid() and max(sz.width(), sz.height()) > 256:
+                        rd.setScaledSize(sz.scaled(512, 512, Qt.KeepAspectRatio))
+                    img = rd.read()
+            except Exception:
+                img = None
+        self._bd_src = img
+        new = self._soft_image(img)
+        self._bd_prev = getattr(self, "_bd_cur", None)
+        self._bd_cur = new
+        self._bd_fade = 0.0 if (self._bd_prev is not None and new is not None) else 1.0
+        an = getattr(self, "_bd_anim", None)
+        if an is None:
+            an = self._bd_anim = QVariantAnimation(self)
+            an.setDuration(700); an.setStartValue(0.0); an.setEndValue(1.0); an.setEasingCurve(QEasingCurve.InOutSine)
+            an.valueChanged.connect(self._bd_step)
+        an.stop()
+        if self._bd_fade < 1.0:
+            an.start()
+        self._bd_step(self._bd_fade)
+
+    def backdrop_reblur(self):
+        """Unschärfe-Regler: nur neu weichzeichnen (Ausgangsbild ist gemerkt), sofort und ohne Überblendung."""
+        src = getattr(self, "_bd_src", None)
+        if src is None:
+            return
+        an = getattr(self, "_bd_anim", None)
+        if an is not None:
+            an.stop()
+        self._bd_cur = self._soft_image(src)
+        self._bd_prev = None
+        self._bd_step(1.0)
+
+    def _bd_step(self, v):
+        self._bd_fade = float(v)
+        if getattr(self, "central", None) is not None:
+            self.central.update()
+        if getattr(self, "video", None) is not None and self.np_mode:
+            self.video.update()
+
+    def paint_backdrop(self, p, rect):
+        """Hintergrundbild (mit Überblendung) in rect zeichnen und abdunkeln, damit alles lesbar bleibt."""
+        cur, prev = getattr(self, "_bd_cur", None), getattr(self, "_bd_prev", None)
+        f = getattr(self, "_bd_fade", 1.0)
+        p.save()
+        p.setRenderHint(QPainter.SmoothPixmapTransform)
+        tgt = QRectF(rect)
+
+        def crop(img):                                   # wie ein Hintergrundbild zuschneiden statt verzerren
+            iw, ih = img.width(), img.height()
+            ta = tgt.width() / max(1.0, tgt.height())
+            if iw / ih > ta:
+                w = ih * ta; return QRectF((iw - w) / 2, 0, w, ih)
+            h = iw / ta; return QRectF(0, (ih - h) / 2, iw, h)
+        if prev is not None and f < 1.0:
+            p.drawImage(tgt, prev, crop(prev))
+            p.setOpacity(f)
+        if cur is not None:
+            p.drawImage(tgt, cur, crop(cur))
+        p.setOpacity(1.0)
+        dim = QColor(T.solid); dim.setAlphaF(max(0.0, min(0.95, self.settings.value("ui/backdrop_dim", 55, type=int) / 100)))
+        p.fillRect(tgt, dim)
+        p.restore()
+
+    def _upgrade_covers(self):
+        """Alte, kleine Cover (≤ 400 px) einmalig in höherer Auflösung neu einlesen – im Hintergrund."""
+        if not CoverUpgrade.needed() or getattr(self, "_cover_up", None) is not None:
+            return
+        pairs, seen = [], set()
+        for t in self.local_lib.tracks:
+            k = str(t.get("cover") or "").split("~", 1)[0]
+            if k and k not in seen and t.get("path") and not k.startswith("jf-"):
+                seen.add(k); pairs.append((k, t["path"]))
+        if not pairs:
+            return
+        self._cover_up = CoverUpgrade(pairs, self)
+
+        def finished(n):
+            crash_note(f"Cover in höherer Auflösung neu eingelesen: {n}")
+            if n:
+                self.covers.clear()
+                self.update_backdrop(force=True)
+                if self.cur:
+                    self.np_cover.setPixmap(self.covers.get_dpr(self.cur["t"]["cover"], 42, self.np_cover.devicePixelRatioF()))
+                self._refresh_library()
+                self.video.update()
+        self._cover_up.done.connect(finished)
+        self._cover_up.start(QThread.LowestPriority)
 
     def _scan_done(self, tracks):
         changed = self.scanner.changed or len(tracks) != len(self.local_lib.tracks)
@@ -19341,12 +20254,13 @@ class MainWindow(QMainWindow):
             QTimer.singleShot(0, self._mpris_update)
         if t:
             self.np_title.setText(disp(t["title"])); self.np_artist.setText(f"{disp(t['artist'])} – {disp(t['album'])}")
-            self.np_cover.setPixmap(self.covers.get(t["cover"], 42))
+            self.np_cover.setPixmap(self.covers.get_dpr(t["cover"], 42, self.np_cover.devicePixelRatioF()))
             self.setWindowTitle(f"{disp(t['title'])} – {disp(t['artist'])}  |  {APP_NAME}")
         else:
             self.np_title.setText(tr_("Keine Wiedergabe")); self.np_artist.setText("")
-            self.np_cover.setPixmap(CoverCache.placeholder(42))
+            self.np_cover.setPixmap(self.covers.get_dpr("", 42, self.np_cover.devicePixelRatioF()))
             self.setWindowTitle(APP_TITLE)
+        self.update_backdrop()
         self.ovl_title.setText(disp(t["title"]) if t else "")
         self._update_vis()
         self.load_lyrics(t)
@@ -19406,7 +20320,7 @@ class MainWindow(QMainWindow):
     def close_side(self):
         if self.info_on:
             self.toggle_info()
-        elif self.lyrics_on:
+        if self.lyrics_on:
             self.toggle_lyrics()
 
     def toggle_info(self):
@@ -19415,9 +20329,6 @@ class MainWindow(QMainWindow):
         self.info_on = not self.info_on
         self.settings.setValue("ui/artistinfo", self.info_on)
         self.btn_info.setChecked(self.info_on)
-        if self.info_on and self.lyrics_on:                    # Songtext und Infos teilen sich den Platz
-            self.lyrics_on = False
-            self.settings.setValue("ui/lyrics", False); self.btn_lyrics.setChecked(False)
         if self.info_on:
             self.load_artist_info(self.cur["t"] if self.cur else None)
         self._update_lyrics_panel()
@@ -19461,9 +20372,6 @@ class MainWindow(QMainWindow):
         if self.video.has_video or not self.feat("lyrics"):
             return
         self.lyrics_on = not self.lyrics_on
-        if self.lyrics_on and self.info_on:
-            self.info_on = False
-            self.settings.setValue("ui/artistinfo", False); self.btn_info.setChecked(False)
         self.settings.setValue("ui/lyrics", self.lyrics_on)
         self.btn_lyrics.setChecked(self.lyrics_on)
         if self.lyrics_on:
@@ -19476,10 +20384,11 @@ class MainWindow(QMainWindow):
         self.lyrics_panel.lyrics_reset()
 
     def _update_lyrics_panel(self):
-        on = bool((self.lyrics_on or self.info_on) and self.cur and not self.cur["t"].get("stream")
-                  and not self.video.has_video)
-        self.side_stack.setCurrentIndex(1 if self.info_on else 0)
-        self.side_title.setText(tr_("Interpret") if self.info_on else tr_("Songtext"))
+        base = bool(self.cur and not self.cur["t"].get("stream") and not self.video.has_video)
+        ion = base and self.info_on
+        if ion == self.info_box.isHidden():
+            self.info_box.setVisible(ion)
+        on = base and self.lyrics_on
         if on == self.lyrics_box.isHidden():
             self.lyrics_box.setVisible(on)
             if on:
@@ -20456,8 +21365,13 @@ class MainWindow(QMainWindow):
         self.lbl_time.setFixedWidth(max(fm.horizontalAdvance(tmpl), fm.horizontalAdvance(live)) + 10)
 
     # ── Waveform unten links ─────────────────────────────────────────────
+    def _mini_bars(self):
+        """Balken unten links möglich? Nur mit mpv-Wiedergabe (dort wird das Spektrum gemessen)."""
+        return (self._vis_mode == "bars" and getattr(self, "player", None) is not None and not self.player.bitperfect
+                and (self.player.on_mpv() or self.player.cast is not None))
+
     def _show_wave(self):
-        if self._vis_mode == "wave":
+        if self._vis_mode in ("wave", "bars"):
             return True
         if self._vis_mode == "cover":
             return False
@@ -20486,8 +21400,8 @@ class MainWindow(QMainWindow):
         self.video.update()
 
     def cycle_vis_style(self):
-        order = ["off", "bars", "waves"]
-        self.set_vis_style(order[(order.index(self.vis_style) + 1) % 3 if self.vis_style in order else 1])
+        order = [k for k, _ in vis_styles()]
+        self.set_vis_style(order[(order.index(self.vis_style) + 1) % len(order) if self.vis_style in order else 1])
 
     def _update_np_vis(self):
         if not getattr(self, "player", None):
@@ -20495,7 +21409,7 @@ class MainWindow(QMainWindow):
         playing = self.player.playbackState() == QMediaPlayer.PlayingState
         want = (self.vis_style != "off" and self.np_mode and not self.video.has_video and self.cur is not None
                 and not self.player.bitperfect and (self.player.on_mpv() or self.player.cast is not None))
-        self.player.set_vis_bands(want)
+        self.player.set_vis_bands(want or (self._mini_bars() and self.cur is not None))
         if want and playing:
             self._bvis_timer.start()
         else:
@@ -20505,14 +21419,27 @@ class MainWindow(QMainWindow):
 
     def _bvis_tick(self):
         b = self.player.bands()
-        self.video.vis_push(b if b is not None else [0.0] * 9)
+        self.video.vis_push(b if b is not None else [0.0] * len(MpvBackend.VIS_BANDS))
 
     def _toggle_vis(self):
-        self._vis_mode = "cover" if self._show_wave() else "wave"
+        if not self._show_wave():
+            self._vis_mode = "wave"
+        elif self._vis_mode == "wave" or (self._vis_mode == "auto"):
+            self._vis_mode = "bars"
+        else:
+            self._vis_mode = "cover"
+        if self._vis_mode != "bars":
+            self.np_wave.bars = None
         self.settings.setValue("ui/vis_mode", self._vis_mode)
         self._update_vis()
 
     def _vis_tick(self):
+        if self._mini_bars():
+            b = self.player.bands()
+            if b is not None:
+                self.np_wave.push_bands(b)
+                return
+        self.np_wave.bars = None
         self.np_wave.push(self.player.level())
 
     def _toggle_remaining(self):
@@ -20625,6 +21552,8 @@ class MainWindow(QMainWindow):
             j.wait(3000)
         if self.scanner:
             self.scanner.requestInterruption(); self.scanner.wait(2000)
+        if getattr(self, "_cover_up", None) is not None and self._cover_up.isRunning():
+            self._cover_up.requestInterruption(); self._cover_up.wait(2000)   # macht beim nächsten Start weiter
         super().closeEvent(e)
 
 
@@ -20732,6 +21661,8 @@ QDialog[nnGlass="true"], QMessageBox[nnGlass="true"] {{ background: transparent;
 QFrame#glassTitle {{ background: transparent; border: none; }}
 QLabel#glassTitleText {{ color: {css(T.fg)}; font-weight: 600; background: transparent; }}
 QToolButton#glassClose {{ border: none; border-radius: 4px; padding: 5px 8px; background: transparent; }}
+QToolButton#glassWin {{ border: none; border-radius: 4px; padding: 5px 8px; background: transparent; }}
+QToolButton#glassWin:hover {{ background: {css(T.ov(0.12))}; }}
 QToolButton#glassClose:hover {{ background: #e81123; }}
 QToolButton#glassClose:pressed {{ background: #b50e1c; }}
 QDialog QLabel, QMessageBox QLabel {{ color: {css(T.fg)}; background: transparent; }}

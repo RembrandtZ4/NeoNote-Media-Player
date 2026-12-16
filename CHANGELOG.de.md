@@ -2,6 +2,23 @@
 
 🇬🇧 [English](CHANGELOG.md) | 🇩🇪 **Deutsch**
 
+## Nächste Version (in Arbeit)
+
+### Verbesserungen
+- **Infos und Songtext gleichzeitig:** Beide Buttons lassen sich jetzt zusammen einschalten. In der Bibliothek stehen rechts Wiedergabeliste, Interpreten-Infos und Songtext untereinander – jeder Bereich einzeln ein- und ausblendbar, die Trennlinien verschiebbar und gemerkt. In „Wird gespielt“ stehen die Infos über dem Songtext (bei wenig Höhe hat der Songtext Vorrang).
+- **„Wird gespielt“ gestalten** unter Einstellungen ▸ Darstellung: Visualisierung, Covergröße (klein, mittel, groß), Coverform (eckig, abgerundet, rund), Spiegelung an oder aus und Songtext und Infos rechts oder links neben dem Cover.
+- **Albumcover als Hintergrund:** Unter Einstellungen ▸ Darstellung ▸ Hintergrundbild zeigt NeoNote statt des Desktops das aktuelle Albumcover verschwommen hinter dem Glas und blendet beim Titelwechsel weich ins nächste über. Alternativ ein eigenes Bild; auf Wunsch nur in „Wird gespielt“, mit einstellbarer Unschärfe (von gut erkennbar bis zu weichen Farbflächen) und Abdunklung.
+- **Spektrum-Balken unten links:** Ein Klick auf das kleine Bild neben dem Titel schaltet jetzt zwischen Cover, Waveform und Spektrum-Balken in der Akzentfarbe um.
+- **Spektakuläre Effekte auf der Grafikkarte:** **Lichttunnel** (Ringe rasen auf einen zu, schneller mit dem Bass), **Flüssigkeit** (verwirbelte Farbströme, angetrieben von der Musik) und **Kaleidoskop** (zehn gespiegelte Segmente, die mit Bass und Höhen atmen) – in den Farben des Albumcovers. Ohne passende Grafikkarte senkt NeoNote die Auflösung automatisch, damit nichts ruckelt.
+- **Vier neue Visualisierungen** in „Wird gespielt“ (Rechtsklick ▸ Visualisierung, oder Strg+Umschalt+V): **Ring ums Cover** – ein rundes Cover, um das das Spektrum strahlt und im Takt pulsiert; **Aurora** – weiche Polarlicht-Schleier, die mit der Musik wogen; **Partikel** – bei jedem Bassschlag stiebt ein Schwarm vom Cover davon; **Wellenband** – leuchtende Stränge fließen quer durchs Bild. Alle nehmen ihre Farben aus dem Albumcover.
+- **Genauere Visualisierungen:** 20 Frequenzbänder statt 9, automatische Aussteuerung (leise und laute Titel füllen das Bild gleich gut) und Takterkennung; Balken und Wellen zeigen jetzt die echte Musik ohne künstliches Wackeln und laufen mit 60 Bildern pro Sekunde.
+
+### Behobene Fehler
+- **Regler leichter zu bedienen:** Ein Klick irgendwo auf einen Regler (z. B. in den Einstellungen) setzt den Griff jetzt direkt dorthin, und man kann gleich weiterziehen – vorher musste man den Griff genau treffen.
+- **Fenster Protokoll, „Fehler melden“ und Equalizer** öffnen jetzt mittig über NeoNote statt oben links auf dem Bildschirm und haben Buttons zum Minimieren (und wo sinnvoll Maximieren); ein Doppelklick auf die Titelleiste maximiert.
+- **Cover in höherer Auflösung:** NeoNote hat jedes Cover mit höchstens 400×400 Pixeln gespeichert – zu klein für das große Cover in „Wird gespielt“, besonders bei Bildschirmskalierung. Jetzt werden Cover mit bis zu 800 Pixeln gespeichert und in voller Größe heruntergeladen (1200 statt 500 Pixel aus dem Cover Art Archive). Vorhandene Cover werden einmalig im Hintergrund neu aus der Musikdatei bzw. dem Ordner eingelesen, wenn es dort ein größeres Bild gibt.
+- **Scharfe Cover bei Bildschirmskalierung über 100 %:** Das kleine Cover neben dem Titel, der Mini-Player, „Wird gespielt“, die Visualisierungen und einige Listen luden die Cover in der logischen Größe und zogen sie dann hoch – sie wirkten matschig. Jetzt werden sie in der echten Pixelgröße des Bildschirms geladen.
+
 ## 1.3.5 – 10.12.2026
 
 ### Verbesserungen

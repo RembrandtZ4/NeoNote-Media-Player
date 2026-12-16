@@ -2,6 +2,23 @@
 
 🇬🇧 **English** | 🇩🇪 [Deutsch](CHANGELOG.de.md)
 
+## Next version (in progress)
+
+### Improvements
+- **Info and lyrics at the same time:** both buttons can now be on together. In the library, playlist, artist info and lyrics are stacked on the right – each can be shown or hidden on its own, the dividers can be dragged and are remembered. In “Now playing”, the info sits above the lyrics (with less height, the lyrics take priority).
+- **Customise “Now playing”** under Settings ▸ Appearance: visualization, cover size (small, medium, large), cover shape (square, rounded, round), reflection on or off, and lyrics and info to the right or left of the cover.
+- **Album cover as background:** under Settings ▸ Appearance ▸ Background image, NeoNote can show the current album cover – blurred – behind the glass instead of the desktop, fading smoothly into the next cover on track change. Alternatively your own picture; optionally only in “Now playing”, with adjustable blur (from clearly recognisable to soft colour fields) and darkening.
+- **Spectrum bars at the bottom left:** a click on the small picture next to the title now switches between cover, waveform and spectrum bars in the accent colour.
+- **Spectacular effects on the graphics card:** **Light tunnel** (rings rush towards you, faster with the bass), **Liquid** (swirling streams of colour driven by the music) and **Kaleidoscope** (ten mirrored segments that breathe with bass and treble) – in the colours of the album cover. Without a suitable graphics card, NeoNote automatically lowers the resolution so nothing stutters.
+- **Four new visualizations** in “Now playing” (right-click ▸ Visualization, or Ctrl+Shift+V): **Ring around the cover** – a round cover with the spectrum radiating around it and pulsing to the beat; **Aurora** – soft northern-light veils that sway with the music; **Particles** – a swarm bursts from the cover on every bass hit; **Wave ribbon** – glowing strands flowing across the picture. All of them take their colours from the album cover.
+- **More precise visualizations:** 20 frequency bands instead of 9, automatic level adjustment (quiet and loud tracks fill the picture equally) and beat detection; bars and waves now show the real music without artificial wobble and run at 60 frames per second.
+
+### Bug fixes
+- **Sliders easier to use:** a click anywhere on a slider (e.g. in the settings) now moves the handle right there and you can keep dragging – before, you had to hit the handle exactly.
+- **Log, “Report a bug” and equalizer windows** now open centred over NeoNote instead of the top left corner of the screen, and have minimize (and, where it makes sense, maximize) buttons; double-clicking the title bar maximizes.
+- **Covers in higher resolution:** NeoNote used to store every cover at no more than 400×400 pixels – too small for the large cover in “Now playing”, especially with display scaling. Covers are now stored at up to 800 pixels and downloaded in full size (1200 instead of 500 pixels from the Cover Art Archive). Existing covers are re-read once in the background from the music file or folder, if a larger picture is available there.
+- **Sharp covers with display scaling above 100 %:** the small cover next to the title, the mini player, “Now playing”, the visualizations and some lists loaded covers at the logical size and then stretched them – they looked blurry. They are now loaded at the real pixel size of the screen.
+
 ## 1.3.5 – 2026-12-10
 
 ### Improvements
