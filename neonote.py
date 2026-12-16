@@ -16612,17 +16612,26 @@ class MainWindow(QMainWindow):
         tracks = [t for t in self.tracks_from_paths([tuple(x) for x in items]) if not t.get("missing")]
         if not tracks:
             return
+        idx = self.settings.value("session/index", 0, type=int)
+        idx = max(0, min(idx, len(tracks) - 1))
+        is_vid = lambda t: not t.get("stream") and Path(t["path"]).suffix.lower() in VIDEO_EXT
+        if is_vid(tracks[idx]) and not self.settings.value("video/restore_on_start", False, type=bool):
+            # Zuletzt lief ein Video: nach dem Neustart nicht wieder aufnehmen – „Abspielen“ soll nicht
+            # unvermittelt mitten in einen Film springen. Videos fallen aus der Warteschlange, Musik bleibt.
+            # Weiterschauen geht weiter per Doppelklick auf das Video in der Bibliothek.
+            tracks = [t for t in tracks if not is_vid(t)]
+            self._emap = {}
+            self.queue = [self._new_entry(t) for t in tracks]
+            self.cur = None
+            self._rebuild_queue_view()
+            self._mark_current()
+            return
         self._emap = {}
         self.queue = [self._new_entry(t) for t in tracks]
-        idx = self.settings.value("session/index", 0, type=int)
-        idx = max(0, min(idx, len(self.queue) - 1))
         self.cur = self.queue[idx]
         self._rebuild_queue_view()
         t = self.cur["t"]
-        is_video = Path(t["path"]).suffix.lower() in VIDEO_EXT
-        # Ein Video beim Start nur dann gleich wieder öffnen (Standbild an der letzten Stelle), wenn gewünscht.
-        # Sonst steht es nur in der Warteschlange; „Abspielen“ setzt dank Weiterschauen trotzdem dort fort.
-        if not t.get("stream") and (not is_video or self.settings.value("video/restore_on_start", False, type=bool)):
+        if not t.get("stream"):
             self._pending_pos = self.settings.value("session/position", 0, type=int)
             self._pending_entry = self.cur          # die Stelle gilt nur für diesen Titel
             self.player.setSource(QUrl.fromLocalFile(t["path"]))

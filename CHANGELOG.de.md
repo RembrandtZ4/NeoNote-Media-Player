@@ -5,6 +5,7 @@
 ## Nächste Version (in Arbeit)
 
 ### Verbesserungen
+- **Kein Video mehr nach dem Neustart:** Lief beim Schließen ein Video, nimmt NeoNote es beim nächsten Start nicht wieder auf – wer einfach auf Abspielen drückt, landet nicht mehr mitten in einem Film. Musik in der Warteschlange bleibt erhalten. Weiterschauen geht wie gewohnt per Doppelklick auf das Video in der Bibliothek. Wer das Video beim Start wieder geöffnet haben möchte, schaltet das unter Einstellungen ▸ Video ein.
 - **Infos und Songtext gleichzeitig:** Beide Buttons lassen sich jetzt zusammen einschalten. In der Bibliothek stehen rechts Wiedergabeliste, Interpreten-Infos und Songtext untereinander – jeder Bereich einzeln ein- und ausblendbar, die Trennlinien verschiebbar und gemerkt. In „Wird gespielt“ stehen die Infos über dem Songtext (bei wenig Höhe hat der Songtext Vorrang).
 - **„Wird gespielt“ gestalten** unter Einstellungen ▸ Darstellung: Visualisierung, Covergröße (klein, mittel, groß), Coverform (eckig, abgerundet, rund), Spiegelung an oder aus und Songtext und Infos rechts oder links neben dem Cover.
 - **Albumcover als Hintergrund:** Unter Einstellungen ▸ Darstellung ▸ Hintergrundbild zeigt NeoNote statt des Desktops das aktuelle Albumcover verschwommen hinter dem Glas und blendet beim Titelwechsel weich ins nächste über. Alternativ ein eigenes Bild; auf Wunsch nur in „Wird gespielt“, mit einstellbarer Unschärfe (von gut erkennbar bis zu weichen Farbflächen) und Abdunklung.
