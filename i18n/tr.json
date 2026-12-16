@@ -1072,5 +1072,12 @@
  "ReplayGain für {0} Titel geschrieben": "{0} parça için ReplayGain yazıldı",
  "ReplayGain {0}/{1}": "ReplayGain {0}/{1}",
  "ReplayGain {0}/{1}: {2}": "ReplayGain {0}/{1}: {2}",
- "ReplayGain-Berechnung abbrechen": "ReplayGain hesaplamasını iptal et"
+ "ReplayGain-Berechnung abbrechen": "ReplayGain hesaplamasını iptal et",
+ "<b>ReplayGain berechnen</b>": "<b>ReplayGain hesaplama</b>",
+ "Alle neu berechnen": "Tümünü yeniden hesapla",
+ "Alle neu berechnen ({0} Alben)": "Tümünü yeniden hesapla ({0} albüm)",
+ "Fehlende Werte berechnen": "Eksik değerleri hesapla",
+ "Fällt beim Schreiben der Strom aus, bleibt so immer eine heile Datei übrig. Ohne geht es etwas schneller, vor allem auf Netzlaufwerken – eine Datei kann dann im schlimmsten Fall beschädigt werden.": "Yazma sırasında elektrik kesilirse böylece her zaman sağlam bir dosya kalır. Bu olmadan biraz daha hızlıdır, özellikle ağ sürücülerinde – ancak en kötü durumda bir dosya bozulabilir.",
+ "ReplayGain": "ReplayGain",
+ "Sicher schreiben: erst eine Kopie anlegen, dann das Original ersetzen": "Güvenli yazma: önce bir kopya oluştur, sonra orijinalin yerine koy"
 }

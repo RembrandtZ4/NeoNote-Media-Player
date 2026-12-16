@@ -3320,7 +3320,7 @@ def measure_loudness(path, stop=None):
     done = threading.Event()
     opts = dict(ao="null", ao_null_untimed=True, vid="no", video=False, terminal=False, input_default_bindings=False,
                 ytdl=False, load_scripts="no", osc=False, config=False, keep_open="yes", replaygain="no",
-                af="@nnrg:lavfi=[ebur128=metadata=1:peak=true]")
+                msg_level="all=no", af="@nnrg:lavfi=[ebur128=metadata=1:peak=true]")
     m, err = None, None
     for extra in _MPV_NO_SCRIPTS:
         try:
@@ -3386,8 +3386,46 @@ def _rg_keys_present(path):
     return any("replaygain_track_gain" in k for k in keys), any("replaygain_album_gain" in k for k in keys)
 
 
-def write_replaygain(path, track, album=None):
-    """ReplayGain-Angaben schreiben. track/album: (LUFS, Peak). Ohne album werden alte Albumwerte entfernt."""
+RG_TMP_TAG = ".neonote-tmp"
+
+
+def _rg_tmp_path(path):
+    p = Path(path)
+    return p.with_name(f".{p.stem}{RG_TMP_TAG}{p.suffix}")     # Endung bleibt, damit mutagen das Format erkennt
+
+
+def clean_rg_leftovers(folder):
+    """Reste eines unterbrochenen sicheren Schreibens wegräumen (das Original ist dann unverändert)."""
+    try:
+        for e in os.scandir(folder):
+            if e.name.startswith(".") and RG_TMP_TAG + "." in e.name and e.is_file():
+                os.remove(e.path)
+    except OSError:
+        pass
+
+
+def write_replaygain(path, track, album=None, safe=True):
+    """ReplayGain-Angaben schreiben. track/album: (LUFS, Peak). Ohne album werden alte Albumwerte entfernt.
+    safe: erst in eine Kopie schreiben und die dann gegen das Original tauschen – ein Stromausfall mitten im
+    Schreiben hinterlässt so nie eine halb beschriebene Datei."""
+    if not safe:
+        return _write_rg_tags(path, track, album)
+    tmp = _rg_tmp_path(path)
+    try:
+        shutil.copy2(path, tmp)
+        _write_rg_tags(str(tmp), track, album)
+        with open(tmp, "rb+") as fh:
+            os.fsync(fh.fileno())                                  # erst wirklich auf der Platte, dann tauschen
+        os.replace(tmp, path)
+    except BaseException:
+        try:
+            os.remove(tmp)
+        except OSError:
+            pass
+        raise
+
+
+def _write_rg_tags(path, track, album=None):
     from mutagen.id3 import ID3, TXXX
     from mutagen.mp4 import MP4, MP4FreeForm
     from mutagen.oggopus import OggOpus
@@ -3430,14 +3468,16 @@ class ReplayGainJob(QThread):
     progress = Signal(int, int, str)
     finished_rg = Signal(int, int, int, bool)        # geschrieben, fehlgeschlagen, übersprungen (still), abgebrochen
 
-    def __init__(self, groups, only_missing, parent=None):
+    def __init__(self, groups, only_missing, safe=True, parent=None):
         super().__init__(parent)
-        self.groups, self.only_missing = groups, only_missing   # [(Titel, [Pfade], Album bekannt?)]
+        self.groups, self.only_missing, self.safe = groups, only_missing, safe   # [(Titel, [Pfade], Album bekannt?)]
 
     def run(self):
         from concurrent.futures import ThreadPoolExecutor
         stop = self.isInterruptionRequested
         groups = []
+        for d in {os.path.dirname(p) for _t, ps, _a in self.groups for p in ps}:
+            clean_rg_leftovers(d)
         for title, paths, is_album in self.groups:
             paths = [p for p in paths if os.path.exists(p)]
             if not paths:
@@ -3485,7 +3525,7 @@ class ReplayGainJob(QThread):
                     album = (lufs, max(r[1] for r in loud.values()))
                 for p, r in loud.items():
                     try:
-                        write_replaygain(p, r[:2], album)
+                        write_replaygain(p, r[:2], album, self.safe)
                         written += 1
                     except Exception as e:
                         crash_note(f"ReplayGain schreiben: {p}: {e}")
@@ -8774,7 +8814,7 @@ class Scanner(QThread):
                     try:
                         if e.is_dir(follow_symlinks=True):
                             stack.append(e.path)
-                        elif os.path.splitext(e.name)[1].lower() in AUDIO_EXT:
+                        elif os.path.splitext(e.name)[1].lower() in AUDIO_EXT and RG_TMP_TAG not in e.name:
                             st = e.stat()
                             files[e.path] = (st.st_mtime, st.st_size)
                     except OSError:
@@ -14560,6 +14600,15 @@ class SettingsDialog(QDialog):
         beq = QPushButton(tr_("Equalizer öffnen…")); beq.clicked.connect(win.open_equalizer)
         sv.addWidget(beq, 0, Qt.AlignLeft)
         sv.addSpacing(8)
+        sv.addWidget(QLabel(tr_("<b>ReplayGain berechnen</b>")))
+        self.s_rgsafe = QCheckBox(tr_("Sicher schreiben: erst eine Kopie anlegen, dann das Original ersetzen"))
+        self.s_rgsafe.setChecked(win.settings.value("rg/safe_write", True, type=bool))
+        sv.addWidget(self.s_rgsafe)
+        rgh = QLabel(tr_("Fällt beim Schreiben der Strom aus, bleibt so immer eine heile Datei übrig. Ohne geht es "
+                         "etwas schneller, vor allem auf Netzlaufwerken – eine Datei kann dann im schlimmsten Fall "
+                         "beschädigt werden."))
+        rgh.setObjectName("hint"); rgh.setWordWrap(True); sv.addWidget(rgh)
+        sv.addSpacing(8)
         # Übergänge zwischen Titeln
         sv.addWidget(QLabel(tr_("<b>Übergänge</b>")))
         xrow = QHBoxLayout()
@@ -14853,6 +14902,7 @@ class SettingsDialog(QDialog):
             w.settings.setValue("audio/device", out[0]); w.settings.setValue("audio/bitperfect", out[1])
             w.settings.setValue("audio/crossfade", out[2]); w.settings.setValue("audio/xf_album_gapless", out[3])
             w.apply_output_settings()
+        w.settings.setValue("rg/safe_write", self.s_rgsafe.isChecked())
         if self.s_outbtn.isChecked() != self._outbtn0:            # sonst gilt, was unter Darstellung eingestellt wurde
             w.settings.setValue("audio/outdev_button", self.s_outbtn.isChecked())
         if self._outlist_filled:
@@ -17753,7 +17803,7 @@ class MainWindow(QMainWindow):
         if not groups:
             self.flash(tr_("Keine Musikdateien zum Berechnen."))
             return
-        self.rg_job = ReplayGainJob(groups, only_missing, self)
+        self.rg_job = ReplayGainJob(groups, only_missing, self.settings.value("rg/safe_write", True, type=bool), self)
         self.rg_job.progress.connect(self._rg_progress)
         self.rg_job.finished_rg.connect(self._rg_done)
         self.progress.setRange(0, 0); self.progress.show()
@@ -19265,9 +19315,11 @@ class MainWindow(QMainWindow):
             m.addAction(tr_("Fehlende Infos für alle {0} Alben suchen").format(len(group)), lambda: self.start_batch(group))
         rg_albums = group or self.albums_of_tracks(tracks)
         if any(Path(t["path"]).suffix.lower() not in VIDEO_EXT for t in tracks):
-            m.addAction(tr_("ReplayGain berechnen") if len(rg_albums) <= 1
-                        else tr_("ReplayGain für {0} Alben berechnen").format(len(rg_albums)),
-                        lambda: self.start_replaygain(rg_albums))
+            rm = m.addMenu(tr_("ReplayGain"))
+            rm.addAction(tr_("Fehlende Werte berechnen"), lambda: self.start_replaygain(rg_albums, only_missing=True))
+            rm.addAction(tr_("Alle neu berechnen") if len(rg_albums) <= 1
+                         else tr_("Alle neu berechnen ({0} Alben)").format(len(rg_albums)),
+                         lambda: self.start_replaygain(rg_albums))
         first = tracks[0]["path"]
         m.addAction(tr_("Dateispeicherort öffnen"), lambda: show_in_file_manager(first))
         if open_idx is None:

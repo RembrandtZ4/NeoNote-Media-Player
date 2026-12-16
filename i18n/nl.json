@@ -1072,5 +1072,12 @@
  "ReplayGain für {0} Titel geschrieben": "ReplayGain geschreven voor {0} nummers",
  "ReplayGain {0}/{1}": "ReplayGain {0}/{1}",
  "ReplayGain {0}/{1}: {2}": "ReplayGain {0}/{1}: {2}",
- "ReplayGain-Berechnung abbrechen": "ReplayGain-berekening afbreken"
+ "ReplayGain-Berechnung abbrechen": "ReplayGain-berekening afbreken",
+ "<b>ReplayGain berechnen</b>": "<b>ReplayGain berekenen</b>",
+ "Alle neu berechnen": "Alles opnieuw berekenen",
+ "Alle neu berechnen ({0} Alben)": "Alles opnieuw berekenen ({0} albums)",
+ "Fehlende Werte berechnen": "Ontbrekende waarden berekenen",
+ "Fällt beim Schreiben der Strom aus, bleibt so immer eine heile Datei übrig. Ohne geht es etwas schneller, vor allem auf Netzlaufwerken – eine Datei kann dann im schlimmsten Fall beschädigt werden.": "Valt tijdens het schrijven de stroom uit, dan blijft er zo altijd een heel bestand over. Zonder gaat het iets sneller, vooral op netwerkschijven – maar in het ergste geval kan een bestand beschadigd raken.",
+ "ReplayGain": "ReplayGain",
+ "Sicher schreiben: erst eine Kopie anlegen, dann das Original ersetzen": "Veilig schrijven: eerst een kopie maken, dan het origineel vervangen"
 }

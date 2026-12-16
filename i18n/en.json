@@ -1072,5 +1072,12 @@
  "ReplayGain für {0} Titel geschrieben": "ReplayGain written for {0} tracks",
  "ReplayGain {0}/{1}": "ReplayGain {0}/{1}",
  "ReplayGain {0}/{1}: {2}": "ReplayGain {0}/{1}: {2}",
- "ReplayGain-Berechnung abbrechen": "Cancel ReplayGain calculation"
+ "ReplayGain-Berechnung abbrechen": "Cancel ReplayGain calculation",
+ "<b>ReplayGain berechnen</b>": "<b>Calculating ReplayGain</b>",
+ "Alle neu berechnen": "Recalculate all",
+ "Alle neu berechnen ({0} Alben)": "Recalculate all ({0} albums)",
+ "Fehlende Werte berechnen": "Calculate missing values",
+ "Fällt beim Schreiben der Strom aus, bleibt so immer eine heile Datei übrig. Ohne geht es etwas schneller, vor allem auf Netzlaufwerken – eine Datei kann dann im schlimmsten Fall beschädigt werden.": "If the power fails while writing, an intact file is always left this way. Without it, writing is a bit faster, especially on network drives – but in the worst case a file can be damaged.",
+ "ReplayGain": "ReplayGain",
+ "Sicher schreiben: erst eine Kopie anlegen, dann das Original ersetzen": "Write safely: create a copy first, then replace the original"
 }

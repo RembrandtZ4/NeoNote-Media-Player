@@ -1072,5 +1072,12 @@
  "ReplayGain für {0} Titel geschrieben": "ReplayGain scritto per {0} brani",
  "ReplayGain {0}/{1}": "ReplayGain {0}/{1}",
  "ReplayGain {0}/{1}: {2}": "ReplayGain {0}/{1}: {2}",
- "ReplayGain-Berechnung abbrechen": "Annulla il calcolo del ReplayGain"
+ "ReplayGain-Berechnung abbrechen": "Annulla il calcolo del ReplayGain",
+ "<b>ReplayGain berechnen</b>": "<b>Calcolo del ReplayGain</b>",
+ "Alle neu berechnen": "Ricalcola tutto",
+ "Alle neu berechnen ({0} Alben)": "Ricalcola tutto ({0} album)",
+ "Fehlende Werte berechnen": "Calcola i valori mancanti",
+ "Fällt beim Schreiben der Strom aus, bleibt so immer eine heile Datei übrig. Ohne geht es etwas schneller, vor allem auf Netzlaufwerken – eine Datei kann dann im schlimmsten Fall beschädigt werden.": "Se durante la scrittura manca la corrente, così resta sempre un file integro. Senza è un po’ più veloce, soprattutto sulle unità di rete – ma nel peggiore dei casi un file può danneggiarsi.",
+ "ReplayGain": "ReplayGain",
+ "Sicher schreiben: erst eine Kopie anlegen, dann das Original ersetzen": "Scrittura sicura: crea prima una copia, poi sostituisci l’originale"
 }
