@@ -5,6 +5,7 @@
 ## Next version (in progress)
 
 ### Improvements
+- **Calculate ReplayGain yourself:** NeoNote measures the loudness (EBU R128) and writes the ReplayGain values for track and album directly into the music files – MP3, FLAC, Ogg, Opus, M4A and more. Right-click an album, an artist or selected tracks ▸ “Calculate ReplayGain”, or for the whole library use “Calculate missing” in the equalizer (only tracks without values). Runs in the background, around 100 times faster than real time, and can be cancelled at any time. Then turn on “Normalize volume” in the equalizer so all tracks play equally loud.
 - **Show or hide the bottom-right buttons:** right-click the buttons or go to Settings ▸ Appearance to hide each one individually – artist info, lyrics, output device, equalizer and mini player.
 - **No video after a restart:** if a video was playing when you closed NeoNote, it isn’t picked up again on the next start – just pressing play no longer drops you into the middle of a film. Music in the queue is kept. Resuming still works by double-clicking the video in the library. If you want the video reopened on start, turn that on under Settings ▸ Video.
 - **Info and lyrics at the same time:** both buttons can now be on together. In the library, playlist, artist info and lyrics are stacked on the right – each can be shown or hidden on its own, the dividers can be dragged and are remembered. In “Now playing”, the info sits above the lyrics (with less height, the lyrics take priority).

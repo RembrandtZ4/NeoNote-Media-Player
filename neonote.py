@@ -3309,6 +3309,190 @@ _MPV_NO_SCRIPTS = [
 ]
 
 
+# ── ReplayGain berechnen ─────────────────────────────────────────────────────
+RG_REF_LUFS = -18.0          # ReplayGain 2.0: Bezugslautheit
+
+
+def measure_loudness(path, stop=None):
+    """Integrierte Lautheit (EBU R128) und True Peak eines Titels messen. Dekodiert per libmpv ohne Ausgabe –
+    rund 100- bis 200-mal schneller als Echtzeit. Gibt (LUFS, Peak linear, Dauer in s) zurück, None bei Abbruch."""
+    import mpv
+    done = threading.Event()
+    opts = dict(ao="null", ao_null_untimed=True, vid="no", video=False, terminal=False, input_default_bindings=False,
+                ytdl=False, load_scripts="no", osc=False, config=False, keep_open="yes", replaygain="no",
+                af="@nnrg:lavfi=[ebur128=metadata=1:peak=true]")
+    m, err = None, None
+    for extra in _MPV_NO_SCRIPTS:
+        try:
+            with _MPV_LIFE:
+                m = mpv.MPV(**opts, **extra)
+            break
+        except Exception as e:
+            err = e
+    if m is None:
+        raise err or RuntimeError("mpv")
+    md, dur, aborted = {}, 0.0, False
+    try:
+        @m.event_callback("end-file")
+        def _end(_ev):
+            done.set()
+
+        @m.property_observer("eof-reached")
+        def _eof(_n, v):
+            if v:
+                done.set()
+        m.play(path)
+        while not done.wait(0.25):
+            if stop is not None and stop():
+                aborted = True
+                break
+            try:
+                md = m._get_property("af-metadata/nnrg") or md       # Zwischenstand, falls das Ende nicht mehr lesbar ist
+            except Exception:
+                pass
+        if not aborted:
+            try:
+                md = m._get_property("af-metadata/nnrg") or md        # keep-open: der Filter hält den Endstand
+                dur = float(m._get_property("duration") or 0)
+            except Exception:
+                pass
+    finally:
+        try:
+            with _MPV_LIFE:
+                m.terminate()
+        except Exception:
+            pass
+    if aborted:
+        return None
+    if "lavfi.r128.I" not in md:
+        raise ValueError(tr_("Datei konnte nicht gelesen werden"))
+    lufs = float(md["lavfi.r128.I"])
+    peaks = [float(v) for k, v in md.items() if k == "lavfi.r128.true_peak" or k.startswith("lavfi.r128.true_peaks_ch")]
+    peak = max(peaks) if peaks else 1.0
+    if peak <= 0 and any(k.startswith("lavfi.r128.true_peak") for k in md):
+        peak = 10 ** (peak / 20)                                   # ältere FFmpeg-Versionen melden dBFS
+    return lufs, peak, dur
+
+
+def _rg_keys_present(path):
+    """Welche ReplayGain-Angaben stehen schon in der Datei? → (Titel, Album)"""
+    try:
+        f = mutagen.File(path)
+    except Exception:
+        return False, False
+    if f is None or f.tags is None:
+        return False, False
+    keys = [str(k).lower() for k in f.tags.keys()]
+    return any("replaygain_track_gain" in k for k in keys), any("replaygain_album_gain" in k for k in keys)
+
+
+def write_replaygain(path, track, album=None):
+    """ReplayGain-Angaben schreiben. track/album: (LUFS, Peak). Ohne album werden alte Albumwerte entfernt."""
+    from mutagen.id3 import ID3, TXXX
+    from mutagen.mp4 import MP4, MP4FreeForm
+    from mutagen.oggopus import OggOpus
+    vals = {"REPLAYGAIN_TRACK_GAIN": f"{RG_REF_LUFS - track[0]:+.2f} dB", "REPLAYGAIN_TRACK_PEAK": f"{track[1]:.6f}"}
+    if album is not None:
+        vals.update({"REPLAYGAIN_ALBUM_GAIN": f"{RG_REF_LUFS - album[0]:+.2f} dB",
+                     "REPLAYGAIN_ALBUM_PEAK": f"{album[1]:.6f}"})
+    f = mutagen.File(path)
+    if f is None:
+        raise ValueError(tr_("Unbekanntes Dateiformat"))
+    if f.tags is None:
+        f.add_tags()
+    old = lambda k: k.lower().rsplit(":", 1)[-1].startswith(("replaygain_", "r128_"))
+    if isinstance(f.tags, ID3):                                       # MP3, WAV, AIFF
+        for fr in list(f.tags.getall("TXXX")):
+            if old(fr.desc):
+                f.tags.delall("TXXX:" + fr.desc)
+        for k, v in vals.items():
+            f.tags.add(TXXX(encoding=3, desc=k, text=[v]))
+    elif isinstance(f, MP4):
+        for k in [k for k in f.tags.keys() if k.startswith("----:") and old(k)]:
+            del f.tags[k]
+        for k, v in vals.items():
+            f.tags["----:com.apple.iTunes:" + k.lower()] = [MP4FreeForm(v.encode())]
+    else:                                                             # FLAC, Ogg, Opus, WMA, APE, WavPack …
+        for k in [k for k in f.tags.keys() if old(str(k))]:
+            del f.tags[k]
+        for k, v in vals.items():
+            f.tags[k] = [v]
+        if isinstance(f, OggOpus):                                    # Opus-Standard (RFC 7845): Bezug −23 LUFS, Q7.8
+            q = lambda l: str(max(-32768, min(32767, int(round((-23.0 - l) * 256)))))
+            f.tags["R128_TRACK_GAIN"] = [q(track[0])]
+            if album is not None:
+                f.tags["R128_ALBUM_GAIN"] = [q(album[0])]
+    f.save()
+
+
+class ReplayGainJob(QThread):
+    """Berechnet ReplayGain für ganze Alben (Titel parallel) und schreibt die Werte in die Dateien."""
+    progress = Signal(int, int, str)
+    finished_rg = Signal(int, int, int, bool)        # geschrieben, fehlgeschlagen, übersprungen (still), abgebrochen
+
+    def __init__(self, groups, only_missing, parent=None):
+        super().__init__(parent)
+        self.groups, self.only_missing = groups, only_missing   # [(Titel, [Pfade], Album bekannt?)]
+
+    def run(self):
+        from concurrent.futures import ThreadPoolExecutor
+        stop = self.isInterruptionRequested
+        groups = []
+        for title, paths, is_album in self.groups:
+            paths = [p for p in paths if os.path.exists(p)]
+            if not paths:
+                continue
+            if self.only_missing:
+                have = [_rg_keys_present(p) for p in paths]
+                if all(t and (a or not is_album) for t, a in have):
+                    continue
+            groups.append((title, paths, is_album))
+            if stop():
+                break
+        total = sum(len(g[1]) for g in groups)
+        written = failed = silent = done_n = 0
+        cancelled = False
+        workers = max(1, min(4, (os.cpu_count() or 2) // 2))
+        with ThreadPoolExecutor(workers) as ex:
+            for title, paths, is_album in groups:
+                if stop():
+                    cancelled = True
+                    break
+                self.progress.emit(done_n, total, title)
+                futs = [(p, ex.submit(measure_loudness, p, stop)) for p in paths]
+                res = {}
+                for p, fu in futs:
+                    try:
+                        r = fu.result()
+                    except Exception as e:
+                        crash_note(f"ReplayGain: {p}: {e}")
+                        failed += 1
+                        r = False
+                    if r is None:
+                        cancelled = True
+                    elif r:
+                        res[p] = r
+                    done_n += 1
+                    self.progress.emit(done_n, total, title)
+                if cancelled:
+                    break                                    # halbes Album nicht schreiben – der Albumwert wäre falsch
+                loud = {p: r for p, r in res.items() if r[0] > -70}
+                silent += len(res) - len(loud)
+                album = None
+                if is_album and loud:
+                    w = sum(max(r[2], 1.0) for r in loud.values())
+                    lufs = 10 * math.log10(sum(max(r[2], 1.0) * 10 ** (r[0] / 10) for r in loud.values()) / w)
+                    album = (lufs, max(r[1] for r in loud.values()))
+                for p, r in loud.items():
+                    try:
+                        write_replaygain(p, r[:2], album)
+                        written += 1
+                    except Exception as e:
+                        crash_note(f"ReplayGain schreiben: {p}: {e}")
+                        failed += 1
+        self.finished_rg.emit(written, failed, silent, cancelled)
+
+
 class MpvBackend(QObject):
     """mpv (libmpv) mit derselben Schnittstelle wie QMediaPlayer, soweit NeoNote sie nutzt."""
     positionChanged = Signal(int)
@@ -8455,7 +8639,12 @@ class EqualizerDialog(QDialog):
         self.rg.setCurrentIndex(["no", "track", "album"].index(st.value("eq/replaygain", "no"))
                                 if st.value("eq/replaygain", "no") in ("no", "track", "album") else 0)
         self.rg.currentIndexChanged.connect(self._changed)
-        rg.addWidget(QLabel(tr_("Lautstärke angleichen (ReplayGain)"))); rg.addWidget(self.rg); rg.addStretch()
+        rg.addWidget(QLabel(tr_("Lautstärke angleichen (ReplayGain)"))); rg.addWidget(self.rg)
+        self.rg_calc = QPushButton(tr_("Fehlende berechnen")); self.rg_calc.setAutoDefault(False)
+        self.rg_calc.setToolTip(tr_("ReplayGain für alle Titel der Bibliothek berechnen, die noch keine Werte haben, "
+                                    "und in die Dateien schreiben"))
+        self.rg_calc.clicked.connect(lambda: win.start_replaygain(list(win.local_lib.albums.values()), only_missing=True))
+        rg.addWidget(self.rg_calc); rg.addStretch()
         reset = QPushButton(tr_("Zurücksetzen")); reset.setAutoDefault(False)
         reset.clicked.connect(lambda: self.preset.setCurrentIndex(self.preset.findData("Neutral")))
         rg.addWidget(reset)
@@ -8466,16 +8655,16 @@ class EqualizerDialog(QDialog):
         bb.rejected.connect(self.close)
         lay.addWidget(bb)
         if not win.player.mp:
-            for w in (self.c_on, self.preset, self.pre, self.rg, reset, *self.sliders):
+            for w in (self.c_on, self.preset, self.pre, self.rg, self.rg_calc, reset, *self.sliders):
                 w.setEnabled(False)
             self.info.setText(tr_("Der Equalizer braucht mpv. Unter Einstellungen → System kann NeoNote es herunterladen.")
                               if IS_WIN else
                               tr_("Der Equalizer braucht mpv. Installieren mit <code>sudo pacman -S mpv python-mpv</code> "
                               "und den Player neu starten."))
         else:
-            self.info.setText(tr_("Gilt für Musik und Internetradio, nicht für Videos. ReplayGain wirkt nur bei Dateien, "
-                              "die ReplayGain-Angaben enthalten (z. B. mit foobar2000, rsgain oder MusicBrainz Picard "
-                              "erzeugt). Positive Werte werden automatisch vor Übersteuerung geschützt."))
+            self.info.setText(tr_("Gilt für Musik und Internetradio, nicht für Videos. ReplayGain wirkt nur bei Dateien "
+                              "mit ReplayGain-Angaben. Fehlende berechnet NeoNote mit „Fehlende berechnen“ oder per "
+                              "Rechtsklick auf ein Album. Positive Werte werden automatisch vor Übersteuerung geschützt."))
         self._labels()
 
     def _labels(self):
@@ -17539,7 +17728,68 @@ class MainWindow(QMainWindow):
                 out.append(a)
         return out
 
+    # ── ReplayGain berechnen ──────────────────────────────────────────────
+    def albums_of_tracks(self, tracks):
+        """Die ganzen Alben zu ausgewählten Titeln (ReplayGain pro Album braucht alle Titel)."""
+        out, seen = [], set()
+        for t in tracks:
+            a = self.local_lib.albums.get(t.get("akey") or t.get("cover"))
+            if a is None:
+                a = {"key": t["path"], "title": t.get("album") or "", "tracks": [t]}
+            if a["key"] not in seen:
+                seen.add(a["key"]); out.append(a)
+        return out
+
+    def start_replaygain(self, albums, only_missing=False):
+        if self.batch or self.scanner or getattr(self, "rg_job", None):
+            self.flash(tr_("Es läuft bereits ein Vorgang."))
+            return
+        groups = []
+        for a in albums:
+            paths = [t["path"] for t in a.get("tracks") or []
+                     if not t.get("remote") and not t.get("stream") and Path(t["path"]).suffix.lower() not in VIDEO_EXT]
+            if paths:
+                groups.append((disp(a.get("title") or ""), paths, bool(a.get("title")) and a.get("title") not in UNKNOWN))
+        if not groups:
+            self.flash(tr_("Keine Musikdateien zum Berechnen."))
+            return
+        self.rg_job = ReplayGainJob(groups, only_missing, self)
+        self.rg_job.progress.connect(self._rg_progress)
+        self.rg_job.finished_rg.connect(self._rg_done)
+        self.progress.setRange(0, 0); self.progress.show()
+        self.btn_cancel.setToolTip(tr_("ReplayGain-Berechnung abbrechen")); self.btn_cancel.show()
+        self.count_label.setTextFormat(Qt.PlainText)
+        self.count_label.show_msg(tr_("Prüfe vorhandene ReplayGain-Werte …") if only_missing else tr_("Berechne ReplayGain …"))
+        self.rg_job.start()
+
+    def _rg_progress(self, i, n, title):
+        if n:
+            self.progress.setRange(0, n); self.progress.setValue(i)
+            self.count_label.show_msg(tr_("ReplayGain {0}/{1}: {2}").format(min(i + 1, n), n, title) if title
+                                      else tr_("ReplayGain {0}/{1}").format(min(i + 1, n), n))
+
+    def _rg_done(self, written, failed, silent, cancelled):
+        self.rg_job.wait(); self.rg_job = None
+        self.progress.hide(); self.btn_cancel.hide()
+        if cancelled:
+            text = tr_("ReplayGain abgebrochen – {0} Titel geschrieben.").format(written)
+        elif not written and not failed and not silent:
+            text = tr_("Alle Titel haben bereits ReplayGain-Werte.")
+        else:
+            text = tr_("ReplayGain für {0} Titel geschrieben").format(written)
+            if failed:
+                text += tr_(", {0} fehlgeschlagen (Details im Protokoll)").format(failed)
+            if silent:
+                text += tr_(", {0} stumm übersprungen").format(silent)
+            text += "."
+        if written and self.settings.value("eq/replaygain", "no") == "no":
+            text += " " + tr_("Einschalten im Equalizer unter „Lautstärke angleichen“.")
+        self.flash(text, 15000)
+
     def start_batch(self, albums=None):
+        if getattr(self, "rg_job", None):
+            self.flash(tr_("Es läuft bereits ein Vorgang."))
+            return
         if self.batch or self.scanner:
             self.flash(tr_("Es läuft bereits ein Vorgang."))
             return
@@ -17554,12 +17804,15 @@ class MainWindow(QMainWindow):
         self.batch.album_done.connect(lambda k, ch, cov, f: self.apply_album_result(k, ch, cov, f, rerender=False))
         self.batch.finished_batch.connect(self._batch_done)
         self.progress.setRange(0, 0); self.progress.show()          # gleich sichtbar: läuft, bis das erste Album fertig ist
-        self.btn_cancel.show()
+        self.btn_cancel.setToolTip(tr_("Online-Suche abbrechen")); self.btn_cancel.show()
         self._batch_text = tr_("Suche Infos für {0} Alben …").format(len(todo)) if len(todo) != 1 else tr_("Suche Infos für 1 Album …")
         self.count_label.setTextFormat(Qt.PlainText); self.count_label.show_msg(self._batch_text)
         self.batch.start()
 
     def cancel_batch(self):
+        if getattr(self, "rg_job", None):
+            self.rg_job.requestInterruption()
+            self.count_label.show_msg(tr_("Wird abgebrochen …"))
         if self.batch:
             self.batch.requestInterruption()
             self.count_label.show_msg(tr_("Wird abgebrochen …"))
@@ -19010,6 +19263,11 @@ class MainWindow(QMainWindow):
                         lambda: self.rename_group(*rename))
         if group:
             m.addAction(tr_("Fehlende Infos für alle {0} Alben suchen").format(len(group)), lambda: self.start_batch(group))
+        rg_albums = group or self.albums_of_tracks(tracks)
+        if any(Path(t["path"]).suffix.lower() not in VIDEO_EXT for t in tracks):
+            m.addAction(tr_("ReplayGain berechnen") if len(rg_albums) <= 1
+                        else tr_("ReplayGain für {0} Alben berechnen").format(len(rg_albums)),
+                        lambda: self.start_replaygain(rg_albums))
         first = tracks[0]["path"]
         m.addAction(tr_("Dateispeicherort öffnen"), lambda: show_in_file_manager(first))
         if open_idx is None:
@@ -21613,6 +21871,8 @@ class MainWindow(QMainWindow):
         self.stats.save()
         if self.batch:
             self.batch.requestInterruption(); self.batch.wait(3000)
+        if getattr(self, "rg_job", None):                    # bricht ab, ohne ein halbes Album zu schreiben
+            self.rg_job.requestInterruption(); self.rg_job.wait(4000)
         for j in list(self._jobs):
             j.wait(3000)
         if self.scanner:
