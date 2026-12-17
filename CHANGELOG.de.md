@@ -19,7 +19,7 @@
 - **Genauere Visualisierungen:** 20 Frequenzbänder statt 9, automatische Aussteuerung (leise und laute Titel füllen das Bild gleich gut) und Takterkennung; Balken und Wellen zeigen jetzt die echte Musik ohne künstliches Wackeln und laufen mit 60 Bildern pro Sekunde.
 
 ### Behobene Fehler
-- **Windows: „Öffnen mit NeoNote“ holt das Fenster nach vorn.** Lief NeoNote schon (etwa vorgeladen beim Anmelden), ging das Fenster nur in der Taskleiste auf und blieb hinter dem Explorer. Jetzt holt der Klick es zuverlässig nach vorn.
+- **Windows: „Öffnen mit NeoNote“ holt das Fenster nach vorn.** Egal ob NeoNote schon lief oder neu startete, das Fenster ging oft nur in der Taskleiste auf und blieb hinter dem Explorer. Jetzt kommt es zuverlässig nach vorn.
 - **Regler leichter zu bedienen:** Ein Klick irgendwo auf einen Regler (z. B. in den Einstellungen) setzt den Griff jetzt direkt dorthin, und man kann gleich weiterziehen – vorher musste man den Griff genau treffen.
 - **Fenster Protokoll, „Fehler melden“ und Equalizer** öffnen jetzt mittig über NeoNote statt oben links auf dem Bildschirm und haben Buttons zum Minimieren (und wo sinnvoll Maximieren); ein Doppelklick auf die Titelleiste maximiert.
 - **Cover in höherer Auflösung:** NeoNote hat jedes Cover mit höchstens 400×400 Pixeln gespeichert – zu klein für das große Cover in „Wird gespielt“, besonders bei Bildschirmskalierung. Jetzt werden Cover mit bis zu 800 Pixeln gespeichert und in voller Größe heruntergeladen (1200 statt 500 Pixel aus dem Cover Art Archive). Vorhandene Cover werden einmalig im Hintergrund neu aus der Musikdatei bzw. dem Ordner eingelesen, wenn es dort ein größeres Bild gibt.

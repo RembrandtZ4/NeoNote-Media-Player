@@ -19,7 +19,7 @@
 - **More precise visualizations:** 20 frequency bands instead of 9, automatic level adjustment (quiet and loud tracks fill the picture equally) and beat detection; bars and waves now show the real music without artificial wobble and run at 60 frames per second.
 
 ### Bug fixes
-- **Windows: “Open with NeoNote” brings the window to the front.** If NeoNote was already running (for example preloaded at sign-in), the window only lit up in the taskbar and stayed behind Explorer. Now the click reliably brings it forward.
+- **Windows: “Open with NeoNote” brings the window to the front.** Whether NeoNote was already running or just starting, the window often only lit up in the taskbar and stayed behind Explorer. Now it reliably comes to the front.
 - **Sliders easier to use:** a click anywhere on a slider (e.g. in the settings) now moves the handle right there and you can keep dragging – before, you had to hit the handle exactly.
 - **Log, “Report a bug” and equalizer windows** now open centred over NeoNote instead of the top left corner of the screen, and have minimize (and, where it makes sense, maximize) buttons; double-clicking the title bar maximizes.
 - **Covers in higher resolution:** NeoNote used to store every cover at no more than 400×400 pixels – too small for the large cover in “Now playing”, especially with display scaling. Covers are now stored at up to 800 pixels and downloaded in full size (1200 instead of 500 pixels from the Cover Art Archive). Existing covers are re-read once in the background from the music file or folder, if a larger picture is available there.
