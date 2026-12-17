@@ -49,18 +49,22 @@ Planned ideas for upcoming versions. The focus is on **Linux** (KDE Plasma). The
 - [x] **Report bugs by email or on GitHub** – no account needed
 - [x] Playlist, info and lyrics can be shown independently, faster settings, smoother maximizing on KDE
 
-## Next (1.4)
-- [ ] **New visualizations** – modern styles in the album colors (spectrum, ring around the cover, aurora, particles, wave ribbon) and spectacular GPU effects; MilkDrop presets via projectM may follow later
-- [ ] **Album cover as background** – the current cover, heavily blurred, behind the glass and fading into the next one on track change; alternatively your own photo
-- [ ] **Customizable “Now playing”** – cover large or small, lyrics left or right, choice of visualization
-- [ ] **Show or hide individual buttons** at the bottom right, and **adjustable corner rounding** from square to strongly rounded
-- [ ] **Calculate ReplayGain** – measure the loudness of all tracks once and write it into the files, so everything plays equally loud (also in other players)
-- [ ] **Listening stats with a year in review** – top artists and albums, listening time, “Your year in NeoNote”
-- [ ] **Native Wayland on KDE** as an experimental setting, with KDE's own blur (sharper with fractional scaling, correct cursor when dragging)
-- [ ] **Smoother videos on older hardware** when hardware decoding isn't available
+## Next (1.4) – in beta
+- [x] **New visualizations** – modern styles in the album colors (spectrum, ring around the cover, aurora, particles, wave ribbon) and spectacular GPU effects (light tunnel, liquid, kaleidoscope); MilkDrop presets via projectM may follow later
+- [x] **Album cover as background** – the current cover, blurred behind the glass and fading into the next one on track change; alternatively your own photo
+- [x] **Customizable “Now playing”** – cover size and shape, reflection, lyrics left or right, choice of visualization
+- [x] **Info and lyrics at the same time**, one below the other
+- [x] **Show or hide individual buttons** at the bottom right
+- [x] **Calculate ReplayGain** – measure the loudness once and write it into the files, so everything plays equally loud (also in other players)
+- [x] **Listening stats with an animated year in review** – top artists, tracks and albums, listening time, favourite month, your listening type
+- [x] **Economy mode for videos on older computers** – switches on by itself when a video stutters
+- [ ] **Direct video output for very old graphics cards** – mpv draws straight into the window like VLC, without detours
 - [ ] **Flathub** listing
 - [ ] **AUR package** – install with `yay -S neonote`
 - [ ] **winget** – install on Windows with `winget install NeoNote`, without the SmartScreen warning; new versions are added automatically
+
+## Version 1.5
+- [ ] **Native Wayland on KDE** as an experimental setting, with KDE's own blur (sharper with fractional scaling, correct cursor when dragging)
 
 ## Later
 - [ ] **Online videos and music via yt-dlp**
@@ -78,6 +82,7 @@ Planned ideas for upcoming versions. The focus is on **Linux** (KDE Plasma). The
 - [ ] **Interface size** – scale all of NeoNote evenly (text, icons, spacing), e.g. 90–125 %
 - [ ] **Compact or roomy view** – row height and spacing in lists
 - [ ] **Save and share themes** – keep your own color combinations as presets and pass them on as a file
+- [ ] **Adjustable corner rounding** – windows and controls from square to strongly rounded
 - [ ] **Custom keyboard shortcuts**
 - [ ] **Mini player variants** – cover only, slim bar, or with lyrics
 - [ ] **Media streaming (server)** – share the library in the home network so TVs and receivers can browse and play it, like WMP12
@@ -142,18 +147,22 @@ Geplante Ideen für kommende Versionen. Der Schwerpunkt liegt auf **Linux** (KDE
 - [x] **Fehler per E-Mail oder auf GitHub melden** – ohne Konto
 - [x] Wiedergabeliste, Infos und Songtexte unabhängig einblendbar, schnellere Einstellungen, flüssigeres Maximieren unter KDE
 
-## Als Nächstes (1.4)
-- [ ] **Neue Visualisierungen** – moderne Stile in den Farben des Albumcovers (Spektrum, Ring ums Cover, Aurora, Partikel, Wellenband) und spektakuläre Effekte auf der Grafikkarte; MilkDrop-Effekte über projectM folgen eventuell später
-- [ ] **Albumcover als Hintergrund** – das aktuelle Cover stark verschwommen hinter dem Glas, das beim Titelwechsel weich ins nächste überblendet; alternativ ein eigenes Foto
-- [ ] **„Wird gespielt“ gestalten** – Cover groß oder klein, Songtext links oder rechts, Visualisierung wählen
-- [ ] **Einzelne Buttons unten rechts ein- und ausblenden** und **Eckenrundung einstellbar** von eckig bis stark gerundet
-- [ ] **ReplayGain berechnen** – die Lautstärke aller Titel einmal messen und in die Dateien schreiben, damit alles gleich laut klingt (auch in anderen Playern)
-- [ ] **Hör-Statistik mit Jahresrückblick** – meistgehörte Interpreten und Alben, Hörzeit, „Dein Jahr in NeoNote“
-- [ ] **Natives Wayland unter KDE** als experimentelle Einstellung, mit dem Weichzeichner von KDE (schärfer bei krummer Skalierung, richtiger Mauszeiger beim Ziehen)
-- [ ] **Flüssigere Videos auf älterer Hardware**, wenn keine Hardware-Decodierung verfügbar ist
+## Als Nächstes (1.4) – in der Beta
+- [x] **Neue Visualisierungen** – moderne Stile in den Farben des Albumcovers (Spektrum, Ring ums Cover, Aurora, Partikel, Wellenband) und spektakuläre Effekte auf der Grafikkarte (Lichttunnel, Flüssigkeit, Kaleidoskop); MilkDrop-Effekte über projectM folgen eventuell später
+- [x] **Albumcover als Hintergrund** – das aktuelle Cover weichgezeichnet hinter dem Glas, das beim Titelwechsel weich ins nächste überblendet; alternativ ein eigenes Foto
+- [x] **„Wird gespielt“ gestalten** – Größe und Form des Covers, Spiegelung, Songtext links oder rechts, Visualisierung wählen
+- [x] **Infos und Songtext gleichzeitig**, untereinander
+- [x] **Einzelne Buttons unten rechts ein- und ausblenden**
+- [x] **ReplayGain berechnen** – die Lautheit einmal messen und in die Dateien schreiben, damit alles gleich laut klingt (auch in anderen Playern)
+- [x] **Hörstatistik mit animiertem Jahresrückblick** – Top-Interpreten, -Titel und -Alben, Hörzeit, Lieblingsmonat, dein Hörtyp
+- [x] **Sparmodus für Videos auf älteren Rechnern** – schaltet sich von selbst ein, wenn ein Video ruckelt
+- [ ] **Direkte Videoausgabe für sehr alte Grafikkarten** – mpv zeichnet wie VLC direkt ins Fenster, ohne Umwege
 - [ ] **Aufnahme in Flathub**
 - [ ] **AUR-Paket** – Installation mit `yay -S neonote`
 - [ ] **winget** – Installation unter Windows mit `winget install NeoNote`, ohne SmartScreen-Warnung; neue Versionen werden automatisch eingetragen
+
+## Version 1.5
+- [ ] **Natives Wayland unter KDE** als experimentelle Einstellung, mit dem Weichzeichner von KDE (schärfer bei krummer Skalierung, richtiger Mauszeiger beim Ziehen)
 
 ## Später
 - [ ] **Online-Videos und -Musik über yt-dlp**
@@ -171,6 +180,7 @@ Geplante Ideen für kommende Versionen. Der Schwerpunkt liegt auf **Linux** (KDE
 - [ ] **Größe der Oberfläche** – ganz NeoNote gleichmäßig skalieren (Schrift, Symbole, Abstände), z. B. 90–125 %
 - [ ] **Kompakte oder großzügige Ansicht** – Zeilenhöhe und Abstände in den Listen
 - [ ] **Designs speichern und teilen** – eigene Farb-Kombinationen als Vorlage sichern und als Datei weitergeben
+- [ ] **Eckenrundung einstellbar** – Fenster und Bedienelemente von eckig bis stark gerundet
 - [ ] **Tastenkürzel selbst festlegen**
 - [ ] **Mini-Player-Varianten** – nur Cover, schmale Leiste oder mit Songtext
 - [ ] **Medienstreaming (Server)** – die Bibliothek im Heimnetz freigeben, damit Fernseher und Receiver darin stöbern und abspielen können, wie beim WMP12
