@@ -11405,11 +11405,13 @@ class MpvVideoRenderer(QObject):
         try:
             if not self.gl.makeCurrent(self.surf):
                 raise RuntimeError("makeCurrent")
-            res = P["glClientWaitSync"](fence, 0x1, 50_000_000 if block or tries >= 8 else 0)  # FLUSH_COMMANDS_BIT
+            # kurz (2 ms) direkt warten – meist ist die Grafikkarte dann fertig; sonst gleich wieder nachsehen.
+            # Ein normaler 1-ms-Timer läuft unter Windows erst nach ~15 ms und ließ fertige Bilder warten (Ruckeln).
+            res = P["glClientWaitSync"](fence, 0x1, 50_000_000 if block or tries >= 20 else 2_000_000)
             if res == 0x911B and not block:                    # TIMEOUT_EXPIRED: gleich noch einmal schauen
                 self._inflight = (fence, pbo, w, h, t0, tries + 1)
                 self.gl.doneCurrent()
-                QTimer.singleShot(1, self._collect)
+                QTimer.singleShot(0, Qt.PreciseTimer, self._collect)
                 return
             self._inflight = None
             P["glDeleteSync"](fence)
