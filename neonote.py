@@ -90,6 +90,7 @@ def _fast_handoff():
                 ctypes.windll.user32.AllowSetForegroundWindow(-1)
             except Exception:
                 pass
+            server_pid = _pipe_server_pid(pipe)
             pipe.write(json.dumps(files).encode("utf-8"))
             if not _handoff_answered(pipe):
                 if not _handoff_hung(pipe):
@@ -97,7 +98,57 @@ def _fast_handoff():
                 return                                    # hängende Instanz beendet: selbst normal starten
     except OSError:
         return                                            # keine laufende Instanz: normal starten
+    _front_other(server_pid)
     sys.exit(0)
+
+
+def _pipe_server_pid(pipe):
+    import ctypes, msvcrt
+    try:
+        pid = ctypes.c_ulong(0)
+        h = ctypes.c_void_p(msvcrt.get_osfhandle(pipe.fileno()))
+        return pid.value if ctypes.windll.kernel32.GetNamedPipeServerProcessId(h, ctypes.byref(pid)) else 0
+    except Exception:
+        return 0
+
+
+def _front_other(pid, timeout=2.0):
+    """Das Fenster der laufenden Instanz nach vorn holen – von hier aus, denn dieser Prozess wurde gerade per Klick
+    gestartet und darf das. Die laufende Instanz selbst darf es oft nicht (Windows-Fokusschutz): ihr Fenster ging
+    dann nur in der Taskleiste auf statt nach vorn."""
+    if not pid:
+        return
+    import ctypes, time
+    from ctypes import wintypes
+    u = ctypes.windll.user32
+    proto = ctypes.WINFUNCTYPE(wintypes.BOOL, wintypes.HWND, wintypes.LPARAM)
+    end = time.monotonic() + timeout
+    while time.monotonic() < end:
+        found = []
+
+        def cb(hwnd, _lp):
+            p = wintypes.DWORD(0)
+            u.GetWindowThreadProcessId(hwnd, ctypes.byref(p))
+            if p.value == pid and u.IsWindowVisible(hwnd) and not u.GetWindow(hwnd, 4):     # GW_OWNER
+                r = wintypes.RECT()
+                u.GetWindowRect(hwnd, ctypes.byref(r))
+                found.append(((r.right - r.left) * (r.bottom - r.top), hwnd))
+            return True
+        try:
+            u.EnumWindows(proto(cb), 0)
+            if found:
+                hwnd = max(found)[1]
+                if u.IsIconic(hwnd):
+                    u.ShowWindow(hwnd, 9)                                  # SW_RESTORE
+                u.SetForegroundWindow(hwnd)
+                fg = u.GetForegroundWindow()
+                p = wintypes.DWORD(0)
+                u.GetWindowThreadProcessId(fg, ctypes.byref(p))
+                if p.value == pid:
+                    return
+        except Exception:
+            return
+        time.sleep(0.1)
 
 
 def _handoff_answered(pipe, timeout=10.0):

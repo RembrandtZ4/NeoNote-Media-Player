@@ -24,6 +24,9 @@
 - **Covers in higher resolution:** NeoNote used to store every cover at no more than 400×400 pixels – too small for the large cover in “Now playing”, especially with display scaling. Covers are now stored at up to 800 pixels and downloaded in full size (1200 instead of 500 pixels from the Cover Art Archive). Existing covers are re-read once in the background from the music file or folder, if a larger picture is available there.
 - **Sharp covers with display scaling above 100 %:** the small cover next to the title, the mini player, “Now playing”, the visualizations and some lists loaded covers at the logical size and then stretched them – they looked blurry. They are now loaded at the real pixel size of the screen.
 
+### Fixes
+- **Windows: “Open with NeoNote” brings the window to the front.** If NeoNote was already running (for example preloaded at sign-in), the window only lit up in the taskbar and stayed behind Explorer. Now the click reliably brings it forward.
+
 ## 1.3.5 – 2026-12-10
 
 ### Improvements
