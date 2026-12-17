@@ -57,7 +57,7 @@ Planned ideas for upcoming versions. The focus is on **Linux** (KDE Plasma). The
 - [x] **Show or hide individual buttons** at the bottom right
 - [x] **Calculate ReplayGain** – measure the loudness once and write it into the files, so everything plays equally loud (also in other players)
 - [x] **Listening stats with an animated year in review** – top artists, tracks and albums, listening time, favourite month, your listening type
-- [x] **Economy mode for videos on older computers** – switches on by itself when a video stutters
+- [x] **Performance mode for videos on older computers** – switches on by itself when a video stutters
 - [ ] **Direct video output for very old graphics cards** – mpv draws straight into the window like VLC, without detours
 - [ ] **Flathub** listing
 - [ ] **AUR package** – install with `yay -S neonote`
@@ -155,7 +155,7 @@ Geplante Ideen für kommende Versionen. Der Schwerpunkt liegt auf **Linux** (KDE
 - [x] **Einzelne Buttons unten rechts ein- und ausblenden**
 - [x] **ReplayGain berechnen** – die Lautheit einmal messen und in die Dateien schreiben, damit alles gleich laut klingt (auch in anderen Playern)
 - [x] **Hörstatistik mit animiertem Jahresrückblick** – Top-Interpreten, -Titel und -Alben, Hörzeit, Lieblingsmonat, dein Hörtyp
-- [x] **Sparmodus für Videos auf älteren Rechnern** – schaltet sich von selbst ein, wenn ein Video ruckelt
+- [x] **Performance-Modus für Videos auf älteren Rechnern** – schaltet sich von selbst ein, wenn ein Video ruckelt
 - [ ] **Direkte Videoausgabe für sehr alte Grafikkarten** – mpv zeichnet wie VLC direkt ins Fenster, ohne Umwege
 - [ ] **Aufnahme in Flathub**
 - [ ] **AUR-Paket** – Installation mit `yay -S neonote`

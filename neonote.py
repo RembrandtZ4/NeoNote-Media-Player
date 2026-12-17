@@ -3966,7 +3966,7 @@ class MpvBackend(QObject):
     QUALITY_HIGH = (("scale", "ewa_lanczossharp"), ("cscale", "ewa_lanczossharp"), ("dscale", "mitchell"),
                     ("deband", "yes"), ("hdr_peak_percentile", "99.995"), ("hdr_contrast_recovery", "0.30"))
 
-    # Sparmodus für ältere Rechner – entspricht mpvs Profil „fast“: einfache Filter, kein Entbanding/Dithering
+    # Performance-Modus für ältere Rechner – entspricht mpvs Profil „fast“: einfache Filter, kein Entbanding/Dithering
     QUALITY_ECO = (("scale", "bilinear"), ("cscale", "bilinear"), ("dscale", "bilinear"), ("dither", "no"),
                    ("correct_downscaling", "no"), ("linear_downscaling", "no"), ("sigmoid_upscaling", "no"),
                    ("deband", "no"), ("hdr_compute_peak", "no"))
@@ -11305,9 +11305,9 @@ class MpvVideoRenderer(QObject):
         self._pbo_ids, self._pbo_size, self._pbo_i = None, 0, 0
         self._inflight = None
         self._pbo_fns = None
-        self.render_ms = 0.0         # gleitender Mittelwert: Zeichnen + Auslesen (für den Sparmodus)
-        self.eco = False             # Sparmodus: versetzt auslesen, höchstens in Videoauflösung rechnen
-        self.full = QSize(0, 0)      # Fenstergröße in Gerätepixeln (size kann im Sparmodus kleiner sein)
+        self.render_ms = 0.0         # gleitender Mittelwert: Zeichnen + Auslesen (für den Performance-Modus)
+        self.eco = False             # Performance-Modus: versetzt auslesen, höchstens in Videoauflösung rechnen
+        self.full = QSize(0, 0)      # Fenstergröße in Gerätepixeln (size kann im Performance-Modus kleiner sein)
         self._req_size = (0, 0, 1.0)
         self._req.connect(self._render, Qt.QueuedConnection)
 
@@ -11472,7 +11472,7 @@ class MpvVideoRenderer(QObject):
         full = QSize(max(1, int(w * dpr)), max(1, int(h * dpr)))
         size = QSize(full)
         if self.eco and self.backend is not None:
-            # Sparmodus: nicht größer rechnen als das Video selbst – ein 720p-Video im 4K-Vollbild wurde sonst in 4K
+            # Performance-Modus: nicht größer rechnen als das Video selbst – ein 720p-Video im 4K-Vollbild wurde sonst in 4K
             # berechnet und ausgelesen. Vergrößert wird dann beim Zeichnen.
             try:
                 vw, vh = int(self.backend.m.dwidth or 0), int(self.backend.m.dheight or 0)
@@ -12244,7 +12244,7 @@ class VideoView(QWidget, LyricsPainter):
             if img is not None and img.size() == self.gl.full:
                 p.drawImage(r.topLeft(), img)     # mpv hat schon passend skaliert und mit Rändern versehen
             else:
-                p.fillRect(r, QColor(0, 0, 0))    # Sparmodus (kleiner gerechnet) oder gerade beim Größe-Ändern
+                p.fillRect(r, QColor(0, 0, 0))    # Performance-Modus (kleiner gerechnet) oder gerade beim Größe-Ändern
                 if img is not None:
                     p.drawImage(r, img)
             return
@@ -16173,18 +16173,18 @@ class SettingsDialog(QDialog):
         self.v_quality = QComboBox()
         self.v_quality.addItem(tr_("Automatisch (empfohlen)"), "auto")
         self.v_quality.addItem(tr_("Hoch (braucht eine stärkere Grafikkarte)"), "high")
-        self.v_quality.addItem(tr_("Sparsam (für ältere Rechner)"), "eco")
+        self.v_quality.addItem(tr_("Performance (für ältere Rechner)"), "eco")
         self.v_quality.setCurrentIndex(max(0, self.v_quality.findData(win.video_quality_setting())))
         gq.addWidget(self.v_quality, 0, 0); gq.setColumnStretch(1, 1)
         v.addLayout(gq)
-        qh = QLabel(tr_("„Automatisch“ zeigt Videos in normaler Qualität und schaltet von selbst in den Sparmodus, wenn der "
-                        "Rechner nicht mehr hinterherkommt. „Sparsam“ nutzt einfachere Filter und rechnet nicht größer als "
+        qh = QLabel(tr_("„Automatisch“ zeigt Videos in normaler Qualität und schaltet von selbst in den Performance-Modus, wenn der "
+                        "Rechner nicht mehr hinterherkommt. „Performance“ nutzt einfachere Filter und rechnet nicht größer als "
                         "das Video selbst – auf älteren Rechnern läuft es so flüssiger. „Hoch“ nutzt schärfere Filter, "
                         "glättet Streifen in Farbverläufen und rechnet HDR genauer um. Gilt nur für Videos über mpv und "
                         "wirkt sofort."))
         qh.setObjectName("hint"); qh.setWordWrap(True); v.addWidget(qh)
         if win.video_quality_setting() == "auto" and win._eco_auto:
-            qs = QLabel(tr_("Zurzeit: Sparmodus – automatisch eingeschaltet, weil Videos geruckelt haben."))
+            qs = QLabel(tr_("Zurzeit: Performance-Modus – automatisch eingeschaltet, weil Videos geruckelt haben."))
             qs.setObjectName("hint"); qs.setWordWrap(True); v.addWidget(qs)
         v.addSpacing(8)
         v.addWidget(QLabel(tr_("<b>Hardwarebeschleunigung</b>")))
@@ -18975,7 +18975,7 @@ class MainWindow(QMainWindow):
                 out.append(a)
         return out
 
-    # ── Video: Sparmodus für ältere Rechner ───────────────────────────────
+    # ── Video: Performance-Modus für ältere Rechner ───────────────────────────────
     def video_quality_setting(self):
         q = self.settings.value("video/quality", "auto")
         return "auto" if q not in ("high", "eco") else q          # früheres „standard“ = automatisch
@@ -18998,7 +18998,7 @@ class MainWindow(QMainWindow):
 
     def _eco_check(self):
         """Alle 2 s während ein Video läuft: kommt der Rechner mit? Verwirft mpv laufend Bilder oder dauert ein Bild
-        länger, als Zeit ist, schaltet „Automatisch“ in den Sparmodus – einmal, mit kurzem Hinweis."""
+        länger, als Zeit ist, schaltet „Automatisch“ in den Performance-Modus – einmal, mit kurzem Hinweis."""
         gl = self.video.gl
         if gl.eco:
             gl.set_size(*gl._req_size)                   # Videogröße steht evtl. erst jetzt fest
@@ -19028,9 +19028,9 @@ class MainWindow(QMainWindow):
         if self._eco_bad >= 2:
             self._eco_auto = True
             self.settings.setValue("video/eco_learned", True)
-            crash_note(f"Video-Sparmodus automatisch an: {ratio:.0%} Bilder verworfen, {gl.render_ms:.1f} ms/Bild bei {fps:.0f} fps")
+            crash_note(f"Video-Performance-Modus automatisch an: {ratio:.0%} Bilder verworfen, {gl.render_ms:.1f} ms/Bild bei {fps:.0f} fps")
             self.apply_video_quality()
-            self.flash(tr_("Video läuft jetzt im Sparmodus, damit es flüssig bleibt (Einstellungen ▸ Video)."), 8000)
+            self.flash(tr_("Video läuft jetzt im Performance-Modus, damit es flüssig bleibt (Einstellungen ▸ Video)."), 8000)
 
     def _video_timing_log(self, playing):
         """Alle 6 s während ein Video läuft eine Zeile ins Protokoll: wie flüssig es wirklich ist und wo die Zeit
@@ -19059,7 +19059,7 @@ class MainWindow(QMainWindow):
                    f"Zeichnen {paint / max(1, n) * 1000:.1f} ms, Rendern+Auslesen {gl.render_ms:.1f} ms, "
                    f"mpv verworfen +{drops - self._vt[1]}, Bild {gl.size.width()}×{gl.size.height()} "
                    f"(Fenster {gl.full.width()}×{gl.full.height()}), Glas {'an' if self.testAttribute(Qt.WA_TranslucentBackground) else 'aus'}, "
-                   f"Sparmodus {'an' if gl.eco else 'aus'}, Decoder {dec}")
+                   f"Performance-Modus {'an' if gl.eco else 'aus'}, Decoder {dec}")
         self._vt = (now, drops); st[:] = [0, 0.0, 0.0, 0.0]
 
     # ── Hörverlauf ────────────────────────────────────────────────────────

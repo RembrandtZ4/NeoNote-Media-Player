@@ -1151,9 +1151,9 @@
  "{0} Wiedergaben · {1}": "{0} ascolti · {1}",
  "{0}×": "{0}×",
  "{0}× gehört": "ascoltata {0}×",
- "Sparsam (für ältere Rechner)": "Risparmio (per computer datati)",
- "Video läuft jetzt im Sparmodus, damit es flüssig bleibt (Einstellungen ▸ Video).": "Il video ora usa la modalità risparmio per restare fluido (Impostazioni ▸ Video).",
- "Zurzeit: Sparmodus – automatisch eingeschaltet, weil Videos geruckelt haben.": "Attualmente: modalità risparmio – attivata automaticamente perché i video scattavano.",
- "„Automatisch“ zeigt Videos in normaler Qualität und schaltet von selbst in den Sparmodus, wenn der Rechner nicht mehr hinterherkommt. „Sparsam“ nutzt einfachere Filter und rechnet nicht größer als das Video selbst – auf älteren Rechnern läuft es so flüssiger. „Hoch“ nutzt schärfere Filter, glättet Streifen in Farbverläufen und rechnet HDR genauer um. Gilt nur für Videos über mpv und wirkt sofort.": "«Automatico» mostra i video in qualità normale e passa da solo alla modalità risparmio quando il computer non tiene il passo. «Risparmio» usa filtri più semplici e non calcola mai più grande del video stesso – così è più fluido sui computer datati. «Alta» usa filtri più nitidi, attenua le bande nelle sfumature e converte l’HDR con più precisione. Vale solo per i video riprodotti con mpv e ha effetto subito.",
- "DXVA2 direkt (experimentell, für ältere Grafikkarten)": "DXVA2 diretto (sperimentale, per schede grafiche datate)"
+ "DXVA2 direkt (experimentell, für ältere Grafikkarten)": "DXVA2 diretto (sperimentale, per schede grafiche datate)",
+ "„Automatisch“ zeigt Videos in normaler Qualität und schaltet von selbst in den Performance-Modus, wenn der Rechner nicht mehr hinterherkommt. „Performance“ nutzt einfachere Filter und rechnet nicht größer als das Video selbst – auf älteren Rechnern läuft es so flüssiger. „Hoch“ nutzt schärfere Filter, glättet Streifen in Farbverläufen und rechnet HDR genauer um. Gilt nur für Videos über mpv und wirkt sofort.": "«Automatico» mostra i video in qualità normale e passa da solo alla modalità prestazioni quando il computer non tiene il passo. «Prestazioni» usa filtri più semplici e non calcola mai più grande del video stesso – così è più fluido sui computer datati. «Alta» usa filtri più nitidi, attenua le bande nelle sfumature e converte l’HDR con più precisione. Vale solo per i video riprodotti con mpv e ha effetto subito.",
+ "Performance (für ältere Rechner)": "Prestazioni (per computer datati)",
+ "Zurzeit: Performance-Modus – automatisch eingeschaltet, weil Videos geruckelt haben.": "Attualmente: modalità prestazioni – attivata automaticamente perché i video scattavano.",
+ "Video läuft jetzt im Performance-Modus, damit es flüssig bleibt (Einstellungen ▸ Video).": "Il video ora usa la modalità prestazioni per restare fluido (Impostazioni ▸ Video)."
 }
