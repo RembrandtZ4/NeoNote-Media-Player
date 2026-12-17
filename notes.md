@@ -1,65 +1,65 @@
-English · Deutsch unten
+**Beta / test version** · Deutsch unten
 
-## Download
+This is the **first test version of NeoNote 1.4** for everyone who wants to try the new features early. It may still contain bugs. The regular version is still [1.3.5](https://github.com/RembrandtZ4/NeoNote-Media-Player/releases/latest).
 
-| System | File |
-|---|---|
-| **Windows 10/11** | `NeoNote-Setup-1.3.5.exe` – run it and click through the installer. NeoNote 1.1.8 and newer offer this update by itself. |
-| **Linux (all distributions)** | `NeoNote-1.3.5-x86_64.flatpak` – open it with a double-click (Discover, GNOME Software) or run `flatpak install --user NeoNote-1.3.5-x86_64.flatpak`. If you installed NeoNote 1.3.4 or newer as a Flatpak, it updates itself (Discover, GNOME Software or `flatpak update`). |
-| **Linux (Arch, CachyOS, Manjaro …)** | `neonote-1.3.5-linux-arch.zip` – unpack it and run `./install.sh` in the folder. NeoNote 1.3.2 and newer installed from the Arch zip offer this update by itself. |
+**Download:**
+- **Windows 10/11:** `NeoNote-Setup-1.3.5.90.exe` – install over your existing NeoNote, settings and library are kept.
+- **Linux (all distributions):** `NeoNote-1.3.5.90-x86_64.flatpak` (attached a few minutes after publishing), or install the beta channel with automatic beta updates: `flatpak install --user https://rembrandtz4.github.io/NeoNote-Media-Player/flatpak/neonote-beta.flatpakref`
+- **Arch Linux / CachyOS:** `neonote-1.3.5.90-linux-arch.zip` – unpack and run `makepkg -si` in the folder.
 
-> The Flatpak is attached a few minutes after the release is published (it is built automatically). On first launch Windows may show “Windows protected your PC” because the installer isn't signed. Click “More info ▸ Run anyway” to continue.
+**Get test versions automatically (Windows, Arch):** Settings ▸ System (or ▸ About) ▸ “Also offer test versions (beta)”.
 
-This release contains everything from the 1.3.4.92 beta plus a few new things – many of them suggested by users. Found a bug? ☰ ▸ “Report a bug…” – by email (no account needed) or on GitHub.
-
-### Improvements
-- **Report bugs by email or on GitHub:** after an unexpected exit the crash window now also offers “Send by email” – no GitHub account needed – with version, system and log already filled in. The same window is available anytime under ☰ ▸ “Report a bug…”.
-- **Quickly switch the output device:** a round button at the bottom right (next to equalizer and mini player) opens a menu with the system default and your devices (speakers, headphones, digital output …) and switches instantly while playing. Only the devices from the system sound settings are offered – on Windows those of the Windows sound settings, on Linux those of the sound server (PipeWire/PulseAudio) instead of every ALSA variant. Turn it off or choose which devices appear under Settings ▸ System ▸ Audio output. If the chosen device is unplugged, NeoNote plays through the system default and switches back when it returns.
-- **Arrange the buttons at the bottom right:** press an icon (info, lyrics, output device, equalizer, mini player) and drag it sideways – it follows the mouse and the others glide out of the way. A normal click works as before; the order is remembered.
-- **“Recently played” can be cleared:** a “Clear list” button in the view – in the command bar or, when it is hidden, in the title bar – and in the right-click menu of the navigation entry. Play counts and ratings are kept.
-- **Continuing long tracks can be set separately for videos and music:** Settings ▸ Video for videos, Settings ▸ System ▸ Playback for music and audiobooks – so a 50-minute mix can start from the beginning while films still continue.
-- **Drag tracks, albums and artists onto the playlist panel:** drop them from the track list, the album or artist view at the exact spot you want – a line shows where they'll land. Files and folders from the file manager work too. Reordering inside the list works as before. *(Idea by Waldi2005 from the Deskmodder forum – thanks!)*
-- **Playlist, info and lyrics can be shown independently:** hiding the playlist on the right no longer hides the info and lyrics below it, and the buttons always show what's actually visible.
-- **Settings open faster:** the tabs are only laid out when you first click them.
-- **Smoother maximizing on KDE:** the album view no longer rearranges itself at every intermediate step, and the blurred background follows immediately.
+### New in 1.4
+- **Listening statistics and an animated year in review:** a new “Statistics” entry in the library shows listening time, top artists, tracks and albums with covers, and charts by month and time of day – per year, for the last 30 days or all time (all time also works retroactively from your play counts). “Year in review” turns it into animated cards to click through: listening time, artist and song of the year, favourite month, your listening type and genres, over blurred covers. The listening history stays on your computer and can be turned off under Settings ▸ Features.
+- **Seven new visualizations** in addition to bars and waves: ring around the cover, aurora, particles and wave ribbon, plus three effects on the graphics card – light tunnel, liquid and kaleidoscope. All of them take their colours from the album cover, react to bass and beat, and run at 60 frames per second. The bars and waves are more precise too: 20 frequency bands and automatic level adjustment.
+- **Album cover as background:** the current cover, blurred, behind the glass instead of the desktop, fading into the next one on track change – or your own picture, with adjustable blur and darkening (Settings ▸ Appearance ▸ Background image).
+- **Customise “Now playing”:** cover size and shape (square, rounded, round), reflection, lyrics and info left or right of the cover. Info and lyrics can now also be shown at the same time.
+- **Calculate ReplayGain:** NeoNote measures the loudness of your music and writes the ReplayGain values into the files, so everything plays equally loud – also in other players. Right-click an album or artist ▸ ReplayGain, or “Calculate missing” in the equalizer for the whole library. Existing values stay untouched, and files are written safely via a copy.
+- **Show or hide the buttons at the bottom right** individually – right-click them or go to Settings ▸ Appearance.
+- **Smoother video on older computers:** a new performance mode (Settings ▸ Video ▸ Picture quality) that switches on by itself when a video stutters.
+- **Spectrum bars at the bottom left:** a click on the small picture next to the title switches between cover, waveform and spectrum.
+- **No video after a restart:** if a video was playing when you closed NeoNote, just pressing play no longer drops you into the middle of the film. Double-clicking the video in the library still resumes it.
 
 ### Bug fixes
-- **Opening a video from the file manager while another one was playing** left the artist-info box (“Unknown artist”) over the picture, and double-clicking for full screen didn't work.
-- **WMA files: undoing a tag change or clearing a field no longer fails.**
-- **Closing the settings right after opening them no longer causes an error** in the background checks (firewall, audio devices).
-- **The playlist panel and the radio list scroll smoothly** – they jumped item by item, and fine mouse wheels or touchpads sometimes didn't scroll at all.
-- **The colour circles in Settings ▸ Appearance have smooth edges** – they were drawn jagged.
-- **Opening a file from the file manager started it in the middle:** when NeoNote was started that way, the position of the last session's track was applied to the newly opened file. It now starts from the beginning (long videos and audiobooks from 20 minutes still continue where you left off, if continuing is turned on – see above).
+- **Windows: “Open with NeoNote” brings the window to the front** – it often only lit up in the taskbar and stayed behind Explorer.
+- **Sharper covers:** covers are stored at up to 800 pixels instead of 400 and loaded at the real pixel size with display scaling. Existing covers are re-read once in the background.
+- **Sliders:** a click anywhere on a slider moves the handle there, and you can keep dragging.
+- **Log, “Report a bug” and equalizer** open centred over NeoNote and have minimize and maximize buttons.
+
+### Known limitations
+- On **very old graphics cards** (e.g. GeForce GT 610), Full HD videos can still stutter even in performance mode. A direct video output like VLC's is planned for the next beta.
+- **Windows:** while maximizing or restoring the window, the blur briefly disappears – Windows doesn't draw it during its own animation.
 
 ---
 
-## Download
+**Beta / Testversion**
 
-| System | Datei |
-|---|---|
-| **Windows 10/11** | `NeoNote-Setup-1.3.5.exe` – ausführen und durch den Installer klicken. NeoNote ab 1.1.8 bietet dieses Update selbst an. |
-| **Linux (alle Distributionen)** | `NeoNote-1.3.5-x86_64.flatpak` – per Doppelklick öffnen (Discover, GNOME Software) oder `flatpak install --user NeoNote-1.3.5-x86_64.flatpak` ausführen. Wer NeoNote ab 1.3.4 als Flatpak installiert hat, bekommt das Update von selbst (Discover, GNOME Software oder `flatpak update`). |
-| **Linux (Arch, CachyOS, Manjaro …)** | `neonote-1.3.5-linux-arch.zip` – entpacken und im Ordner `./install.sh` ausführen. NeoNote ab 1.3.2 aus dem Arch-Zip bietet dieses Update selbst an. |
+Das ist die **erste Testversion von NeoNote 1.4** für alle, die die Neuerungen früh ausprobieren möchten. Sie kann noch Fehler enthalten. Die reguläre Version bleibt vorerst [1.3.5](https://github.com/RembrandtZ4/NeoNote-Media-Player/releases/latest).
 
-> Das Flatpak wird ein paar Minuten nach der Veröffentlichung angehängt (es wird automatisch gebaut). Beim ersten Start zeigt Windows eventuell „Der Computer wurde durch Windows geschützt“, weil der Installer nicht signiert ist. Auf „Weitere Informationen ▸ Trotzdem ausführen“ klicken.
+**Download:**
+- **Windows 10/11:** `NeoNote-Setup-1.3.5.90.exe` – einfach über das vorhandene NeoNote installieren, Einstellungen und Bibliothek bleiben erhalten.
+- **Linux (alle Distributionen):** `NeoNote-1.3.5.90-x86_64.flatpak` (wird wenige Minuten nach der Veröffentlichung angehängt) oder den Beta-Kanal mit automatischen Beta-Updates installieren: `flatpak install --user https://rembrandtz4.github.io/NeoNote-Media-Player/flatpak/neonote-beta.flatpakref`
+- **Arch Linux / CachyOS:** `neonote-1.3.5.90-linux-arch.zip` – entpacken und im Ordner `makepkg -si` ausführen.
 
-Diese Version enthält alles aus der Beta 1.3.4.92 und dazu ein paar Neuerungen – viele davon von Nutzern vorgeschlagen. Einen Fehler gefunden? ☰ ▸ „Fehler melden…“ – per E-Mail (ohne Konto) oder auf GitHub.
+**Testversionen automatisch bekommen (Windows, Arch):** Einstellungen ▸ System (bzw. ▸ Über) ▸ „Auch Testversionen (Beta) anbieten“.
 
-### Verbesserungen
-- **Fehler per E-Mail oder auf GitHub melden:** Nach einem unerwarteten Ende bietet das Absturzfenster jetzt auch „Per E-Mail senden“ an – ohne GitHub-Konto –, mit Version, System und Protokoll schon ausgefüllt. Dasselbe Fenster gibt es jederzeit unter ☰ ▸ „Fehler melden…“.
-- **Ausgabegerät schnell wechseln:** Ein runder Button unten rechts (neben Equalizer und Mini-Player) öffnet ein Menü mit dem Systemstandard und deinen Geräten (Lautsprecher, Kopfhörer, Digitalausgang …) und wechselt sofort, auch während der Wiedergabe. Angeboten werden nur die Geräte aus den Soundeinstellungen des Systems – unter Windows die aus den Windows-Soundeinstellungen, unter Linux die des Sound-Servers (PipeWire/PulseAudio) statt jeder ALSA-Variante. Abschalten oder festlegen, welche Geräte erscheinen, unter Einstellungen ▸ System ▸ Audioausgabe. Wird das gewählte Gerät abgesteckt, spielt NeoNote über den Systemstandard und wechselt zurück, sobald es wieder da ist.
-- **Buttons unten rechts anordnen:** Ein Symbol (Infos, Songtext, Ausgabegerät, Equalizer, Mini-Player) gedrückt halten und seitlich ziehen – es folgt der Maus, die anderen gleiten zur Seite. Ein normaler Klick funktioniert wie bisher; die Reihenfolge bleibt gespeichert.
-- **„Zuletzt gespielt“ lässt sich leeren:** Button „Liste leeren“ in der Ansicht – in der Befehlsleiste oder, wenn sie ausgeblendet ist, oben in der Titelleiste – und im Rechtsklick-Menü des Eintrags in der Navigation. Wiedergabezahlen und Bewertungen bleiben erhalten.
-- **Fortsetzen langer Titel getrennt für Videos und Musik:** Einstellungen ▸ Video für Videos, Einstellungen ▸ System ▸ Wiedergabe für Musik und Hörbücher – so beginnt ein 50-Minuten-Mix von vorn, während Filme weiter fortsetzen.
-- **Titel, Alben und Interpreten auf die Wiedergabeliste rechts ziehen:** aus der Titelliste, der Alben- oder Interpretenansicht genau an die gewünschte Stelle – eine Linie zeigt, wo sie landen. Dateien und Ordner aus dem Dateimanager gehen auch. Umsortieren innerhalb der Liste funktioniert wie bisher. *(Idee von Waldi2005 aus dem Deskmodder-Forum – danke!)*
-- **Wiedergabeliste, Infos und Songtexte lassen sich unabhängig einblenden:** Wer die Liste rechts ausblendet, behält Infos und Songtexte darunter, und die Buttons zeigen immer an, was wirklich sichtbar ist.
-- **Einstellungen öffnen schneller:** Die Reiter werden erst beim ersten Anklicken aufgebaut.
-- **Flüssigeres Maximieren unter KDE:** Die Albenansicht ordnet sich nicht mehr bei jedem Zwischenschritt neu an, und der unscharfe Hintergrund zieht sofort mit.
+### Neu in 1.4
+- **Hörstatistik und animierter Jahresrückblick:** Der neue Eintrag „Statistik“ in der Bibliothek zeigt Hörzeit, Top-Interpreten, -Titel und -Alben mit Covern sowie Diagramme nach Monat und Tageszeit – pro Jahr, für die letzten 30 Tage oder gesamt (gesamt funktioniert dank der Wiedergabezahlen auch rückwirkend). „Jahresrückblick“ macht daraus animierte Karten zum Durchklicken: Hörzeit, Interpret und Song des Jahres, Lieblingsmonat, dein Hörtyp und deine Genres, über weichgezeichneten Covern. Der Hörverlauf bleibt auf deinem Rechner und lässt sich unter Einstellungen ▸ Funktionen abschalten.
+- **Sieben neue Visualisierungen** zusätzlich zu Balken und Wellen: Ring ums Cover, Aurora, Partikel und Wellenband, dazu drei Effekte auf der Grafikkarte – Lichttunnel, Flüssigkeit und Kaleidoskop. Alle nehmen ihre Farben aus dem Albumcover, reagieren auf Bass und Takt und laufen mit 60 Bildern pro Sekunde. Auch Balken und Wellen sind genauer: 20 Frequenzbänder und automatische Aussteuerung.
+- **Albumcover als Hintergrund:** das aktuelle Cover weichgezeichnet hinter dem Glas statt des Desktops, beim Titelwechsel weich überblendet – oder ein eigenes Bild, mit einstellbarer Unschärfe und Abdunklung (Einstellungen ▸ Darstellung ▸ Hintergrundbild).
+- **„Wird gespielt“ gestalten:** Größe und Form des Covers (eckig, abgerundet, rund), Spiegelung, Songtext und Infos links oder rechts vom Cover. Infos und Songtext lassen sich jetzt auch gleichzeitig anzeigen.
+- **ReplayGain berechnen:** NeoNote misst die Lautheit deiner Musik und schreibt die ReplayGain-Werte in die Dateien, damit alles gleich laut klingt – auch in anderen Playern. Rechtsklick auf ein Album oder einen Interpreten ▸ ReplayGain, oder im Equalizer „Fehlende berechnen“ für die ganze Bibliothek. Vorhandene Werte bleiben unangetastet, geschrieben wird sicher über eine Kopie.
+- **Buttons unten rechts einzeln ein- und ausblenden** – per Rechtsklick auf die Buttons oder unter Einstellungen ▸ Darstellung.
+- **Flüssigeres Video auf älteren Rechnern:** ein neuer Performance-Modus (Einstellungen ▸ Video ▸ Bildqualität), der sich von selbst einschaltet, wenn ein Video ruckelt.
+- **Spektrum-Balken unten links:** Ein Klick auf das kleine Bild neben dem Titel wechselt zwischen Cover, Wellenform und Spektrum.
+- **Kein Video mehr nach dem Neustart:** Lief beim Schließen ein Video, landet man mit „Abspielen“ nicht mehr mitten im Film. Ein Doppelklick auf das Video in der Bibliothek setzt es weiterhin fort.
 
 ### Behobene Fehler
-- **Video aus dem Dateimanager öffnen, während schon eines lief:** Das Infofeld („Unbekannter Interpret“) blieb über dem Bild liegen, und Doppelklick für Vollbild ging nicht.
-- **WMA-Dateien: Rückgängigmachen einer Tag-Änderung oder Leeren eines Felds schlägt nicht mehr fehl.**
-- **Einstellungen gleich nach dem Öffnen wieder schließen löst keinen Fehler mehr aus** bei den Abfragen im Hintergrund (Firewall, Audiogeräte).
-- **Wiedergabeliste und Senderliste scrollen weich** – sie sprangen eintragsweise, und feine Mausräder oder Touchpads scrollten teils gar nicht.
-- **Die Farbkreise unter Einstellungen ▸ Darstellung haben glatte Ränder** – sie waren stufig gezeichnet.
-- **Aus dem Dateimanager geöffnete Titel begannen mittendrin:** Startete NeoNote auf diesem Weg, wurde die Stelle des Titels aus der letzten Sitzung auf die neu geöffnete Datei übertragen. Jetzt beginnt sie von vorn (lange Videos und Hörbücher ab 20 Minuten setzen weiterhin an der letzten Stelle fort, wenn Fortsetzen eingeschaltet ist – siehe oben).
+- **Windows: „Öffnen mit NeoNote“ holt das Fenster nach vorn** – es ging oft nur in der Taskleiste auf und blieb hinter dem Explorer.
+- **Schärfere Cover:** Cover werden mit bis zu 800 statt 400 Pixeln gespeichert und bei Bildschirmskalierung in echter Pixelgröße geladen. Vorhandene Cover werden einmal im Hintergrund neu eingelesen.
+- **Regler:** Ein Klick irgendwo auf einen Regler setzt ihn dorthin, und man kann direkt weiterziehen.
+- **Protokoll, „Fehler melden“ und Equalizer** öffnen mittig über NeoNote und haben Buttons zum Minimieren und Maximieren.
+
+### Bekannte Einschränkungen
+- Auf **sehr alten Grafikkarten** (z. B. GeForce GT 610) können Full-HD-Videos auch im Performance-Modus noch ruckeln. Eine direkte Videoausgabe wie bei VLC ist für die nächste Beta geplant.
+- **Windows:** Beim Maximieren und Wiederherstellen verschwindet die Unschärfe kurz – Windows zeichnet sie während seiner eigenen Animation nicht.
