@@ -12108,6 +12108,7 @@ class VideoView(QWidget, LyricsPainter):
         self.sink.subtitleTextChanged.connect(self._embedded_sub)
         # Videos über mpv: unsichtbarer OpenGL-Zeichner, liefert fertige Bilder in Fenstergröße
         self.gl = MpvVideoRenderer(self, on_fail=lambda: self.win.player.video_failed())
+        self.paint_stats = [0, 0.0, 0.0, 0.0]     # Bilder, Zeichenzeit, längste Lücke, letztes Bild
         self.gl.frame.connect(self.update)
         self._mpv_on = False
         self.img = None
@@ -12216,7 +12217,20 @@ class VideoView(QWidget, LyricsPainter):
         c2 = QColor(acc); c2.setAlphaF(0.0); glow.setColorAt(1, c2)
         p.fillRect(r, glow)
 
-    def paintEvent(self, _e):
+    def paintEvent(self, e):
+        # Messung für das Protokoll (ruckelndes Video auf alten Rechnern): Dauer und Abstand der gezeigten Bilder
+        t0 = time.perf_counter()
+        try:
+            self._paint_view(e)
+        finally:
+            if self.gl.img is not None and getattr(self.win.player, "on_mpv_video", lambda: False)():
+                st = self.paint_stats
+                st[0] += 1; st[1] += time.perf_counter() - t0
+                if st[3]:
+                    st[2] = max(st[2], t0 - st[3])
+                st[3] = t0
+
+    def _paint_view(self, _e):
         p = QPainter(self)
         p.setRenderHint(QPainter.SmoothPixmapTransform)
         p.setRenderHint(QPainter.Antialiasing)
@@ -18987,6 +19001,7 @@ class MainWindow(QMainWindow):
         if gl.eco:
             gl.set_size(*gl._req_size)                   # Videogröße steht evtl. erst jetzt fest
         playing = self.player.on_mpv_video() and self.player.playbackState() == QMediaPlayer.PlayingState
+        self._video_timing_log(playing)
         if not playing or self.video_quality_setting() != "auto" or self._eco_auto:
             self._eco_prev, self._eco_bad = None, 0
             return
@@ -19014,6 +19029,36 @@ class MainWindow(QMainWindow):
             crash_note(f"Video-Sparmodus automatisch an: {ratio:.0%} Bilder verworfen, {gl.render_ms:.1f} ms/Bild bei {fps:.0f} fps")
             self.apply_video_quality()
             self.flash(tr_("Video läuft jetzt im Sparmodus, damit es flüssig bleibt (Einstellungen ▸ Video)."), 8000)
+
+    def _video_timing_log(self, playing):
+        """Alle 6 s während ein Video läuft eine Zeile ins Protokoll: wie flüssig es wirklich ist und wo die Zeit
+        bleibt. Für Fehlermeldungen wie „ruckelt auf meinem alten Rechner“."""
+        st = self.video.paint_stats
+        if not playing:
+            self._vt = None; st[:] = [0, 0.0, 0.0, 0.0]
+            return
+        now = time.monotonic()
+        try:
+            m = self.player.mv.m
+            drops = int(m.frame_drop_count or 0) + int(m.decoder_frame_drop_count or 0)
+            fps = float(m.container_fps or m.estimated_vf_fps or 0)
+            dec = m.hwdec_current
+        except Exception:
+            return
+        if getattr(self, "_vt", None) is None:
+            self._vt = (now, drops); st[:] = [0, 0.0, 0.0, 0.0]
+            return
+        dt = now - self._vt[0]
+        if dt < 5.5:
+            return
+        n, paint, gap = st[0], st[1], st[2]
+        gl = self.video.gl
+        crash_note(f"Video-Takt: {n / dt:.1f} von {fps:.0f} Bildern/s gezeigt, längste Lücke {gap * 1000:.0f} ms, "
+                   f"Zeichnen {paint / max(1, n) * 1000:.1f} ms, Rendern+Auslesen {gl.render_ms:.1f} ms, "
+                   f"mpv verworfen +{drops - self._vt[1]}, Bild {gl.size.width()}×{gl.size.height()} "
+                   f"(Fenster {gl.full.width()}×{gl.full.height()}), Glas {'an' if self.testAttribute(Qt.WA_TranslucentBackground) else 'aus'}, "
+                   f"Sparmodus {'an' if gl.eco else 'aus'}, Decoder {dec}")
+        self._vt = (now, drops); st[:] = [0, 0.0, 0.0, 0.0]
 
     # ── Hörverlauf ────────────────────────────────────────────────────────
     def show_review(self, data, per):
