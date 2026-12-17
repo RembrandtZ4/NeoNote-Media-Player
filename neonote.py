@@ -18145,6 +18145,7 @@ class MainWindow(QMainWindow):
         self.show_window()        # auch aus Systemleiste oder Mini-Player zurückholen
         if files:
             self.open_files(files)
+            QTimer.singleShot(300, lambda: self.isActiveWindow() or win_force_front(self))
 
     def dragEnterEvent(self, e):
         if e.mimeData().hasUrls():
@@ -24195,6 +24196,11 @@ def win_force_front(w):
         finally:
             if other and other != cur:
                 u.AttachThreadInput(other, cur, False)
+        if u.GetForegroundWindow() != hwnd:
+            # Windows verweigert den Vordergrund noch (das Recht dazu hat beim Start schon das Startbild verbraucht).
+            # Eine kurze Alt-Taste zählt als Eingabe in diesem Prozess – danach ist SetForegroundWindow erlaubt.
+            u.keybd_event(0x12, 0, 0, 0); u.keybd_event(0x12, 0, 0x0002, 0)        # VK_MENU, KEYEVENTF_KEYUP
+            u.SetForegroundWindow(hwnd)
     except Exception:
         pass
 
@@ -24567,13 +24573,17 @@ def main():
         _SPLASH.finish(w)
         _SPLASH = None
     if not background:               # Windows: sonst landet das Fenster oft hinter anderen (Startbild hatte den Vordergrund)
-        for ms in (0, 400, 1000):
+        for ms in (0, 400, 1000, 2500):
             QTimer.singleShot(ms, lambda: w.isVisible() and not w.isActiveWindow() and win_force_front(w))
     QTimer.singleShot(0, write_startup_log)
     QTimer.singleShot(2500, w.show_whats_new_after_update)
     QTimer.singleShot(1800, w.show_crash_report)
     if files:
-        QTimer.singleShot(300, lambda: w.open_files(files))
+        def open_start_files():
+            w.open_files(files)
+            for ms in (200, 900):        # „Öffnen mit“: auch nach dem Öffnen (Video wechselt die Ansicht) vorn bleiben
+                QTimer.singleShot(ms, lambda: w.isVisible() and not w.isActiveWindow() and win_force_front(w))
+        QTimer.singleShot(300, open_start_files)
     if IS_WIN and not mpv_available() and not s.value("win/mpv_asked", False, type=bool):
         def ask():
             s.setValue("win/mpv_asked", True)
