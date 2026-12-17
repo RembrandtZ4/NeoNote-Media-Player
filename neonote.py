@@ -3341,7 +3341,10 @@ def mpv_hwdec(setting):
     Grafiktreiber instabil und hat bei 4K-HDR zu Abstürzen geführt; kopiert decodiert trotzdem die Grafikkarte."""
     if IS_WIN:
         return {"auto": "auto-copy-safe", "off": "no", "d3d11va": "d3d11va-copy", "d3d12va": "d3d12va-copy",
-                "dxva2": "dxva2-copy", "cuda": "nvdec-copy", "qsv": "auto-copy-safe"}.get(setting, "auto-copy-safe")
+                "dxva2": "dxva2-copy", "cuda": "nvdec-copy", "qsv": "auto-copy-safe",
+                # Ausnahme auf Wunsch: Bild bleibt auf der Grafikkarte (ein Umweg weniger) – hilft alten Karten,
+                # deren Bus mit dem Hin- und Herkopieren nicht hinterherkommt. Nicht für 4K-HDR gedacht.
+                "dxva2-direct": "dxva2,dxva2-copy"}.get(setting, "auto-copy-safe")
     return {"auto": "auto-safe", "off": "no", "vaapi": "vaapi,vaapi-copy", "vdpau": "vdpau,vdpau-copy",
             "cuda": "nvdec,nvdec-copy", "vulkan": "vulkan,vulkan-copy"}.get(setting, "auto-safe")
 
@@ -15190,7 +15193,8 @@ class SmartPlaylistDialog(QDialog):
 
 # Hardware-Decoder von Qt Multimedia (FFmpeg); werden vor dem Start über Umgebungsvariablen gesetzt
 HWDEC_CHOICES = ([("d3d11va", "Direct3D 11 (D3D11VA)"), ("d3d12va", "Direct3D 12 (D3D12VA)"),
-                  ("dxva2", "DXVA2"), ("cuda", "NVIDIA CUDA"), ("qsv", "Intel Quick Sync")] if IS_WIN else
+                  ("dxva2", "DXVA2"), ("dxva2-direct", tr_("DXVA2 direkt (experimentell, für ältere Grafikkarten)")),
+                  ("cuda", "NVIDIA CUDA"), ("qsv", "Intel Quick Sync")] if IS_WIN else
                  [("vaapi", "VA-API (Intel, AMD)"), ("cuda", "NVIDIA CUDA"), ("vdpau", "VDPAU"), ("vulkan", "Vulkan")])
 VIDEO_LANGS = ("de", "en", "fr", "es", "it", "nl", "pl", "pt", "sv", "da", "no", "fi", "cs", "hu", "tr", "ru",
                "uk", "el", "ja", "ko", "zh")
