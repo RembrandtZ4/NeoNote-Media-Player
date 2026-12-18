@@ -16829,7 +16829,9 @@ class MainWindow(QMainWindow):
 
         splash_step(tr_("Lade die Bibliothek …"), 55)
         self.local_lib.load()
+        _start_mark("  · eigene Bibliothek")
         self.jf_lib.load()
+        _start_mark("  · Jellyfin-Katalog")
         self._jf_token, self._jf_token_err = None, ""
         self._jf_pending = self.feat("jellyfin") and self.settings.value("jf/token_store", "") == "system"
         self._jf_setup()
@@ -16864,10 +16866,8 @@ class MainWindow(QMainWindow):
         self.setup_tray()
         self.mpris = None
         if not SAFE_MODE and media_control_available() and self.settings.value("system/mpris", True, type=bool):
-            try:
-                self.mpris = Smtc(self) if IS_WIN else Mpris(self)
-            except Exception:
-                self.mpris = None
+            # erst, wenn das Fenster steht: unter Windows kostet das Laden von WinRT beim Start ~150 ms
+            QTimer.singleShot(1000, self._setup_media_control)
         splash_step(tr_("Stelle die letzte Sitzung wieder her …"), 94)
         self.restore_session()
         self._mark_current()
@@ -18327,6 +18327,7 @@ class MainWindow(QMainWindow):
         self.btn_min.setVisible(self.frameless)
         self.btn_max.setVisible(self.frameless)
         self.btn_pin.setVisible(self.frameless)
+        self.btn_close.setVisible(self.frameless)     # mit Systemrahmen hat das Fenster sein eigenes ✕
         self._update_frame_margin()
         # Windows: durchsichtige Fenster mit Systemrahmen werden falsch beschnitten → dann deckend
         if IS_WIN:
@@ -19131,6 +19132,20 @@ class MainWindow(QMainWindow):
                    f"(Fenster {gl.full.width()}×{gl.full.height()}), Glas {'an' if self.testAttribute(Qt.WA_TranslucentBackground) else 'aus'}, "
                    f"Performance-Modus {'an' if gl.eco else 'aus'}, Decoder {dec}")
         self._vt = (now, drops); st[:] = [0, 0.0, 0.0, 0.0]
+
+    def _setup_media_control(self):
+        """Medienanzeige des Systems (Windows-Overlay, Sperrbildschirm, KDE/GNOME über MPRIS) anbinden."""
+        try:
+            self.mpris = Smtc(self) if IS_WIN else Mpris(self)
+        except Exception as e:
+            self.mpris = None
+            crash_note(f"Mediensteuerung nicht verfügbar: {type(e).__name__}: {e}")
+            return
+        try:
+            self.mpris.set_position(self.player.position())
+            self.mpris.update_all()
+        except Exception:
+            pass
 
     # ── Hörverlauf ────────────────────────────────────────────────────────
     def show_review(self, data, per):
