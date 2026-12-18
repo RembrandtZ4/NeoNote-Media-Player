@@ -10088,25 +10088,75 @@ class JellyfinLibrary(Library):
         self.playlists = []
         self.offline = {}
 
+    CACHE_FILE = DATA_DIR / "jellyfin.cache"
+
+    def _cache_key(self):
+        """Schnellstart wie bei der eigenen Bibliothek – gültig, solange jellyfin.json unverändert ist."""
+        try:
+            st = os.stat(JF_CACHE_FILE)
+            sig = (st.st_size, st.st_mtime_ns)
+        except OSError:
+            sig = None
+        return (self.CACHE_VER, LIB_VERSION, VARIOUS, APP_VERSION, "jf", sig)
+
+    def _load_cache_inner(self, marshal):
+        try:
+            c = marshal.loads(self.CACHE_FILE.read_bytes())
+            if c.get("key") != list(self._cache_key()):
+                return False
+            tracks = c["tracks"]
+            albums = OrderedDict()
+            for key, meta, idx in c["albums"]:
+                a = dict(meta); a["tracks"] = [tracks[i] for i in idx]
+                albums[key] = a
+            self.tracks, self.albums = tracks, albums
+            self.playlists, self.offline = c.get("playlists", []), c.get("offline", {})
+            return True
+        except Exception:
+            return False
+
+    def _save_cache(self):
+        import marshal
+        try:
+            pos = {id(t): i for i, t in enumerate(self.tracks)}
+            albums = [(k, {kk: vv for kk, vv in a.items() if kk != "tracks"}, [pos[id(t)] for t in a["tracks"]])
+                      for k, a in self.albums.items()]
+            blob = marshal.dumps({"key": list(self._cache_key()), "tracks": self.tracks, "albums": albums,
+                                  "playlists": self.playlists, "offline": self.offline})
+            tmp = self.CACHE_FILE.with_suffix(".tmp")
+            tmp.write_bytes(blob)
+            os.replace(tmp, self.CACHE_FILE)
+        except Exception:
+            pass
+
     def load(self):
+        # Schnellstart: fertig sortierter Katalog aus dem Zwischenspeicher (JSON lesen + Alben bilden kostete
+        # bei großen Jellyfin-Sammlungen über 100 ms)
+        if self._load_cache():
+            return
         d = read_json_file(JF_CACHE_FILE, {})
         if not isinstance(d, dict):
             d = {}
         self.playlists = d.get("playlists", [])
         self.offline = d.get("offline", {})
         self.set_tracks(d.get("tracks", []))
+        if self.tracks:
+            self._save_cache()
 
     def save(self):
         DATA_DIR.mkdir(parents=True, exist_ok=True)
         atomic_write_text(JF_CACHE_FILE, json.dumps({"tracks": self.tracks, "playlists": self.playlists,
                                                      "offline": self.offline}, ensure_ascii=False))
+        if self.tracks:
+            self._save_cache()
 
     def clear(self):
         self.set_tracks([]); self.playlists = []
-        try:
-            JF_CACHE_FILE.unlink()
-        except OSError:
-            pass
+        for f in (JF_CACHE_FILE, self.CACHE_FILE):
+            try:
+                f.unlink()
+            except OSError:
+                pass
 
     def by_id(self):
         return {t["jf_id"]: t for t in self.tracks}
@@ -16865,8 +16915,8 @@ class MainWindow(QMainWindow):
         splash_step(tr_("Verbinde die Mediensteuerung …"), 86)
         self.setup_tray()
         self.mpris = None
-        if not SAFE_MODE and media_control_available() and self.settings.value("system/mpris", True, type=bool):
-            # erst, wenn das Fenster steht: unter Windows kostet das Laden von WinRT beim Start ~150 ms
+        if not SAFE_MODE and self.settings.value("system/mpris", True, type=bool):
+            # erst, wenn das Fenster steht: unter Windows kostet das Laden von WinRT (auch schon die Prüfung) ~150 ms
             QTimer.singleShot(1000, self._setup_media_control)
         splash_step(tr_("Stelle die letzte Sitzung wieder her …"), 94)
         self.restore_session()
@@ -19135,6 +19185,8 @@ class MainWindow(QMainWindow):
 
     def _setup_media_control(self):
         """Medienanzeige des Systems (Windows-Overlay, Sperrbildschirm, KDE/GNOME über MPRIS) anbinden."""
+        if not media_control_available():
+            return
         try:
             self.mpris = Smtc(self) if IS_WIN else Mpris(self)
         except Exception as e:
