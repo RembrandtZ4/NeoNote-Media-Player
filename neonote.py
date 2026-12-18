@@ -16747,7 +16747,9 @@ class MainWindow(QMainWindow):
         self.setWindowIcon(app_icon())
         splash_step(tr_("Baue die Oberfläche auf …"), 18)
         self._build_ui()
+        _start_mark("  · Rest der Oberfläche")
         self.mini = MiniPlayer(self)
+        _start_mark("  · Mini-Player")
         splash_step(tr_("Bereite die Wiedergabe vor …"), 32)
         self._build_player()
         self.set_frameless(self.settings.value("window/frameless", True, type=bool), initial=True)
@@ -19364,6 +19366,7 @@ class MainWindow(QMainWindow):
         self._update_dl = None
 
         split = GripSplitter(self); self.split = split
+        _start_mark("  · Kopfleiste")
         self.nav = QTreeWidget(); self.nav.setObjectName("nav"); self.nav.setHeaderHidden(True)
         self.nav.setIndentation(0); self.nav.setRootIsDecorated(False); self.nav.setItemsExpandable(False)
         self.nav.setMouseTracking(True); self.nav.setUniformRowHeights(False)
@@ -19378,6 +19381,7 @@ class MainWindow(QMainWindow):
         self.nav.itemClicked.connect(self._nav_clicked)
         split.addWidget(self.nav)
 
+        _start_mark("  · Navigation")
         self.stack = QStackedWidget()
         self.grid = GridView()
         self.grid.setViewMode(QListView.IconMode); self.grid.setResizeMode(QListView.Adjust)
@@ -19420,12 +19424,16 @@ class MainWindow(QMainWindow):
         self.empty = QLabel(); self.empty.setAlignment(Qt.AlignCenter); self.empty.setObjectName("empty")
         self.empty.setWordWrap(True)
         self.stack.addWidget(self.empty)
+        _start_mark("  · Listen und Raster")
         self.radio = RadioPage(self)
         self.stack.addWidget(self.radio)
+        _start_mark("  · Radio")
         self.check = CheckPage(self)
         self.stack.addWidget(self.check)
+        _start_mark("  · Bibliothek prüfen")
         self.statspage = StatsPage(self)
         self.stack.addWidget(self.statspage)
+        _start_mark("  · Statistik")
         self.video = VideoView(self)
         self.video.double_clicked.connect(self.toggle_fullscreen)
         self.video.activity.connect(self._fs_activity)
@@ -19483,6 +19491,7 @@ class MainWindow(QMainWindow):
             bl.addWidget(hd)
             return box, bl
         self.info_box, ibl = side_box(tr_("Interpret"), lambda: self.info_on and self.toggle_info())
+        _start_mark("  · Video und Visualisierung")
         self.info_panel = ArtistInfoView(self)
         ipw = QWidget(); ipl = QVBoxLayout(ipw); ipl.setContentsMargins(12, 6, 8, 6); ipl.addWidget(self.info_panel)
         ibl.addWidget(ipw, 1)
@@ -19511,11 +19520,13 @@ class MainWindow(QMainWindow):
         root.addWidget(split, 1)
 
         self._ctl_mover = SystemMoveStarter()
+        _start_mark("  · Seitenleiste (Infos, Songtext)")
         self.controls = self._build_controls()
         root.addWidget(self.controls)
         # weiches Scrollen in den Listen
         self._smooth = [SmoothScroll(self.tracks, ROWH * 4), SmoothScroll(self.grid, 110),
                         SmoothScroll(self.qlist, 110), SmoothScroll(self.nav, 80)]
+        _start_mark("  · Steuerleiste")
         self.setCentralWidget(central)
         self.central = central
         central.setMouseTracking(True)
