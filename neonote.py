@@ -6487,12 +6487,14 @@ class EngineAudio:
 
     def setVolume(self, g):
         self.gain = g
-        self.e.qt_audio.setVolume(g)
+        if self.e._qt_audio is not None:          # Qt-Player nur, wenn es ihn schon gibt (sonst beim Anlegen)
+            self.e._qt_audio.setVolume(g)
         self.apply_all()
 
     def setMuted(self, m):
         self.muted = m
-        self.e.qt_audio.setMuted(m)
+        if self.e._qt_audio is not None:
+            self.e._qt_audio.setMuted(m)
         self.apply_all()
 
     def isMuted(self):
@@ -6517,9 +6519,11 @@ class Engine(QObject):
 
     def __init__(self, parent, use_mpv=True):
         super().__init__(parent)
-        self.qt = QMediaPlayer(self)
-        self.qt_audio = QAudioOutput(self)
-        self.qt.setAudioOutput(self.qt_audio)
+        # Qt Multimedia ist nur die Reserve, falls mpv fehlt oder ausfällt. Erst bei Bedarf anlegen: schon das erste
+        # Objekt startet das ganze Backend (FFmpeg laden, Hardware-Decoder suchen) – mit NVIDIA fast eine Sekunde.
+        self._qt = None
+        self._qt_audio = None
+        self._qt_sink = None            # Funktion, die den Video-Sink liefert (legt ihn erst dann an)
         self.mp, self.mpv_error = None, ""
         self.mv = None                  # mpv für Videos (wird beim ersten Video angelegt)
         self.video_widget = None        # MpvVideoRenderer, setzt MainWindow
@@ -6552,14 +6556,47 @@ class Engine(QObject):
             except Exception as e:
                 self.mp, self.mpv_error = None, str(e)
                 crash_note(f"mpv startet nicht → Qt Multimedia: {type(e).__name__}: {e}")
-        self.b = self.qt
-        for be in (self.qt, self.mp):
-            if be is not None:
-                self._connect(be)
+        self.b = self.mp if self.mp is not None else self.qt
+        if self.mp is not None:
+            self._connect(self.mp)
         if self.mp:
             self.mp.advanced.connect(self.advanced)
             self.mp.positionChanged.connect(lambda ms, be=self.mp: self._xf_check(be, ms))
         self.audio = EngineAudio(self)
+
+    @property
+    def qt(self):
+        """Qt-Multimedia-Player – wird beim ersten Zugriff angelegt."""
+        if self._qt is None:
+            t0 = time.perf_counter()
+            self._qt = QMediaPlayer(self)
+            self._qt_audio = QAudioOutput(self)
+            self._qt.setAudioOutput(self._qt_audio)
+            a = getattr(self, "audio", None)
+            if a is not None:
+                self._qt_audio.setVolume(a.gain); self._qt_audio.setMuted(a.muted)
+            self._connect(self._qt)
+            if self._qt_sink is not None:
+                try:
+                    self._qt.setVideoSink(self._qt_sink())
+                except Exception:
+                    pass
+            try:
+                self._qt.setPlaybackRate(self.speed)
+            except Exception:
+                pass
+            if getattr(self, "_qt_dev_set", False):
+                self._apply_qt_device()
+            crash_note(f"Qt Multimedia angelegt ({(time.perf_counter() - t0) * 1000:.0f} ms)")
+        return self._qt
+
+    @property
+    def qt_audio(self):
+        self.qt
+        return self._qt_audio
+
+    def _is_qt(self, be):
+        return be is not None and be is self._qt
 
     def _connect(self, be):
         for name in self.SIGNALS:
@@ -6593,13 +6630,18 @@ class Engine(QObject):
         if self.device == "auto" and not getattr(self, "_qt_dev_set", False):
             return
         self._qt_dev_set = self.device != "auto"
+        if self._qt is not None:                  # sonst beim Anlegen (Eigenschaft qt)
+            self._apply_qt_device()
+
+    def _apply_qt_device(self):
+        device = self.device
         try:
             from PySide6.QtMultimedia import QMediaDevices
             want = None
             for d in QMediaDevices.audioOutputs():
                 if device and device != "auto" and d.description() and d.description() in self.device_label(device):
                     want = d
-            self.qt_audio.setDevice(want or QMediaDevices.defaultAudioOutput())
+            self._qt_audio.setDevice(want or QMediaDevices.defaultAudioOutput())
         except Exception:
             pass
 
@@ -6623,10 +6665,11 @@ class Engine(QObject):
         self.speed = float(x)
         for be in self.mpv_backends():
             be.set_speed(1.0 if self.bitperfect else self.speed)
-        try:
-            self.qt.setPlaybackRate(self.speed)
-        except Exception:
-            pass
+        if self._qt is not None:
+            try:
+                self._qt.setPlaybackRate(self.speed)
+            except Exception:
+                pass
 
     def set_vis_bands(self, on):
         self._vis_bands = bool(on)
@@ -6777,7 +6820,7 @@ class Engine(QObject):
             v = getattr(self.mv, "_vparams", None) or {}
             w, h = v.get("dw") or v.get("w"), v.get("dh") or v.get("h")
             return (int(w), int(h)) if w and h else None
-        if self.b is self.qt:
+        if self._is_qt(self.b):
             try:
                 r = self.qt.metaData().value(QMediaMetaData.Key.Resolution)
                 if r is not None and r.isValid():
@@ -6823,11 +6866,11 @@ class Engine(QObject):
         self._xf_cancel()
         old = self.b
         old.stop()
-        if old is self.qt:
+        if self._is_qt(old):
             self.qt.setSource(QUrl())
         elif old is self.mp:
             self.mp.set_next(None)
-        if old is self.qt or (old is not None and old is self.mv):
+        if self._is_qt(old) or (old is not None and old is self.mv):
             self.hasVideoChanged.emit(False)
         if self.cast is not None:
             self.cast.shutdown()
@@ -6904,12 +6947,12 @@ class Engine(QObject):
         if target is not self.b:
             old = self.b
             old.stop()
-            if old is self.qt:
+            if self._is_qt(old):
                 self.qt.setSource(QUrl())
             elif old is self.mp:
                 self.mp.set_next(None)
             self.b = target          # erst umschalten, dann melden – sonst fragt NeoNote noch die Spuren des Films ab
-            if old is self.qt or (old is not None and old is self.mv):
+            if self._is_qt(old) or (old is not None and old is self.mv):
                 self.hasVideoChanged.emit(False)
         if target is self.mv and target is not None:
             self.video_needed.emit()
@@ -6938,8 +6981,11 @@ class Engine(QObject):
             return self.mv.level()
         return self.mp.level() if self.on_mpv() else None
 
-    def setVideoSink(self, sink):
-        self.qt.setVideoSink(sink)
+    def setVideoSink(self, sink_getter):
+        """Video-Sink für Qt Multimedia – als Funktion, damit er erst mit dem Qt-Player entsteht."""
+        self._qt_sink = sink_getter
+        if self._qt is not None:
+            self._qt.setVideoSink(sink_getter())
 
     def setAudioOutput(self, _a):
         pass
@@ -12105,9 +12151,7 @@ class VideoView(QWidget, LyricsPainter):
     def __init__(self, win):
         super().__init__()
         self.win = win
-        self.sink = QVideoSink(self)
-        self.sink.videoFrameChanged.connect(self._frame)
-        self.sink.subtitleTextChanged.connect(self._embedded_sub)
+        self._sink = None               # Qt-Video-Sink erst bei Bedarf (weckt sonst Qt Multimedia beim Start)
         # Videos über mpv: unsichtbarer OpenGL-Zeichner, liefert fertige Bilder in Fenstergröße
         self.gl = MpvVideoRenderer(self, on_fail=lambda: self.win.player.video_failed())
         self.paint_stats = [0, 0.0, 0.0, 0.0]     # Bilder, Zeichenzeit, längste Lücke, letztes Bild
@@ -12144,6 +12188,14 @@ class VideoView(QWidget, LyricsPainter):
         self.lib_btn.setIcon(make_icon("library", 20, "#ffffff"))
         self.btn_replay.setIcon(make_icon("replay", 18, "#ffffff"))
         self.btn_tolib.setIcon(make_icon("library", 18, "#ffffff"))
+
+    @property
+    def sink(self):
+        if self._sink is None:
+            self._sink = QVideoSink(self)
+            self._sink.videoFrameChanged.connect(self._frame)
+            self._sink.subtitleTextChanged.connect(self._embedded_sub)
+        return self._sink
 
     def _frame(self, frame):
         # Nur das neueste Bild merken und erst beim Zeichnen umwandeln: Kommen Bilder schneller, als sie
@@ -19798,7 +19850,7 @@ class MainWindow(QMainWindow):
         use_mpv = self.settings.value("audio/mpv", True, type=bool) and mpv_available()
         self.player = Engine(self, use_mpv)
         self.audio = self.player.audio
-        self.player.setVideoSink(self.video.sink)
+        self.player.setVideoSink(lambda: self.video.sink)
         self.player.video_widget = self.video.gl
         self.player.video_mpv = use_mpv and self.settings.value("video/mpv", True, type=bool)
         self.player.video_hwdec = "no" if SAFE_MODE else mpv_hwdec(self.settings.value("video/hwdec", "auto"))
@@ -19816,7 +19868,7 @@ class MainWindow(QMainWindow):
         self._next_entry = None
         self.apply_audio_settings()
         self.apply_output_settings()
-        self._watch_outdevs()
+        QTimer.singleShot(4000, self._watch_outdevs)     # später: QMediaDevices weckt Qt Multimedia (langsam)
         self.player.hasVideoChanged.connect(self._has_video_changed)
         self.player.metaDataChanged.connect(self._meta_changed)
         self.player.tracksChanged.connect(self._tracks_changed)
