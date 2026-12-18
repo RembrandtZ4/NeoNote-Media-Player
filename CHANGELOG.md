@@ -20,6 +20,7 @@
 - **More precise visualizations:** 20 frequency bands instead of 9, automatic level adjustment (quiet and loud tracks fill the picture equally) and beat detection; bars and waves now show the real music without artificial wobble and run at 60 frames per second.
 
 ### Bug fixes
+- **Closing is instant:** the window disappears right away when quitting, saving and shutting down continue invisibly. Starting NeoNote again right after no longer waits for the old instance to finish – on Windows that could cost a second or two before.
 - **Double ✕ with the system frame:** without “Custom title bar”, NeoNote showed its own close button next to the one from Windows or the desktop.
 - **Windows: “Open with NeoNote” brings the window to the front.** Whether NeoNote was already running or just starting, the window often only lit up in the taskbar and stayed behind Explorer. Now it reliably comes to the front.
 - **Sliders easier to use:** a click anywhere on a slider (e.g. in the settings) now moves the handle right there and you can keep dragging – before, you had to hit the handle exactly.

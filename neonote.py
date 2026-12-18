@@ -23380,13 +23380,13 @@ class MainWindow(QMainWindow):
                 self.tray.showMessage(APP_NAME, tr_("NeoNote läuft in der Systemleiste weiter."), app_icon(), 4000)
             return
         crash_note(f"Beenden: {why}")
-        self.mini.close()
-        if getattr(self, "_log_dlg", None) is not None:
-            self._log_dlg.close()
-        if getattr(self, "tray", None):
-            self.tray.hide()
-        self.save_session()
-        # Fenstergröße, -position und zuletzt geöffnete Ansicht merken
+        t_quit = time.perf_counter()
+        # Übergabe-Kanal sofort schließen: ein neuer Start während des Herunterfahrens wartete sonst auf diese
+        # Instanz (die nicht mehr antwortet) und kam erst nach ihrem Ende – jetzt startet er gleich selbst
+        srv = getattr(self, "_ipc_server", None)
+        if srv is not None:
+            srv.close()
+        # Fenster gleich verschwinden lassen – Speichern und Herunterfahren laufen unsichtbar weiter
         if not self._fs:
             self.settings.setValue("window/geometry", self.saveGeometry())
             self.settings.setValue("window/maximized", self.isMaximized())
@@ -23394,12 +23394,23 @@ class MainWindow(QMainWindow):
             if in_np:
                 self.settings.setValue("window/geo_np", self.geometry())
             self.settings.setValue("window/closed_in_np", in_np)
+        self.hide()
+        QApplication.processEvents()
+        self.mini.close()
+        if getattr(self, "_log_dlg", None) is not None:
+            self._log_dlg.close()
+        if getattr(self, "tray", None):
+            self.tray.hide()
+        self.save_session()
+        # zuletzt geöffnete Ansicht merken (Fenstergröße schon oben, vor dem Ausblenden)
         if self.state and not str(self.state).startswith(("search", "np", "playing")):
             self.settings.setValue("session/view", self.state)
         self._save_history()
         if self.mpris:
             self.mpris.stop()
+        t_mpv = time.perf_counter()
         self.player.shutdown()
+        t_mpv = time.perf_counter() - t_mpv
         if self.covers.loader is not None:
             self.covers.loader.stop()
         if IS_WIN and self._update_file and Path(self._update_file).exists():   # „beim Beenden installieren“
@@ -23419,6 +23430,7 @@ class MainWindow(QMainWindow):
             self.scanner.requestInterruption(); self.scanner.wait(2000)
         if getattr(self, "_cover_up", None) is not None and self._cover_up.isRunning():
             self._cover_up.requestInterruption(); self._cover_up.wait(2000)   # macht beim nächsten Start weiter
+        crash_note(f"Beenden dauerte {(time.perf_counter() - t_quit) * 1000:.0f} ms (mpv {t_mpv * 1000:.0f} ms)")
         super().closeEvent(e)
 
 
@@ -24747,6 +24759,7 @@ def main():
     QLocalServer.removeServer(SERVER_NAME)
     server.listen(SERVER_NAME)
     server.newConnection.connect(lambda: w.receive_message(server.nextPendingConnection()))
+    w._ipc_server = server
     geo = s.value("window/geometry")
     if geo:
         w.restoreGeometry(geo)
