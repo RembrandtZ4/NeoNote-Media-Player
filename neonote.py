@@ -10,6 +10,8 @@ Abhängigkeiten:  PySide6, mutagen
 Start:           python3 neonote.py
 """
 import sys
+import time as _time0
+_IMPORT_MARKS = [(_time0.perf_counter(), "Python bereit, NeoNote beginnt")]   # für startup.log: Ladezeiten
 
 
 _SPLASH_FONT = None
@@ -237,7 +239,9 @@ from difflib import SequenceMatcher
 from collections import Counter, OrderedDict, defaultdict, deque
 from pathlib import Path
 
+_IMPORT_MARKS.append((_time0.perf_counter(), "Standardmodule geladen"))
 import mutagen
+_IMPORT_MARKS.append((_time0.perf_counter(), "mutagen geladen"))
 from PySide6.QtCore import (QElapsedTimer, QVariantAnimation, QParallelAnimationGroup, QDate, QMimeData, QTime, QPropertyAnimation, QEasingCurve, QProcess, QAbstractItemModel, QBuffer, QEvent, QFileSystemWatcher, QLocale, QObject, QItemSelection,
                             QItemSelectionModel, QModelIndex, QPoint, QPointF, QRect,
                             QRectF, QSettings, QSize, Qt, QThread, QTimer,
@@ -264,6 +268,7 @@ from PySide6.QtWidgets import (QSizePolicy, QPlainTextEdit, QProxyStyle, QStyleF
                                QTreeWidget, QTreeWidgetItem, QVBoxLayout,
                                QWidget)
 
+_IMPORT_MARKS.append((_time0.perf_counter(), "Qt geladen (Core, Gui, Widgets, Multimedia, OpenGL, Network)"))
 IS_WIN = sys.platform == "win32"
 APP_NAME = "NeoNote"
 APP_TITLE = "NeoNote Media Player"
@@ -11104,6 +11109,11 @@ def write_startup_log():
         lines, prev = [f"{APP_NAME} {version_label()} – Start am {time.strftime('%Y-%m-%d %H:%M:%S')}"], 0.0
         if _START_AGE is not None and 0 <= _START_AGE < 600:
             lines.append(f"{-_START_AGE * 1000:7.0f} ms  Programmstart (Python, Qt und mpv laden)")
+            p = -_START_AGE
+            for t, text in _IMPORT_MARKS + [(_START_T0, "Programmcode geladen")]:
+                rel = t - _START_T0
+                lines.append(f"{rel * 1000:7.0f} ms  (+{(rel - p) * 1000:5.0f})    · {text}")
+                p = rel
         for t, text in _START_LOG:
             lines.append(f"{t * 1000:7.0f} ms  (+{(t - prev) * 1000:5.0f})  {text}")
             prev = t
@@ -16969,14 +16979,18 @@ class MainWindow(QMainWindow):
                                  getattr(self, "_title_styler", None)) if f is not None]
         for f in filters:
             app.removeEventFilter(f)
+        mark = (lambda text: _start_mark(text)) if not self.isVisible() else (lambda text: None)   # nur beim Start
         try:
             app.setPalette(build_palette())
+            mark("  · Farbpalette")
             self._set_styles()
+            mark("  · Stylesheets")
         finally:
             for f in filters:
                 app.installEventFilter(f)
         for btn, name, size in self._icons:
             btn.setIcon(make_icon(name, size))
+        mark("  · Symbole")
         self.btn_repeat.setIcon(make_icon("repeat1" if self.repeat == 2 else "repeat", 20))
         self.btn_mute.setIcon(make_icon(self._vol_icon(), 20))
         self.search_act.setIcon(make_icon("search", 16, T.dim))
@@ -16992,6 +17006,7 @@ class MainWindow(QMainWindow):
         if hasattr(self, "top_menu"):
             self._apply_cmdbar()
         self._restyle_titlebars()
+        mark("  · Fensterecken, Titelleisten")
         if hasattr(self, "split"):
             for i in range(self.split.count()):
                 self.split.handle(i).update()
@@ -17012,6 +17027,7 @@ class MainWindow(QMainWindow):
         for w in (self.grid, self.tracks, self.qlist):
             w.viewport().update()
         self.btn_play.update()
+        mark("  · Rest des Designs")
 
     # ── Video & Vollbild ──────────────────────────────────────────────────
     def _video_needed(self):
