@@ -20,6 +20,7 @@
 - **Genauere Visualisierungen:** 20 Frequenzbänder statt 9, automatische Aussteuerung (leise und laute Titel füllen das Bild gleich gut) und Takterkennung; Balken und Wellen zeigen jetzt die echte Musik ohne künstliches Wackeln und laufen mit 60 Bildern pro Sekunde.
 
 ### Behobene Fehler
+- **Einstellungen bleiben vorn:** Beim Umschalten von „Eigene Fensterleiste“ rutschte das Einstellungsfenster hinter das Hauptfenster.
 - **Schließen geht sofort:** Das Fenster verschwindet beim Beenden gleich, Speichern und Herunterfahren laufen unsichtbar weiter. Wer NeoNote direkt danach wieder startet, muss nicht mehr warten, bis die alte Instanz ganz beendet ist – vorher konnte das unter Windows ein, zwei Sekunden kosten.
 - **Doppeltes ✕ mit Systemrahmen:** Ohne „Eigene Fensterleiste“ zeigte NeoNote neben dem ✕ von Windows bzw. des Desktops noch sein eigenes Schließen-Kreuz.
 - **Windows: „Öffnen mit NeoNote“ holt das Fenster nach vorn.** Egal ob NeoNote schon lief oder neu startete, das Fenster ging oft nur in der Taskleiste auf und blieb hinter dem Explorer. Jetzt kommt es zuverlässig nach vorn.

@@ -18386,10 +18386,18 @@ class MainWindow(QMainWindow):
             self.setWindowFlag(Qt.FramelessWindowHint, self.frameless)
             return
         if bool(self.windowFlags() & Qt.FramelessWindowHint) != self.frameless:
+            front = QApplication.activeWindow()          # z. B. die Einstellungen, aus denen umgeschaltet wurde
             geo = self.geometry()
             self.setWindowFlag(Qt.FramelessWindowHint, self.frameless)
             self.setGeometry(geo)
             self.show()
+            if front is not None and front is not self and front.isVisible():
+                # Das neu angelegte Hauptfenster schiebt sich nach vorn – das vorher aktive Fenster wieder darüber
+                def refront(w=front):
+                    if w.isVisible():
+                        w.raise_(); w.activateWindow()
+                for ms in (0, 150):
+                    QTimer.singleShot(ms, refront)
             if IS_WIN and self.frameless:
                 QTimer.singleShot(50, self._win_anim_style)
             elif IS_WIN:
