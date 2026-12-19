@@ -20,6 +20,7 @@
 - **More precise visualizations:** 20 frequency bands instead of 9, automatic level adjustment (quiet and loud tracks fill the picture equally) and beat detection; bars and waves now show the real music without artificial wobble and run at 60 frames per second.
 
 ### Bug fixes
+- **Open file location:** NeoNote no longer freezes for a moment when the file manager first has to start. The request is now sent without waiting for an answer.
 - **Settings stay in front:** toggling “Custom title bar” pushed the settings window behind the main window.
 - **Closing is instant:** the window disappears right away when quitting, saving and shutting down continue invisibly. Starting NeoNote again right after no longer waits for the old instance to finish – on Windows that could cost a second or two before.
 - **Double ✕ with the system frame:** without “Custom title bar”, NeoNote showed its own close button next to the one from Windows or the desktop.

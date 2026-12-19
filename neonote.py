@@ -604,17 +604,33 @@ def show_in_file_manager(path):
     if IS_WIN:
         subprocess.Popen(f'explorer /select,"{os.path.normpath(path)}"')
         return
+    fallback = lambda: subprocess.Popen(["xdg-open", os.path.dirname(path)])
     try:
-        from PySide6.QtDBus import QDBusConnection, QDBusInterface, QDBusMessage
-        iface = QDBusInterface("org.freedesktop.FileManager1", "/org/freedesktop/FileManager1",
-                               "org.freedesktop.FileManager1", QDBusConnection.sessionBus())
-        if iface.isValid():
-            r = iface.call("ShowItems", [QUrl.fromLocalFile(path).toString()], "")
-            if r.type() != QDBusMessage.ErrorMessage:
-                return
+        from PySide6.QtDBus import QDBusConnection, QDBusMessage, QDBusPendingCallWatcher
+        bus = QDBusConnection.sessionBus()
+        if not bus.isConnected():
+            raise RuntimeError("kein D-Bus")
+        # Asynchron: läuft der Dateimanager noch nicht, startet D-Bus ihn erst (1–2 s). Vorher wartete NeoNote
+        # darauf mit eingefrorenem Fenster (und fragte die Schnittstelle vorher noch einmal synchron ab).
+        msg = QDBusMessage.createMethodCall("org.freedesktop.FileManager1", "/org/freedesktop/FileManager1",
+                                            "org.freedesktop.FileManager1", "ShowItems")
+        msg.setArguments([[QUrl.fromLocalFile(path).toString()], ""])
+        watcher = QDBusPendingCallWatcher(bus.asyncCall(msg, 30000))
+        _DBUS_PENDING.add(watcher)
+
+        def done(w):
+            _DBUS_PENDING.discard(w)
+            if w.isError():
+                fallback()
+            w.deleteLater()
+        watcher.finished.connect(done)
+        return
     except Exception:
         pass
-    subprocess.Popen(["xdg-open", os.path.dirname(path)])
+    fallback()
+
+
+_DBUS_PENDING = set()        # laufende D-Bus-Aufrufe am Leben halten, bis die Antwort da ist
 
 
 def album_key(artist, album):
