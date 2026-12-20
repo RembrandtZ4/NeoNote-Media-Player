@@ -1157,7 +1157,6 @@
  "Zurzeit: Performance-Modus – automatisch eingeschaltet, weil Videos geruckelt haben.": "Nu: prestatiemodus – automatisch ingeschakeld omdat video’s haperden.",
  "Video läuft jetzt im Performance-Modus, damit es flüssig bleibt (Einstellungen ▸ Video).": "Video draait nu in prestatiemodus, zodat het vloeiend blijft (Instellingen ▸ Video).",
  "Online-Suche gestoppt: {0}": "Online zoeken gestopt: {0}",
- "({0} davon über Deezer)": "({0} daarvan via Deezer)",
  "<b>Ausweichquelle</b>": "<b>Uitwijkbron</b>",
  "Album bei Deezer nicht gefunden.": "Album niet gevonden op Deezer.",
  "Bei Deezer suchen, wenn MusicBrainz nicht antwortet oder nichts findet": "Op Deezer zoeken als MusicBrainz niet reageert of niets vindt",
@@ -1170,5 +1169,16 @@
  "Suche bei MusicBrainz und Deezer …": "Zoeken op MusicBrainz en Deezer …",
  "Titel, Jahr, Genre und Titelnummern werden durch die Angaben des gewählten Treffers ersetzt.": "Titels, jaar, genre en tracknummers worden vervangen door de gegevens van het gekozen resultaat.",
  "Dateien danach umbenennen und einsortieren": "Daarna bestanden hernoemen en ordenen",
- "Öffnet nach dem Übernehmen „Dateien umbenennen und einsortieren“ für dieses Album – mit Vorschau, nichts passiert ohne deine Bestätigung.": "Opent na het toepassen „Bestanden hernoemen en ordenen” voor dit album – met voorbeeld, er gebeurt niets zonder jouw bevestiging."
+ "Öffnet nach dem Übernehmen „Dateien umbenennen und einsortieren“ für dieses Album – mit Vorschau, nichts passiert ohne deine Bestätigung.": "Opent na het toepassen „Bestanden hernoemen en ordenen” voor dit album – met voorbeeld, er gebeurt niets zonder jouw bevestiging.",
+ "Angaben ergänzt": "Gegevens aangevuld",
+ "Doppelklick öffnet die Suche für ein einzelnes Album – dort kannst du selbst einen Treffer auswählen oder Album- und Interpretennamen anpassen.": "Dubbelklikken opent het zoeken naar één album – daar kun je zelf een resultaat kiezen of de album- en artiestnaam aanpassen.",
+ "Ergebnis": "Resultaat",
+ "Ergebnis der Online-Suche": "Resultaat van het online zoeken",
+ "Gefunden, aber nichts Neues": "Gevonden, maar niets nieuws",
+ "Nichts gefunden": "Niets gevonden",
+ "{0} Alben wurden nicht mehr gesucht.": "{0} albums zijn niet meer gezocht.",
+ "Titelnummern": "Tracknummers",
+ "CD-Nummern": "Schijfnummers",
+ "Titelnamen": "Titels",
+ "Davon {0} über Deezer.": "Daarvan {0} via Deezer."
 }

@@ -1157,7 +1157,6 @@
  "Zurzeit: Performance-Modus – automatisch eingeschaltet, weil Videos geruckelt haben.": "Şu an: performans modu – videolar takıldığı için otomatik açıldı.",
  "Video läuft jetzt im Performance-Modus, damit es flüssig bleibt (Einstellungen ▸ Video).": "Video akıcı kalsın diye artık performans modunda oynatılıyor (Ayarlar ▸ Video).",
  "Online-Suche gestoppt: {0}": "Çevrimiçi arama durduruldu: {0}",
- "({0} davon über Deezer)": "({0} tanesi Deezer üzerinden)",
  "<b>Ausweichquelle</b>": "<b>Yedek kaynak</b>",
  "Album bei Deezer nicht gefunden.": "Albüm Deezer'da bulunamadı.",
  "Bei Deezer suchen, wenn MusicBrainz nicht antwortet oder nichts findet": "MusicBrainz yanıt vermezse veya bir şey bulamazsa Deezer'da ara",
@@ -1170,5 +1169,16 @@
  "Suche bei MusicBrainz und Deezer …": "MusicBrainz ve Deezer'da aranıyor …",
  "Titel, Jahr, Genre und Titelnummern werden durch die Angaben des gewählten Treffers ersetzt.": "Parça adları, yıl, tür ve parça numaraları seçilen sonucun bilgileriyle değiştirilir.",
  "Dateien danach umbenennen und einsortieren": "Ardından dosyaları yeniden adlandır ve düzenle",
- "Öffnet nach dem Übernehmen „Dateien umbenennen und einsortieren“ für dieses Album – mit Vorschau, nichts passiert ohne deine Bestätigung.": "Uyguladıktan sonra bu albüm için „Dosyaları yeniden adlandır ve düzenle“ penceresini açar – önizlemeli, onayın olmadan hiçbir şey olmaz."
+ "Öffnet nach dem Übernehmen „Dateien umbenennen und einsortieren“ für dieses Album – mit Vorschau, nichts passiert ohne deine Bestätigung.": "Uyguladıktan sonra bu albüm için „Dosyaları yeniden adlandır ve düzenle“ penceresini açar – önizlemeli, onayın olmadan hiçbir şey olmaz.",
+ "Angaben ergänzt": "Bilgiler tamamlandı",
+ "Doppelklick öffnet die Suche für ein einzelnes Album – dort kannst du selbst einen Treffer auswählen oder Album- und Interpretennamen anpassen.": "Çift tıklama tek bir albüm için aramayı açar – orada bir sonucu kendin seçebilir veya albüm ve sanatçı adlarını düzeltebilirsin.",
+ "Ergebnis": "Sonuç",
+ "Ergebnis der Online-Suche": "Çevrimiçi arama sonucu",
+ "Gefunden, aber nichts Neues": "Bulundu ama yeni bir şey yok",
+ "Nichts gefunden": "Hiçbir şey bulunamadı",
+ "{0} Alben wurden nicht mehr gesucht.": "{0} albüm artık aranmadı.",
+ "Titelnummern": "Parça numaraları",
+ "CD-Nummern": "Disk numaraları",
+ "Titelnamen": "Parça adları",
+ "Davon {0} über Deezer.": "{0} tanesi Deezer üzerinden."
 }

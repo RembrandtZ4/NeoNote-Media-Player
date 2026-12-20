@@ -1157,7 +1157,6 @@
  "Zurzeit: Performance-Modus – automatisch eingeschaltet, weil Videos geruckelt haben.": "No momento: modo desempenho – ativado automaticamente porque os vídeos travavam.",
  "Video läuft jetzt im Performance-Modus, damit es flüssig bleibt (Einstellungen ▸ Video).": "O vídeo agora roda no modo desempenho para continuar fluido (Configurações ▸ Vídeo).",
  "Online-Suche gestoppt: {0}": "Pesquisa online interrompida: {0}",
- "({0} davon über Deezer)": "({0} deles via Deezer)",
  "<b>Ausweichquelle</b>": "<b>Fonte alternativa</b>",
  "Album bei Deezer nicht gefunden.": "Álbum não encontrado no Deezer.",
  "Bei Deezer suchen, wenn MusicBrainz nicht antwortet oder nichts findet": "Pesquisar no Deezer quando o MusicBrainz não responde ou não encontra nada",
@@ -1170,5 +1169,16 @@
  "Suche bei MusicBrainz und Deezer …": "Pesquisando no MusicBrainz e no Deezer …",
  "Titel, Jahr, Genre und Titelnummern werden durch die Angaben des gewählten Treffers ersetzt.": "Os títulos, o ano, o gênero e os números das faixas são substituídos pelos dados do resultado escolhido.",
  "Dateien danach umbenennen und einsortieren": "Depois renomear e organizar os arquivos",
- "Öffnet nach dem Übernehmen „Dateien umbenennen und einsortieren“ für dieses Album – mit Vorschau, nichts passiert ohne deine Bestätigung.": "Depois de aplicar, abre «Renomear e organizar arquivos» para este álbum – com pré-visualização, nada acontece sem a sua confirmação."
+ "Öffnet nach dem Übernehmen „Dateien umbenennen und einsortieren“ für dieses Album – mit Vorschau, nichts passiert ohne deine Bestätigung.": "Depois de aplicar, abre «Renomear e organizar arquivos» para este álbum – com pré-visualização, nada acontece sem a sua confirmação.",
+ "Angaben ergänzt": "Dados completados",
+ "Doppelklick öffnet die Suche für ein einzelnes Album – dort kannst du selbst einen Treffer auswählen oder Album- und Interpretennamen anpassen.": "Um clique duplo abre a pesquisa de um único álbum – lá você pode escolher um resultado ou ajustar os nomes do álbum e do artista.",
+ "Ergebnis": "Resultado",
+ "Ergebnis der Online-Suche": "Resultado da pesquisa online",
+ "Gefunden, aber nichts Neues": "Encontrado, mas nada novo",
+ "Nichts gefunden": "Nada encontrado",
+ "{0} Alben wurden nicht mehr gesucht.": "{0} álbuns não foram mais pesquisados.",
+ "Titelnummern": "Números das faixas",
+ "CD-Nummern": "Números de disco",
+ "Titelnamen": "Títulos das faixas",
+ "Davon {0} über Deezer.": "{0} deles via Deezer."
 }

@@ -2794,6 +2794,7 @@ class BatchLookup(QThread):
     progress = Signal(int, int, str)
     album_done = Signal(str, object, bool, object)
     finished_batch = Signal(int, int, int, str, int)
+    report = Signal(object)              # je Album: was gefunden wurde (für das Ergebnisfenster)
 
     def __init__(self, albums, opts, parent, pending=None):
         super().__init__(parent)
@@ -2818,6 +2819,8 @@ class BatchLookup(QThread):
                 msg = "abgebrochen"
                 break
             self.progress.emit(i, len(self.albums), a["title"])
+            rep = {"key": a["key"], "title": a["title"], "artist": a.get("artist", ""), "kind": "", "fields": [],
+                   "cover": False, "source": "", "cover_source": "", "error": ""}
             try:
                 rel, cover = None, None
                 need_cover = not cover_path(a['key']).exists()
@@ -2827,6 +2830,7 @@ class BatchLookup(QThread):
                         mb_errors = 0
                         if rel and need_cover:
                             cover = caa_cover(rel["id"], rel["rgid"])
+                            rep["cover_source"] = "mb" if cover else ""
                     except OnlineError as e:
                         mb_errors += 1; last_err = str(e)
                         crash_note(f"Online-Suche „{a['title']}“ (MusicBrainz): {e}")
@@ -2851,24 +2855,35 @@ class BatchLookup(QThread):
                             via_dz += 1
                         if need_cover and cover is None:
                             cover = dz_cover(drel)
+                            rep["cover_source"] = "deezer" if cover else ""
                 if rel is None:
                     missing += 1
+                    rep["kind"] = "missing"; self.report.emit(rep)
                     continue
+                rep["source"] = rel.get("source") or "mb"
                 changes = plan_changes(a, rel)
                 if self.opts.get("write_tags"):
                     changes = with_pending(a, changes, self.pending)
+                rep["fields"] = sorted({f for ch in changes.values() for f in ch})
+                rep["cover"] = cover is not None
                 if changes or cover:
                     failed = write_album(a, changes, cover, self.opts, replace_cover=False)
                     self.album_done.emit(a["key"], changes, cover is not None, failed)
                     ok += 1
+                    rep["kind"] = "ok"
+                else:
+                    rep["kind"] = "nothing"
+                self.report.emit(rep)
             except OnlineError as e:
                 errors += 1; last_err = str(e)
+                rep["kind"] = "error"; rep["error"] = str(e); self.report.emit(rep)
                 down = mb_down or mb_errors >= 3
                 if (down and not use_dz) or (down and dz_errors >= 3):
                     msg = "stop\n" + last_err             # Grund mitgeben – sonst sieht man nicht, was los ist
                     break
             except Exception as e:
                 errors += 1; last_err = tr_("Fehler: {0}").format(e)
+                rep["kind"] = "error"; rep["error"] = last_err; self.report.emit(rep)
         self.progress.emit(len(self.albums), len(self.albums), "")
         self.finished_batch.emit(ok, missing, errors, msg or (last_err if errors else ""), via_dz)
 
@@ -16758,6 +16773,68 @@ class SettingsDialog(QDialog):
         super().reject()
 
 
+class BatchReportDialog(QDialog):
+    """Ergebnis der Online-Suche für mehrere Alben: was je Album gefunden wurde und was nicht."""
+    FIELDS = {"year": "Jahr", "genre": "Genre", "track": "Titelnummern", "disc": "CD-Nummern", "title": "Titelnamen"}
+    ORDER = {"ok": 0, "nothing": 1, "missing": 2, "error": 3}
+
+    def __init__(self, win, report, summary, left=0):
+        super().__init__(win)
+        self.win = win
+        self.setAttribute(Qt.WA_DeleteOnClose)
+        self.setWindowTitle(tr_("Ergebnis der Online-Suche"))
+        self.resize(880, 520)
+        v = QVBoxLayout(self); v.setContentsMargins(16, 16, 16, 12); v.setSpacing(8)
+        head = QLabel(summary); head.setWordWrap(True)
+        v.addWidget(head)
+        if left:
+            nl = QLabel(tr_("{0} Alben wurden nicht mehr gesucht.").format(left)); nl.setObjectName("hint")
+            v.addWidget(nl)
+        tree = QTreeWidget(); tree.setRootIsDecorated(False); tree.setUniformRowHeights(True)
+        tree.setAlternatingRowColors(True)
+        tree.setHeaderLabels([tr_("Album"), tr_("Interpret"), tr_("Ergebnis"), tr_("Quelle")])
+        hh = tree.header(); hh.setStretchLastSection(False)
+        for c, wdt in ((0, 260), (1, 170), (3, 120)):
+            hh.setSectionResizeMode(c, QHeaderView.Interactive); hh.resizeSection(c, wdt)
+        hh.setSectionResizeMode(2, QHeaderView.Stretch)
+        names = {"mb": "MusicBrainz", "deezer": "Deezer"}
+        for r in sorted(report, key=lambda r: self.ORDER.get(r["kind"], 9)):
+            if r["kind"] == "ok":
+                got = ([tr_("Cover")] if r["cover"] else []) + [tr_(n) for f, n in self.FIELDS.items()
+                                                               if f in r["fields"]]
+                res = ", ".join(got) or tr_("Angaben ergänzt")
+            elif r["kind"] == "nothing":
+                res = tr_("Gefunden, aber nichts Neues")
+            elif r["kind"] == "missing":
+                res = tr_("Nichts gefunden")
+            else:
+                res = r["error"] or tr_("Fehler")
+            src = names.get(r["source"], "")
+            if r["cover"] and r["cover_source"] and r["cover_source"] != r["source"]:
+                src = f"{src} + {names[r['cover_source']]} ({tr_('Cover')})" if src else names[r["cover_source"]]
+            it = QTreeWidgetItem([r["title"], disp(r["artist"]), res, src])
+            it.setData(0, Qt.UserRole, r["key"])
+            it.setToolTip(2, res)
+            if r["kind"] in ("missing", "error"):
+                it.setForeground(2, QColor(T.dim))
+            tree.addTopLevelItem(it)
+        tree.itemDoubleClicked.connect(self._open)
+        v.addWidget(tree, 1)
+        hint = QLabel(tr_("Doppelklick öffnet die Suche für ein einzelnes Album – dort kannst du selbst einen Treffer "
+                          "auswählen oder Album- und Interpretennamen anpassen."))
+        hint.setObjectName("hint"); hint.setWordWrap(True)
+        v.addWidget(hint)
+        bb = QDialogButtonBox(QDialogButtonBox.Close)
+        bb.rejected.connect(self.close); bb.accepted.connect(self.close)
+        bb.button(QDialogButtonBox.Close).setText(tr_("Schließen"))
+        v.addWidget(bb)
+
+    def _open(self, it, _c):
+        a = self.win.local_lib.albums.get(it.data(0, Qt.UserRole))
+        if a:
+            self.win.lookup_album(a)
+
+
 class LookupDialog(QDialog):
     """Albuminformationen bei MusicBrainz (und Deezer) suchen und übernehmen."""
 
@@ -19534,6 +19611,8 @@ class MainWindow(QMainWindow):
         opts = self.online_opts()
         pending = json.loads(json.dumps(self.local_lib.overrides)) if opts["write_tags"] else {}
         self.batch = BatchLookup(todo, opts, self, pending)
+        self._batch_report, self._batch_total = [], len(todo)
+        self.batch.report.connect(self._batch_report.append)
         self.batch.progress.connect(self._batch_progress)
         self.batch.album_done.connect(lambda k, ch, cov, f: self.apply_album_result(k, ch, cov, f, rerender=False))
         self.batch.finished_batch.connect(self._batch_done)
@@ -19572,10 +19651,17 @@ class MainWindow(QMainWindow):
         else:
             alb = tr_("Album@n") if ok == 1 else tr_("Alben@n")
             text = tr_("Online-Suche fertig: {0} {1} ergänzt, {2} nicht gefunden").format(ok, alb, missing)
-            if via_dz:
-                text += " " + tr_("({0} davon über Deezer)").format(via_dz)
             text += tr_(", {0} Fehler – {1}.").format(errors, last_err.rstrip('.')) if errors else "."
+            if via_dz:
+                text += " " + tr_("Davon {0} über Deezer.").format(via_dz)
         self.flash(text, 15000)
+        report = getattr(self, "_batch_report", None) or []
+        self._batch_report = None
+        if report:                           # Rückmeldung, was je Album gefunden wurde
+            left = max(0, getattr(self, "_batch_total", 0) - len(report))
+            BatchReportDialog(self, report, text, left).show()
+        if getattr(self, "check", None) is not None and self.check.res is not None:
+            QTimer.singleShot(300, self.check.run)        # „Bibliothek prüfen“ auf den neuen Stand bringen
 
     # ── UI-Aufbau ─────────────────────────────────────────────────────────
     def _icon_btn(self, name, size=20, tip="", slot=None, checkable=False, obj=None):

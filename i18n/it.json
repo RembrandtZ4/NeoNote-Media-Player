@@ -1157,7 +1157,6 @@
  "Zurzeit: Performance-Modus – automatisch eingeschaltet, weil Videos geruckelt haben.": "Attualmente: modalità prestazioni – attivata automaticamente perché i video scattavano.",
  "Video läuft jetzt im Performance-Modus, damit es flüssig bleibt (Einstellungen ▸ Video).": "Il video ora usa la modalità prestazioni per restare fluido (Impostazioni ▸ Video).",
  "Online-Suche gestoppt: {0}": "Ricerca online interrotta: {0}",
- "({0} davon über Deezer)": "({0} tramite Deezer)",
  "<b>Ausweichquelle</b>": "<b>Fonte alternativa</b>",
  "Album bei Deezer nicht gefunden.": "Album non trovato su Deezer.",
  "Bei Deezer suchen, wenn MusicBrainz nicht antwortet oder nichts findet": "Cerca su Deezer se MusicBrainz non risponde o non trova nulla",
@@ -1170,5 +1169,16 @@
  "Suche bei MusicBrainz und Deezer …": "Ricerca su MusicBrainz e Deezer …",
  "Titel, Jahr, Genre und Titelnummern werden durch die Angaben des gewählten Treffers ersetzt.": "Titoli, anno, genere e numeri di traccia vengono sostituiti con i dati del risultato scelto.",
  "Dateien danach umbenennen und einsortieren": "Poi rinomina e organizza i file",
- "Öffnet nach dem Übernehmen „Dateien umbenennen und einsortieren“ für dieses Album – mit Vorschau, nichts passiert ohne deine Bestätigung.": "Dopo l'applicazione apre «Rinomina e organizza i file» per questo album, con anteprima: non succede nulla senza la tua conferma."
+ "Öffnet nach dem Übernehmen „Dateien umbenennen und einsortieren“ für dieses Album – mit Vorschau, nichts passiert ohne deine Bestätigung.": "Dopo l'applicazione apre «Rinomina e organizza i file» per questo album, con anteprima: non succede nulla senza la tua conferma.",
+ "Angaben ergänzt": "Dati completati",
+ "Doppelklick öffnet die Suche für ein einzelnes Album – dort kannst du selbst einen Treffer auswählen oder Album- und Interpretennamen anpassen.": "Il doppio clic apre la ricerca per un singolo album: lì puoi scegliere tu un risultato o modificare i nomi di album e artista.",
+ "Ergebnis": "Risultato",
+ "Ergebnis der Online-Suche": "Risultato della ricerca online",
+ "Gefunden, aber nichts Neues": "Trovato, ma niente di nuovo",
+ "Nichts gefunden": "Nessun risultato",
+ "{0} Alben wurden nicht mehr gesucht.": "{0} album non sono più stati cercati.",
+ "Titelnummern": "Numeri di traccia",
+ "CD-Nummern": "Numeri di disco",
+ "Titelnamen": "Titoli dei brani",
+ "Davon {0} über Deezer.": "Di cui {0} tramite Deezer."
 }

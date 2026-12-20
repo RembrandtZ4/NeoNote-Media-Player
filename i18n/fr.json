@@ -1157,7 +1157,6 @@
  "Zurzeit: Performance-Modus – automatisch eingeschaltet, weil Videos geruckelt haben.": "Actuellement : mode performance – activé automatiquement car les vidéos saccadaient.",
  "Video läuft jetzt im Performance-Modus, damit es flüssig bleibt (Einstellungen ▸ Video).": "La vidéo passe en mode performance pour rester fluide (Paramètres ▸ Vidéo).",
  "Online-Suche gestoppt: {0}": "Recherche en ligne arrêtée : {0}",
- "({0} davon über Deezer)": "(dont {0} via Deezer)",
  "<b>Ausweichquelle</b>": "<b>Source de secours</b>",
  "Album bei Deezer nicht gefunden.": "Album introuvable sur Deezer.",
  "Bei Deezer suchen, wenn MusicBrainz nicht antwortet oder nichts findet": "Chercher sur Deezer si MusicBrainz ne répond pas ou ne trouve rien",
@@ -1170,5 +1169,16 @@
  "Suche bei MusicBrainz und Deezer …": "Recherche sur MusicBrainz et Deezer …",
  "Titel, Jahr, Genre und Titelnummern werden durch die Angaben des gewählten Treffers ersetzt.": "Les titres, l'année, le genre et les numéros de piste sont remplacés par ceux du résultat choisi.",
  "Dateien danach umbenennen und einsortieren": "Ensuite renommer et ranger les fichiers",
- "Öffnet nach dem Übernehmen „Dateien umbenennen und einsortieren“ für dieses Album – mit Vorschau, nichts passiert ohne deine Bestätigung.": "Après l'application, ouvre « Renommer et ranger les fichiers » pour cet album – avec aperçu, rien ne se passe sans ta confirmation."
+ "Öffnet nach dem Übernehmen „Dateien umbenennen und einsortieren“ für dieses Album – mit Vorschau, nichts passiert ohne deine Bestätigung.": "Après l'application, ouvre « Renommer et ranger les fichiers » pour cet album – avec aperçu, rien ne se passe sans ta confirmation.",
+ "Angaben ergänzt": "Informations complétées",
+ "Doppelklick öffnet die Suche für ein einzelnes Album – dort kannst du selbst einen Treffer auswählen oder Album- und Interpretennamen anpassen.": "Un double-clic ouvre la recherche pour un seul album – tu peux y choisir toi-même un résultat ou modifier les noms de l'album et de l'artiste.",
+ "Ergebnis": "Résultat",
+ "Ergebnis der Online-Suche": "Résultat de la recherche en ligne",
+ "Gefunden, aber nichts Neues": "Trouvé, mais rien de nouveau",
+ "Nichts gefunden": "Rien trouvé",
+ "{0} Alben wurden nicht mehr gesucht.": "{0} albums n'ont plus été recherchés.",
+ "Titelnummern": "Numéros de piste",
+ "CD-Nummern": "Numéros de disque",
+ "Titelnamen": "Titres des pistes",
+ "Davon {0} über Deezer.": "Dont {0} via Deezer."
 }

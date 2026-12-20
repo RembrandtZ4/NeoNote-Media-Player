@@ -1157,7 +1157,6 @@
  "Zurzeit: Performance-Modus – automatisch eingeschaltet, weil Videos geruckelt haben.": "Сейчас: режим производительности – включён автоматически, потому что видео подтормаживало.",
  "Video läuft jetzt im Performance-Modus, damit es flüssig bleibt (Einstellungen ▸ Video).": "Видео теперь идёт в режиме производительности, чтобы оставаться плавным (Настройки ▸ Видео).",
  "Online-Suche gestoppt: {0}": "Онлайн-поиск остановлен: {0}",
- "({0} davon über Deezer)": "(из них {0} через Deezer)",
  "<b>Ausweichquelle</b>": "<b>Запасной источник</b>",
  "Album bei Deezer nicht gefunden.": "Альбом не найден в Deezer.",
  "Bei Deezer suchen, wenn MusicBrainz nicht antwortet oder nichts findet": "Искать в Deezer, если MusicBrainz не отвечает или ничего не находит",
@@ -1170,5 +1169,16 @@
  "Suche bei MusicBrainz und Deezer …": "Поиск в MusicBrainz и Deezer …",
  "Titel, Jahr, Genre und Titelnummern werden durch die Angaben des gewählten Treffers ersetzt.": "Названия, год, жанр и номера треков будут заменены данными выбранного результата.",
  "Dateien danach umbenennen und einsortieren": "Затем переименовать и упорядочить файлы",
- "Öffnet nach dem Übernehmen „Dateien umbenennen und einsortieren“ für dieses Album – mit Vorschau, nichts passiert ohne deine Bestätigung.": "После применения открывает «Переименовать и упорядочить файлы» для этого альбома – с предпросмотром, без твоего подтверждения ничего не произойдёт."
+ "Öffnet nach dem Übernehmen „Dateien umbenennen und einsortieren“ für dieses Album – mit Vorschau, nichts passiert ohne deine Bestätigung.": "После применения открывает «Переименовать и упорядочить файлы» для этого альбома – с предпросмотром, без твоего подтверждения ничего не произойдёт.",
+ "Angaben ergänzt": "Данные дополнены",
+ "Doppelklick öffnet die Suche für ein einzelnes Album – dort kannst du selbst einen Treffer auswählen oder Album- und Interpretennamen anpassen.": "Двойной щелчок открывает поиск отдельного альбома – там можно самому выбрать результат или поправить названия альбома и исполнителя.",
+ "Ergebnis": "Результат",
+ "Ergebnis der Online-Suche": "Результаты онлайн-поиска",
+ "Gefunden, aber nichts Neues": "Найдено, но ничего нового",
+ "Nichts gefunden": "Ничего не найдено",
+ "{0} Alben wurden nicht mehr gesucht.": "{0} альбомов уже не искались.",
+ "Titelnummern": "Номера треков",
+ "CD-Nummern": "Номера дисков",
+ "Titelnamen": "Названия треков",
+ "Davon {0} über Deezer.": "Из них {0} через Deezer."
 }

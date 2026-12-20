@@ -1157,7 +1157,6 @@
  "Zurzeit: Performance-Modus – automatisch eingeschaltet, weil Videos geruckelt haben.": "Currently: performance mode – turned on automatically because videos were stuttering.",
  "Video läuft jetzt im Performance-Modus, damit es flüssig bleibt (Einstellungen ▸ Video).": "Video now runs in performance mode to keep it smooth (Settings ▸ Video).",
  "Online-Suche gestoppt: {0}": "Online search stopped: {0}",
- "({0} davon über Deezer)": "({0} of them via Deezer)",
  "<b>Ausweichquelle</b>": "<b>Fallback source</b>",
  "Album bei Deezer nicht gefunden.": "Album not found on Deezer.",
  "Bei Deezer suchen, wenn MusicBrainz nicht antwortet oder nichts findet": "Search Deezer when MusicBrainz does not respond or finds nothing",
@@ -1170,5 +1169,16 @@
  "Suche bei MusicBrainz und Deezer …": "Searching MusicBrainz and Deezer …",
  "Titel, Jahr, Genre und Titelnummern werden durch die Angaben des gewählten Treffers ersetzt.": "Titles, year, genre and track numbers are replaced with the details of the selected match.",
  "Dateien danach umbenennen und einsortieren": "Then rename and organize the files",
- "Öffnet nach dem Übernehmen „Dateien umbenennen und einsortieren“ für dieses Album – mit Vorschau, nichts passiert ohne deine Bestätigung.": "After applying, opens “Rename and organize files” for this album – with a preview, nothing happens without your confirmation."
+ "Öffnet nach dem Übernehmen „Dateien umbenennen und einsortieren“ für dieses Album – mit Vorschau, nichts passiert ohne deine Bestätigung.": "After applying, opens “Rename and organize files” for this album – with a preview, nothing happens without your confirmation.",
+ "Angaben ergänzt": "Details added",
+ "Doppelklick öffnet die Suche für ein einzelnes Album – dort kannst du selbst einen Treffer auswählen oder Album- und Interpretennamen anpassen.": "Double-click opens the search for a single album – there you can pick a match yourself or adjust the album and artist names.",
+ "Ergebnis": "Result",
+ "Ergebnis der Online-Suche": "Online search results",
+ "Gefunden, aber nichts Neues": "Found, but nothing new",
+ "Nichts gefunden": "Nothing found",
+ "{0} Alben wurden nicht mehr gesucht.": "{0} albums were not searched anymore.",
+ "Titelnummern": "Track numbers",
+ "CD-Nummern": "Disc numbers",
+ "Titelnamen": "Track titles",
+ "Davon {0} über Deezer.": "{0} of them via Deezer."
 }
