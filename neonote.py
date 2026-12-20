@@ -1731,9 +1731,11 @@ def mb_get(path, **params):
         try:
             return json.loads(http_get(url))
         except urllib.error.HTTPError as e:
-            if e.code in (503, 429) and attempt < 3:
-                time.sleep(2 + attempt * 2)
-                continue
+            if e.code in (503, 429):
+                if attempt < 3:
+                    time.sleep(2 + attempt * 2)
+                    continue
+                break                                          # → „gerade ausgelastet“
             if e.code == 404:
                 return None
             raise OnlineError(tr_("MusicBrainz antwortet mit Fehler {0}.").format(e.code))
@@ -1844,6 +1846,113 @@ def pick_match(results, n_tracks):
         if r["score"] >= 95 and abs(r["tracks"] - n_tracks) <= 2:
             return r
     return None
+
+
+DZ_URL = "https://api.deezer.com/"
+_dz_lock = threading.Lock()
+_dz_last = [0.0]
+
+
+def dz_get(path, **params):
+    """Anfrage an die öffentliche Deezer-Schnittstelle (ohne Anmeldung). Deezer erlaubt 50 Anfragen in 5 s."""
+    url = DZ_URL + path + ("?" + urllib.parse.urlencode(params) if params else "")
+    for attempt in range(3):
+        with _dz_lock:
+            wait = 0.12 - (time.monotonic() - _dz_last[0])
+            if wait > 0:
+                time.sleep(wait)
+            _dz_last[0] = time.monotonic()
+        try:
+            data = json.loads(http_get(url))
+        except urllib.error.HTTPError as e:
+            if e.code in (503, 429) and attempt < 2:
+                time.sleep(2 + attempt * 2)
+                continue
+            raise OnlineError(tr_("Deezer antwortet mit Fehler {0}.").format(e.code))
+        except (urllib.error.URLError, TimeoutError, OSError, ValueError) as e:
+            raise OnlineError(tr_("Keine Verbindung zu Deezer ({0}).").format(getattr(e, 'reason', e)))
+        err = data.get("error") if isinstance(data, dict) else None
+        if err:
+            if err.get("code") == 4 and attempt < 2:          # Anfragelimit erreicht – kurz warten
+                time.sleep(5)
+                continue
+            if err.get("code") == 800:                         # kein Eintrag
+                return None
+            raise OnlineError(tr_("Deezer antwortet mit Fehler {0}.").format(err.get("message") or err.get("code")))
+        return data
+    raise OnlineError(tr_("Deezer ist gerade ausgelastet. Bitte später noch einmal versuchen."))
+
+
+_DZ_EXTRA = re.compile(r"\s*[\(\[][^\)\]]*(edition|deluxe|remaster|version|expanded|anniversary|bonus|explicit)"
+                       r"[^\)\]]*[\)\]]", re.I)
+
+
+def _dz_norm(s):
+    s = _DZ_EXTRA.sub("", s or "").lower()
+    return re.sub(r"[^\w]+", " ", s).strip()
+
+
+def _dz_sim(a, b):
+    a, b = _dz_norm(a), _dz_norm(b)
+    return 1.0 if a == b else SequenceMatcher(None, a, b).ratio()
+
+
+def dz_search(album, artist):
+    """Album bei Deezer suchen. Ergebnis wie bei mb_search, „score“ aus der Ähnlichkeit von Titel und Interpret."""
+    known = artist and artist not in UNKNOWN
+    q = f'album:"{album}"' + (f' artist:"{artist}"' if known else "")
+    data = dz_get("search/album", q=q, limit=25) or {}
+    if not data.get("data") and known:                     # erweiterte Suche zu streng → einfache Suche
+        data = dz_get("search/album", q=f"{artist} {album}", limit=25) or {}
+    res = []
+    for r in data.get("data") or []:
+        ta = _dz_sim(r.get("title", ""), album)
+        ar = _dz_sim((r.get("artist") or {}).get("name", ""), artist) if known else 1.0
+        res.append({"id": r.get("id"), "title": r.get("title", ""), "artist": (r.get("artist") or {}).get("name", ""),
+                    "tracks": int(r.get("nb_tracks") or 0), "score": int(100 * min(ta, ar)),
+                    "type": r.get("record_type") or "", "source": "deezer"})
+    # bei gleicher Ähnlichkeit die Ausgabe mit genau dem Namen vorziehen (nicht die „Deluxe Edition“)
+    res.sort(key=lambda r: (-r["score"], r["title"].strip().lower() != (album or "").strip().lower()))
+    return res
+
+
+def dz_release(dzid):
+    """Album von Deezer in derselben Form wie mb_release."""
+    r = dz_get(f"album/{dzid}")
+    if not r:
+        raise OnlineError(tr_("Album bei Deezer nicht gefunden."))
+    tl = dz_get(f"album/{dzid}/tracks", limit=500) or {}
+    tracks = []
+    for i, t in enumerate(tl.get("data") or (r.get("tracks") or {}).get("data") or []):
+        tracks.append({"disc": int(t.get("disk_number") or 1), "pos": int(t.get("track_position") or i + 1),
+                       "title": t.get("title") or "", "length": float(t.get("duration") or 0)})
+    genres = [g.get("name", "") for g in (r.get("genres") or {}).get("data") or [] if g.get("name")]
+    return {
+        "id": "", "rgid": "", "dzid": r.get("id"), "title": r.get("title", ""),
+        "artist": (r.get("artist") or {}).get("name", ""), "year": (r.get("release_date") or "")[:4],
+        "genre": genres[0] if genres else "", "label": r.get("label") or "", "tracks": tracks,
+        "cover_url": r.get("cover_xl") or r.get("cover_big") or "", "source": "deezer",
+    }
+
+
+def dz_cover(rel):
+    url = rel.get("cover_url")
+    if not url or "/images/cover//" in url:                 # Deezer-Platzhalter ohne Bild
+        return None
+    try:
+        return http_get(url, timeout=30)
+    except urllib.error.HTTPError as e:
+        if e.code in (404, 400):
+            return None
+        raise OnlineError(tr_("Deezer antwortet mit Fehler {0}.").format(e.code))
+    except (urllib.error.URLError, TimeoutError, OSError) as e:
+        raise OnlineError(tr_("Keine Verbindung zu Deezer ({0}).").format(getattr(e, 'reason', e)))
+
+
+def dz_lookup(album):
+    """Bester sicherer Deezer-Treffer für ein lokales Album (oder None)."""
+    hit = pick_match(dz_search(album["title"], album["artist"]), len(album["tracks"]))
+    return dz_release(hit["id"]) if hit else None
 
 
 def plan_changes(album, rel, overwrite=False):
@@ -2681,19 +2790,28 @@ class Job(QThread):
 
 
 class BatchLookup(QThread):
-    """Sucht für viele Alben automatisch fehlende Infos und Cover."""
+    """Sucht für viele Alben automatisch fehlende Infos und Cover. Erst MusicBrainz, bei Bedarf Deezer."""
     progress = Signal(int, int, str)
     album_done = Signal(str, object, bool, object)
-    finished_batch = Signal(int, int, int, str)
+    finished_batch = Signal(int, int, int, str, int)
 
     def __init__(self, albums, opts, parent, pending=None):
         super().__init__(parent)
         self.albums, self.opts = albums, opts
         self.pending = pending or {}
 
+    def _musicbrainz(self, a):
+        n = len(a["tracks"])
+        hit = pick_match(mb_search(a["title"], a["artist"]), n)
+        if hit is None:
+            hit = pick_match(mb_search(a["title"], a["artist"], fuzzy=True), n)
+        return mb_release(hit["id"]) if hit else None
+
     def run(self):
-        ok = missing = errors = 0
-        conn_errors = 0
+        ok = missing = errors = via_dz = 0
+        mb_errors = dz_errors = 0
+        use_dz = bool(self.opts.get("deezer", True))
+        mb_down = False                      # MusicBrainz dreimal in Folge nicht erreichbar → nur noch Deezer
         msg, last_err = "", ""
         for i, a in enumerate(self.albums):
             if self.isInterruptionRequested():
@@ -2701,17 +2819,41 @@ class BatchLookup(QThread):
                 break
             self.progress.emit(i, len(self.albums), a["title"])
             try:
-                n = len(a["tracks"])
-                hit = pick_match(mb_search(a["title"], a["artist"]), n)
-                if hit is None:
-                    hit = pick_match(mb_search(a["title"], a["artist"], fuzzy=True), n)
-                if hit is None:
+                rel, cover = None, None
+                need_cover = not cover_path(a['key']).exists()
+                if not mb_down:
+                    try:
+                        rel = self._musicbrainz(a)
+                        mb_errors = 0
+                        if rel and need_cover:
+                            cover = caa_cover(rel["id"], rel["rgid"])
+                    except OnlineError as e:
+                        mb_errors += 1; last_err = str(e)
+                        crash_note(f"Online-Suche „{a['title']}“ (MusicBrainz): {e}")
+                        if mb_errors >= 3:
+                            mb_down = True
+                            crash_note("MusicBrainz nicht erreichbar" + (" – weiter nur mit Deezer" if use_dz else ""))
+                        if not use_dz:
+                            raise
+                if use_dz and (rel is None or (need_cover and cover is None)):
+                    try:
+                        drel = dz_lookup(a)
+                        dz_errors = 0
+                    except OnlineError as e:
+                        dz_errors += 1; last_err = str(e)
+                        crash_note(f"Online-Suche „{a['title']}“ (Deezer): {e}")
+                        drel = None
+                        if rel is None:
+                            raise
+                    if drel:
+                        if rel is None:
+                            rel = drel
+                            via_dz += 1
+                        if need_cover and cover is None:
+                            cover = dz_cover(drel)
+                if rel is None:
                     missing += 1
                     continue
-                rel = mb_release(hit["id"])
-                cover = None
-                if not (cover_path(a['key'])).exists():
-                    cover = caa_cover(rel["id"], rel["rgid"])
                 changes = plan_changes(a, rel)
                 if self.opts.get("write_tags"):
                     changes = with_pending(a, changes, self.pending)
@@ -2719,17 +2861,16 @@ class BatchLookup(QThread):
                     failed = write_album(a, changes, cover, self.opts, replace_cover=False)
                     self.album_done.emit(a["key"], changes, cover is not None, failed)
                     ok += 1
-                conn_errors = 0
             except OnlineError as e:
-                errors += 1; conn_errors += 1; last_err = str(e)
-                crash_note(f"Online-Suche „{a['title']}“: {e}")
-                if conn_errors >= 3:
+                errors += 1; last_err = str(e)
+                down = mb_down or mb_errors >= 3
+                if (down and not use_dz) or (down and dz_errors >= 3):
                     msg = "stop\n" + last_err             # Grund mitgeben – sonst sieht man nicht, was los ist
                     break
             except Exception as e:
                 errors += 1; last_err = tr_("Fehler: {0}").format(e)
         self.progress.emit(len(self.albums), len(self.albums), "")
-        self.finished_batch.emit(ok, missing, errors, msg or last_err)
+        self.finished_batch.emit(ok, missing, errors, msg or (last_err if errors else ""), via_dz)
 
 
 # ════════════════════════════════════════════════════════════════════════════
@@ -15601,6 +15742,15 @@ class SettingsDialog(QDialog):
         oh.setObjectName("hint"); oh.setWordWrap(True)
         ov.addWidget(oh)
         ov.addSpacing(6)
+        ov.addWidget(QLabel(tr_("<b>Ausweichquelle</b>")))
+        self.o_deezer = QCheckBox(tr_("Bei Deezer suchen, wenn MusicBrainz nicht antwortet oder nichts findet"))
+        self.o_deezer.setChecked(opts["deezer"])
+        ov.addWidget(self.o_deezer)
+        dzh = QLabel(tr_("Deezer liefert Cover, Titel, Jahr und Genre, aber keine MusicBrainz-Kennungen und keine genauen "
+                         "Ausgaben. NeoNote übernimmt dort nur Alben, deren Name, Interpret und Titelanzahl passen."))
+        dzh.setObjectName("hint"); dzh.setWordWrap(True)
+        ov.addWidget(dzh)
+        ov.addSpacing(6)
         brow = QHBoxLayout()
         bbatch = QPushButton(tr_("Jetzt für alle Alben suchen"))
         bbatch.clicked.connect(self._batch_now)
@@ -16179,6 +16329,7 @@ class SettingsDialog(QDialog):
         w.settings.setValue("online/write_tags", self.o_tags.isChecked())
         w.settings.setValue("online/embed_cover", self.o_embed.isChecked())
         w.settings.setValue("online/folder_cover", self.o_folder.isChecked())
+        w.settings.setValue("online/deezer", self.o_deezer.isChecked())
         w.settings.setValue("scrobble/lb_on", self.sc_lb.isChecked())
         w.settings.setValue("scrobble/lb_token", self.sc_lb_token.text().strip())
         w.settings.setValue("scrobble/lfm_on", self.sc_lfm.isChecked())
@@ -18825,7 +18976,8 @@ class MainWindow(QMainWindow):
         g = self.settings.value
         return {"write_tags": g("online/write_tags", False, type=bool),
                 "embed_cover": g("online/embed_cover", False, type=bool),
-                "folder_cover": g("online/folder_cover", False, type=bool)}
+                "folder_cover": g("online/folder_cover", False, type=bool),
+                "deezer": g("online/deezer", True, type=bool)}
 
     def run_job(self, fn, ok, fail=None):
         j = Job(fn, self)
@@ -19350,7 +19502,7 @@ class MainWindow(QMainWindow):
             self._batch_text = tr_("Suche Infos {0}/{1}: {2}").format(i + 1, n, title)
             self.count_label.show_msg(self._batch_text)
 
-    def _batch_done(self, ok, missing, errors, msg):
+    def _batch_done(self, ok, missing, errors, msg, via_dz=0):
         last_err = self.batch_last_err = msg
         self.batch.wait(); self.batch = None
         self.progress.hide(); self.btn_cancel.hide()
@@ -19364,6 +19516,8 @@ class MainWindow(QMainWindow):
         else:
             alb = tr_("Album@n") if ok == 1 else tr_("Alben@n")
             text = tr_("Online-Suche fertig: {0} {1} ergänzt, {2} nicht gefunden").format(ok, alb, missing)
+            if via_dz:
+                text += " " + tr_("({0} davon über Deezer)").format(via_dz)
             text += tr_(", {0} Fehler – {1}.").format(errors, last_err.rstrip('.')) if errors else "."
         self.flash(text, 15000)
 

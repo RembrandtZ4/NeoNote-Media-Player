@@ -1156,5 +1156,13 @@
  "Performance (für ältere Rechner)": "Performance (for older computers)",
  "Zurzeit: Performance-Modus – automatisch eingeschaltet, weil Videos geruckelt haben.": "Currently: performance mode – turned on automatically because videos were stuttering.",
  "Video läuft jetzt im Performance-Modus, damit es flüssig bleibt (Einstellungen ▸ Video).": "Video now runs in performance mode to keep it smooth (Settings ▸ Video).",
- "Online-Suche gestoppt: {0}": "Online search stopped: {0}"
+ "Online-Suche gestoppt: {0}": "Online search stopped: {0}",
+ "({0} davon über Deezer)": "({0} of them via Deezer)",
+ "<b>Ausweichquelle</b>": "<b>Fallback source</b>",
+ "Album bei Deezer nicht gefunden.": "Album not found on Deezer.",
+ "Bei Deezer suchen, wenn MusicBrainz nicht antwortet oder nichts findet": "Search Deezer when MusicBrainz does not respond or finds nothing",
+ "Deezer antwortet mit Fehler {0}.": "Deezer responded with error {0}.",
+ "Deezer ist gerade ausgelastet. Bitte später noch einmal versuchen.": "Deezer is busy right now. Please try again later.",
+ "Deezer liefert Cover, Titel, Jahr und Genre, aber keine MusicBrainz-Kennungen und keine genauen Ausgaben. NeoNote übernimmt dort nur Alben, deren Name, Interpret und Titelanzahl passen.": "Deezer provides covers, titles, year and genre, but no MusicBrainz IDs and no exact editions. NeoNote only takes albums whose name, artist and number of tracks match.",
+ "Keine Verbindung zu Deezer ({0}).": "No connection to Deezer ({0})."
 }

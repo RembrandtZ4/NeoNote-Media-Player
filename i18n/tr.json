@@ -1156,5 +1156,13 @@
  "Performance (für ältere Rechner)": "Performans (eski bilgisayarlar için)",
  "Zurzeit: Performance-Modus – automatisch eingeschaltet, weil Videos geruckelt haben.": "Şu an: performans modu – videolar takıldığı için otomatik açıldı.",
  "Video läuft jetzt im Performance-Modus, damit es flüssig bleibt (Einstellungen ▸ Video).": "Video akıcı kalsın diye artık performans modunda oynatılıyor (Ayarlar ▸ Video).",
- "Online-Suche gestoppt: {0}": "Çevrimiçi arama durduruldu: {0}"
+ "Online-Suche gestoppt: {0}": "Çevrimiçi arama durduruldu: {0}",
+ "({0} davon über Deezer)": "({0} tanesi Deezer üzerinden)",
+ "<b>Ausweichquelle</b>": "<b>Yedek kaynak</b>",
+ "Album bei Deezer nicht gefunden.": "Albüm Deezer'da bulunamadı.",
+ "Bei Deezer suchen, wenn MusicBrainz nicht antwortet oder nichts findet": "MusicBrainz yanıt vermezse veya bir şey bulamazsa Deezer'da ara",
+ "Deezer antwortet mit Fehler {0}.": "Deezer {0} hatasıyla yanıt verdi.",
+ "Deezer ist gerade ausgelastet. Bitte später noch einmal versuchen.": "Deezer şu anda yoğun. Lütfen daha sonra tekrar deneyin.",
+ "Deezer liefert Cover, Titel, Jahr und Genre, aber keine MusicBrainz-Kennungen und keine genauen Ausgaben. NeoNote übernimmt dort nur Alben, deren Name, Interpret und Titelanzahl passen.": "Deezer kapak, parça adı, yıl ve tür sağlar ama MusicBrainz kimlikleri ve tam baskı bilgisi vermez. NeoNote yalnızca adı, sanatçısı ve parça sayısı eşleşen albümleri alır.",
+ "Keine Verbindung zu Deezer ({0}).": "Deezer'a bağlantı yok ({0})."
 }
