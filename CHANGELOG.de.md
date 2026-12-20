@@ -5,6 +5,7 @@
 ## Nächste Version (in Arbeit)
 
 ### Verbesserungen
+- **„Bibliothek prüfen“ findet uneinheitliche CD-Nummern:** Ein neuer Abschnitt zeigt einzelne Titel, deren CD-Nummer vom Rest ihres Albums abweicht (meist, weil sie in der Datei fehlt) und die deshalb an der falschen Stelle stehen. „CD-Nummer angleichen“ korrigiert die angehakten; Strg+Z macht es rückgängig. Echte Alben mit mehreren CDs bleiben unberührt.
 - **Titel mit Download-Ballast werden bereinigt:** Titel wie „Interpret - Titel (seite.com)“, „03 - Titel“ oder „Titel [www.….net]“ erkennt die Online-Suche jetzt, ordnet sie dem richtigen Stück zu und ersetzt sie durch den sauberen Titel samt Titelnummer – auch bei „Nur fehlende Angaben ergänzen“. Steht das Stück nicht auf dem Album, entfernt NeoNote wenigstens den Ballast.
 - **Neuer Platzhalter {trackartist} beim Umbenennen:** setzt „Interpret - “ nur dort ein, wo er hilft – bei Samplern, Gastauftritten und losen Titeln ohne Album – und lässt ihn bei normalen Alben weg. Neue erste Vorgabe: {albumartist}/{album}/{track} {trackartist}{title}.
 - **Ergebnis der Online-Suche auf einen Blick:** Nach der Suche für mehrere Alben (z. B. „Alle online suchen“ in „Bibliothek prüfen“) zeigt ein Fenster jedes Album mit dem, was gefunden wurde – Cover, Jahr, Genre, Titelnummern – und aus welcher Quelle, oder „Nichts gefunden“. Ein Doppelklick öffnet die Suche für dieses Album, um selbst einen Treffer zu wählen. „Bibliothek prüfen“ aktualisiert sich danach von selbst.

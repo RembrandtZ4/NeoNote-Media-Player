@@ -1183,5 +1183,9 @@
  "Davon {0} über Deezer.": "Из них {0} через Deezer.",
  "{trackartist} setzt „Interpret - “ nur ein, wenn er vom Albuminterpreten abweicht (Sampler) oder der Titel zu keinem Album gehört.": "{trackartist} вставляет «Исполнитель - » только если он отличается от исполнителя альбома (сборники) или трек не относится ни к одному альбому.",
  "„{0}“ läuft gerade und wird umbenannt, sobald ein anderer Titel spielt.": "«{0}» сейчас воспроизводится и будет переименован, как только заиграет другой трек.",
- "„{0}“ wurde jetzt umbenannt bzw. einsortiert.": "«{0}» теперь переименован или упорядочен."
+ "„{0}“ wurde jetzt umbenannt bzw. einsortiert.": "«{0}» теперь переименован или упорядочен.",
+ "CD-Nummer angleichen": "Выровнять номер диска",
+ "Einzelne Titel haben eine andere CD-Nummer als der Rest ihres Albums – meist fehlt sie in der Datei, dann gilt CD 1. Sie stehen dadurch an der falschen Stelle. Häkchen bei allen, die angeglichen werden sollen.": "У отдельных треков номер диска отличается от остального альбома – обычно он отсутствует в файле, и тогда считается диск 1. Из-за этого они стоят не на своём месте. Отметь те, которые нужно выровнять.",
+ "Uneinheitliche CD-Nummern": "Несогласованные номера дисков",
+ "{0} CD-Nummern angeglichen – Strg+Z macht es rückgängig.": "Выровнено номеров дисков: {0} – Ctrl+Z отменяет."
 }

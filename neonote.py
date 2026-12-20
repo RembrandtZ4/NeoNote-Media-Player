@@ -7807,6 +7807,37 @@ def quality_text(t):
     return f"{ext} · {br} kbit/s" if br else ext
 
 
+def find_disc_outliers(albums):
+    """Einzelne Titel mit anderer CD-Nummer als der Rest ihres Albums (z. B. Tag fehlt → CD 1, der Rest CD 2).
+    Vorsichtig: nur wenige Ausreißer, im selben Ordner, und ihre Titelnummer ist auf der Mehrheits-CD noch frei –
+    echte Mehrfach-CDs (jede CD mit eigener Nummerierung) bleiben so unberührt. Ergebnis: [(titel, neue_cd, album)]."""
+    def dn(t):
+        try:
+            return int(t.get("disc") or 1)
+        except (TypeError, ValueError):
+            return 1
+    out = []
+    for a in albums:
+        ts = [t for t in a["tracks"] if not t.get("remote") and not t.get("stream")]
+        if len(ts) < 3:
+            continue
+        cnt = Counter(dn(t) for t in ts)
+        if len(cnt) < 2:
+            continue
+        main, n = cnt.most_common(1)[0]
+        odd = [t for t in ts if dn(t) != main]
+        if n * 2 <= len(ts) or len(odd) > max(2, len(ts) // 4):
+            continue
+        dirs = {os.path.dirname(t["path"]) for t in ts if dn(t) == main}
+        used = {t.get("track") for t in ts if dn(t) == main and t.get("track")}
+        for t in odd:
+            if os.path.dirname(t["path"]) in dirs and t.get("track") and t["track"] not in used:
+                out.append((t, main, a))
+                used.add(t["track"])
+    out.sort(key=lambda x: (sort_name(x[2]["artist"]), x[2]["title"].lower(), x[0].get("track") or 0))
+    return out
+
+
 class CheckWorker(QThread):
     done = Signal(object)
 
@@ -7815,7 +7846,7 @@ class CheckWorker(QThread):
         self.tracks, self.albums, self.stats, self.playlists = tracks, albums, stats, playlists
 
     def run(self):
-        res = {"dups": [], "nocover": [], "tags": [], "missing": [], "count": len(self.tracks)}
+        res = {"dups": [], "nocover": [], "tags": [], "discs": [], "missing": [], "count": len(self.tracks)}
         # doppelte Titel: gleicher Titel und Interpret (bereinigt), Länge ± 3 s
         groups = defaultdict(list)
         for t in self.tracks:
@@ -7860,6 +7891,7 @@ class CheckWorker(QThread):
                 miss.append(tr_("Genre"))
             if miss:
                 res["tags"].append((t, miss))
+        res["discs"] = find_disc_outliers(self.albums.values())
         # fehlende Dateien: Bewertungen/Zähler und Wiedergabelisten, deren Datei nicht mehr existiert
         known = {t["path"] for t in self.tracks}
         by_name = defaultdict(list)
@@ -8794,7 +8826,8 @@ class CheckPage(QWidget):
         cards = QHBoxLayout(); cards.setSpacing(10)
         self.cards = {}
         for key, label in (("dups", tr_("Doppelte Titel")), ("nocover", tr_("Alben ohne Cover")),
-                           ("tags", tr_("Lückenhafte Tags")), ("missing", tr_("Fehlende Dateien"))):
+                           ("tags", tr_("Lückenhafte Tags")), ("discs", tr_("CD-Nummern")),
+                           ("missing", tr_("Fehlende Dateien"))):
             b = QToolButton(); b.setObjectName("checkCard"); b.setToolButtonStyle(Qt.ToolButtonTextOnly)
             b.setSizePolicy(b.sizePolicy().horizontalPolicy().Expanding, b.sizePolicy().verticalPolicy())
             b.setText(f"{label}\n–"); b.setMinimumHeight(64)
@@ -8840,6 +8873,19 @@ class CheckPage(QWidget):
         row = QHBoxLayout()
         b4 = QPushButton(tr_("Fehlendes online ergänzen")); b4.clicked.connect(self._tags_online)
         row.addWidget(b4); row.addStretch(); self.box_tags.layout().addLayout(row)
+        # uneinheitliche CD-Nummern
+        self.h_discs = self._section(lay, tr_("Uneinheitliche CD-Nummern"),
+                                     tr_("Einzelne Titel haben eine andere CD-Nummer als der Rest ihres Albums – meist "
+                                         "fehlt sie in der Datei, dann gilt CD 1. Sie stehen dadurch an der falschen "
+                                         "Stelle. Häkchen bei allen, die angeglichen werden sollen."))
+        self.discs = QTreeWidget(); self.discs.setColumnCount(4)
+        self.discs.setHeaderLabels([tr_("Titel"), tr_("Album"), tr_("CD"), tr_("Datei")])
+        self.discs.setRootIsDecorated(False); self.discs.setUniformRowHeights(True)
+        self.discs.itemDoubleClicked.connect(self._tag_open)
+        self.box_discs = self._box(lay, self.discs)
+        row = QHBoxLayout()
+        b6 = QPushButton(tr_("CD-Nummer angleichen")); b6.clicked.connect(self._discs_apply)
+        row.addWidget(b6); row.addStretch(); self.box_discs.layout().addLayout(row)
         # fehlende Dateien
         self.h_missing = self._section(lay, tr_("Fehlende Dateien"),
                                        tr_("Dateien, auf die Bewertungen, Zähler oder Wiedergabelisten verweisen, die es aber "
@@ -8875,7 +8921,8 @@ class CheckPage(QWidget):
         box.setVisible(not empty); head._hint.setVisible(not empty); head._ok.setVisible(empty)
 
     def _jump(self, key):
-        w = {"dups": self.h_dups, "nocover": self.h_nocover, "tags": self.h_tags, "missing": self.h_missing}[key]
+        w = {"dups": self.h_dups, "nocover": self.h_nocover, "tags": self.h_tags, "discs": self.h_discs,
+             "missing": self.h_missing}[key]
         self.sa.verticalScrollBar().setValue(max(0, w.y() - 10))
 
     def run(self):
@@ -8899,11 +8946,12 @@ class CheckPage(QWidget):
         self.res = res
         self.sub.setText(tr_("· {0} Titel geprüft").format(fmt_int(res['count'])))
         counts = {"dups": sum(len(c) - 1 for c in res["dups"]), "nocover": len(res["nocover"]),
-                  "tags": len(res["tags"]), "missing": len(res["missing"])}
+                  "tags": len(res["tags"]), "discs": len(res["discs"]), "missing": len(res["missing"])}
         for k, (b, label) in self.cards.items():
             b.setText(f"{label}\n{counts[k]}")
         for k, head, box in (("dups", self.h_dups, self.box_dups), ("nocover", self.h_nocover, self.box_nocover),
-                             ("tags", self.h_tags, self.box_tags), ("missing", self.h_missing, self.box_missing)):
+                             ("tags", self.h_tags, self.box_tags), ("discs", self.h_discs, self.box_discs),
+                             ("missing", self.h_missing, self.box_missing)):
             self._set_empty(head, box, counts[k] == 0)
         st = self.win.stats
         self.dups.clear()
@@ -8932,12 +8980,25 @@ class CheckPage(QWidget):
             it = QTreeWidgetItem([t["title"], t["artist"], ", ".join(miss), t["path"]])
             it.setData(0, Qt.UserRole, t); self.tags.addTopLevelItem(it)
         self.tags.resizeColumnToContents(2)
+        self.discs.clear()
+        for t, new, a in res["discs"]:
+            it = QTreeWidgetItem([f"{t.get('track') or ''}  {t['title']}".strip(), f"{disp(a['title'])} · {disp(a['artist'])}",
+                                  f"{int(t.get('disc') or 1)} → {new}", t["path"]])
+            it.setFlags(Qt.ItemIsEnabled | Qt.ItemIsUserCheckable | Qt.ItemIsSelectable)
+            it.setCheckState(0, Qt.Checked)
+            it.setData(0, Qt.UserRole, t); it.setData(2, Qt.UserRole, new); it.setToolTip(3, t["path"])
+            self.discs.addTopLevelItem(it)
+        fm = self.discs.fontMetrics()                       # Spalten nach Inhalt, aber in vernünftigen Grenzen
+        for col, lo, hi in ((0, 160, 340), (1, 180, 380), (2, 60, 90)):
+            wd = max([fm.horizontalAdvance(self.discs.topLevelItem(i).text(col))
+                      for i in range(min(200, self.discs.topLevelItemCount()))] or [0]) + (48 if col == 0 else 24)
+            self.discs.setColumnWidth(col, max(lo, min(hi, wd)))
         self.missing.clear()
         for pth, where, found in res["missing"]:
             it = QTreeWidgetItem([pth, ", ".join(where), found or tr_("– nicht gefunden –")])
             it.setData(0, Qt.UserRole, (pth, found)); self.missing.addTopLevelItem(it)
         self.missing.resizeColumnToContents(1)
-        for tv in (self.dups, self.tags, self.missing):          # so hoch wie nötig, höchstens 360 px
+        for tv in (self.dups, self.tags, self.discs, self.missing):   # so hoch wie nötig, höchstens 360 px
             n = tv.topLevelItemCount()
             tv.setFixedHeight(min(360, tv.header().sizeHint().height() + 6 + n * max(20, tv.sizeHintForRow(0))))
 
@@ -8999,6 +9060,19 @@ class CheckPage(QWidget):
                 keys.add(a["key"]); albums.append(a)
         if albums:
             self.win.start_batch(albums)
+
+    def _discs_apply(self):
+        tracks, changes = [], {}
+        for i in range(self.discs.topLevelItemCount()):
+            it = self.discs.topLevelItem(i)
+            if it.checkState(0) == Qt.Checked:
+                t = it.data(0, Qt.UserRole)
+                tracks.append(t); changes[t["path"]] = {"disc": int(it.data(2, Qt.UserRole))}
+        if not changes:
+            return
+        self.win.apply_tag_changes(tracks, changes,
+                                   done_msg=tr_("{0} CD-Nummern angeglichen – Strg+Z macht es rückgängig.").format(len(changes)))
+        QTimer.singleShot(800, self.run)
 
     def _tag_open(self, it, _c):
         t = it.data(0, Qt.UserRole)

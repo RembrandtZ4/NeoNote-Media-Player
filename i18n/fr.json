@@ -1183,5 +1183,9 @@
  "Davon {0} über Deezer.": "Dont {0} via Deezer.",
  "{trackartist} setzt „Interpret - “ nur ein, wenn er vom Albuminterpreten abweicht (Sampler) oder der Titel zu keinem Album gehört.": "{trackartist} insère « Artiste - » uniquement s'il diffère de l'artiste de l'album (compilations) ou si le titre n'appartient à aucun album.",
  "„{0}“ läuft gerade und wird umbenannt, sobald ein anderer Titel spielt.": "« {0} » est en cours de lecture et sera renommé dès qu'un autre titre sera joué.",
- "„{0}“ wurde jetzt umbenannt bzw. einsortiert.": "« {0} » a maintenant été renommé ou rangé."
+ "„{0}“ wurde jetzt umbenannt bzw. einsortiert.": "« {0} » a maintenant été renommé ou rangé.",
+ "CD-Nummer angleichen": "Harmoniser le numéro de disque",
+ "Einzelne Titel haben eine andere CD-Nummer als der Rest ihres Albums – meist fehlt sie in der Datei, dann gilt CD 1. Sie stehen dadurch an der falschen Stelle. Häkchen bei allen, die angeglichen werden sollen.": "Certains titres ont un autre numéro de disque que le reste de leur album – souvent il manque dans le fichier, le disque 1 s'applique alors. Ils se retrouvent ainsi au mauvais endroit. Coche tous ceux à harmoniser.",
+ "Uneinheitliche CD-Nummern": "Numéros de disque incohérents",
+ "{0} CD-Nummern angeglichen – Strg+Z macht es rückgängig.": "{0} numéros de disque harmonisés – Ctrl+Z pour annuler."
 }

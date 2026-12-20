@@ -1183,5 +1183,9 @@
  "Davon {0} über Deezer.": "{0} tanesi Deezer üzerinden.",
  "{trackartist} setzt „Interpret - “ nur ein, wenn er vom Albuminterpreten abweicht (Sampler) oder der Titel zu keinem Album gehört.": "{trackartist}, „Sanatçı - “ ekini yalnızca albüm sanatçısından farklıysa (derlemeler) veya parça hiçbir albüme ait değilse ekler.",
  "„{0}“ läuft gerade und wird umbenannt, sobald ein anderer Titel spielt.": "„{0}“ şu anda çalıyor; başka bir parça çalmaya başlar başlamaz yeniden adlandırılacak.",
- "„{0}“ wurde jetzt umbenannt bzw. einsortiert.": "„{0}“ şimdi yeniden adlandırıldı veya düzenlendi."
+ "„{0}“ wurde jetzt umbenannt bzw. einsortiert.": "„{0}“ şimdi yeniden adlandırıldı veya düzenlendi.",
+ "CD-Nummer angleichen": "Disk numarasını eşitle",
+ "Einzelne Titel haben eine andere CD-Nummer als der Rest ihres Albums – meist fehlt sie in der Datei, dann gilt CD 1. Sie stehen dadurch an der falschen Stelle. Häkchen bei allen, die angeglichen werden sollen.": "Bazı parçaların disk numarası albümün geri kalanından farklı – genelde dosyada eksiktir ve disk 1 sayılır. Bu yüzden yanlış yerde dururlar. Eşitlenecek olanları işaretle.",
+ "Uneinheitliche CD-Nummern": "Tutarsız disk numaraları",
+ "{0} CD-Nummern angeglichen – Strg+Z macht es rückgängig.": "{0} disk numarası eşitlendi – Ctrl+Z geri alır."
 }

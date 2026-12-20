@@ -1183,5 +1183,9 @@
  "Davon {0} über Deezer.": "{0} of them via Deezer.",
  "{trackartist} setzt „Interpret - “ nur ein, wenn er vom Albuminterpreten abweicht (Sampler) oder der Titel zu keinem Album gehört.": "{trackartist} inserts “Artist - ” only if it differs from the album artist (compilations) or the track belongs to no album.",
  "„{0}“ läuft gerade und wird umbenannt, sobald ein anderer Titel spielt.": "“{0}” is playing right now and will be renamed as soon as another track plays.",
- "„{0}“ wurde jetzt umbenannt bzw. einsortiert.": "“{0}” has now been renamed or organized."
+ "„{0}“ wurde jetzt umbenannt bzw. einsortiert.": "“{0}” has now been renamed or organized.",
+ "CD-Nummer angleichen": "Align disc number",
+ "Einzelne Titel haben eine andere CD-Nummer als der Rest ihres Albums – meist fehlt sie in der Datei, dann gilt CD 1. Sie stehen dadurch an der falschen Stelle. Häkchen bei allen, die angeglichen werden sollen.": "Some tracks have a different disc number than the rest of their album – usually it is missing in the file, so disc 1 applies. That puts them in the wrong place. Tick all you want aligned.",
+ "Uneinheitliche CD-Nummern": "Inconsistent disc numbers",
+ "{0} CD-Nummern angeglichen – Strg+Z macht es rückgängig.": "{0} disc numbers aligned – Ctrl+Z undoes it."
 }

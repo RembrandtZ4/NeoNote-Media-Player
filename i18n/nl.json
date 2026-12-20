@@ -1183,5 +1183,9 @@
  "Davon {0} über Deezer.": "Daarvan {0} via Deezer.",
  "{trackartist} setzt „Interpret - “ nur ein, wenn er vom Albuminterpreten abweicht (Sampler) oder der Titel zu keinem Album gehört.": "{trackartist} voegt „Artiest - ” alleen in als die afwijkt van de albumartiest (verzamelalbums) of het nummer bij geen album hoort.",
  "„{0}“ läuft gerade und wird umbenannt, sobald ein anderer Titel spielt.": "„{0}” speelt nu en wordt hernoemd zodra een ander nummer speelt.",
- "„{0}“ wurde jetzt umbenannt bzw. einsortiert.": "„{0}” is nu hernoemd of geordend."
+ "„{0}“ wurde jetzt umbenannt bzw. einsortiert.": "„{0}” is nu hernoemd of geordend.",
+ "CD-Nummer angleichen": "Schijfnummer gelijktrekken",
+ "Einzelne Titel haben eine andere CD-Nummer als der Rest ihres Albums – meist fehlt sie in der Datei, dann gilt CD 1. Sie stehen dadurch an der falschen Stelle. Häkchen bei allen, die angeglichen werden sollen.": "Sommige nummers hebben een ander schijfnummer dan de rest van hun album – meestal ontbreekt het in het bestand en geldt schijf 1. Daardoor staan ze op de verkeerde plek. Vink alles aan wat gelijkgetrokken moet worden.",
+ "Uneinheitliche CD-Nummern": "Ongelijke schijfnummers",
+ "{0} CD-Nummern angeglichen – Strg+Z macht es rückgängig.": "{0} schijfnummers gelijkgetrokken – Ctrl+Z maakt het ongedaan."
 }

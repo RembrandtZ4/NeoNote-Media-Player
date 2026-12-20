@@ -1183,5 +1183,9 @@
  "Davon {0} über Deezer.": "{0} de ellos a través de Deezer.",
  "{trackartist} setzt „Interpret - “ nur ein, wenn er vom Albuminterpreten abweicht (Sampler) oder der Titel zu keinem Album gehört.": "{trackartist} añade «Intérprete - » solo si difiere del intérprete del álbum (recopilatorios) o si la pista no pertenece a ningún álbum.",
  "„{0}“ läuft gerade und wird umbenannt, sobald ein anderer Titel spielt.": "«{0}» se está reproduciendo y se renombrará en cuanto suene otra pista.",
- "„{0}“ wurde jetzt umbenannt bzw. einsortiert.": "«{0}» se ha renombrado u ordenado ahora."
+ "„{0}“ wurde jetzt umbenannt bzw. einsortiert.": "«{0}» se ha renombrado u ordenado ahora.",
+ "CD-Nummer angleichen": "Igualar número de disco",
+ "Einzelne Titel haben eine andere CD-Nummer als der Rest ihres Albums – meist fehlt sie in der Datei, dann gilt CD 1. Sie stehen dadurch an der falschen Stelle. Häkchen bei allen, die angeglichen werden sollen.": "Algunas pistas tienen un número de disco distinto al resto de su álbum; normalmente falta en el archivo y se toma el disco 1. Por eso aparecen en el lugar equivocado. Marca las que quieras igualar.",
+ "Uneinheitliche CD-Nummern": "Números de disco incoherentes",
+ "{0} CD-Nummern angeglichen – Strg+Z macht es rückgängig.": "{0} números de disco igualados – Ctrl+Z lo deshace."
 }

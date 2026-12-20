@@ -1183,5 +1183,9 @@
  "Davon {0} über Deezer.": "W tym {0} przez Deezer.",
  "{trackartist} setzt „Interpret - “ nur ein, wenn er vom Albuminterpreten abweicht (Sampler) oder der Titel zu keinem Album gehört.": "{trackartist} wstawia „Wykonawca - ” tylko wtedy, gdy różni się od wykonawcy albumu (składanki) albo utwór nie należy do żadnego albumu.",
  "„{0}“ läuft gerade und wird umbenannt, sobald ein anderer Titel spielt.": "„{0}” jest właśnie odtwarzany i zmieni nazwę, gdy tylko zacznie grać inny utwór.",
- "„{0}“ wurde jetzt umbenannt bzw. einsortiert.": "„{0}” ma teraz zmienioną nazwę lub został uporządkowany."
+ "„{0}“ wurde jetzt umbenannt bzw. einsortiert.": "„{0}” ma teraz zmienioną nazwę lub został uporządkowany.",
+ "CD-Nummer angleichen": "Ujednolić numer płyty",
+ "Einzelne Titel haben eine andere CD-Nummer als der Rest ihres Albums – meist fehlt sie in der Datei, dann gilt CD 1. Sie stehen dadurch an der falschen Stelle. Häkchen bei allen, die angeglichen werden sollen.": "Niektóre utwory mają inny numer płyty niż reszta albumu – zwykle brakuje go w pliku i przyjmowana jest płyta 1. Przez to stoją w złym miejscu. Zaznacz te, które mają zostać ujednolicone.",
+ "Uneinheitliche CD-Nummern": "Niespójne numery płyt",
+ "{0} CD-Nummern angeglichen – Strg+Z macht es rückgängig.": "Ujednolicono {0} numerów płyt – Ctrl+Z cofa zmianę."
 }
