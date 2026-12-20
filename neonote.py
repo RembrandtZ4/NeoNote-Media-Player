@@ -16814,7 +16814,13 @@ class LookupDialog(QDialog):
         for w in (self.r_fill, self.r_over):
             w.toggled.connect(self._update_preview)
         self.c_cover.toggled.connect(self._update_preview)
+        self.c_rename = QCheckBox(tr_("Dateien danach umbenennen und einsortieren"))
+        self.c_rename.setToolTip(tr_("Öffnet nach dem Übernehmen „Dateien umbenennen und einsortieren“ für dieses Album – "
+                                     "mit Vorschau, nichts passiert ohne deine Bestätigung."))
+        self.c_rename.setChecked(win.settings.value("online/rename_after", False, type=bool))
+        self.c_rename.toggled.connect(self._update_preview)
         orow.addWidget(self.r_fill); orow.addWidget(self.r_over); orow.addSpacing(20); orow.addWidget(self.c_cover)
+        orow.addSpacing(20); orow.addWidget(self.c_rename)
         orow.addStretch()
         lay.addLayout(orow)
 
@@ -16937,7 +16943,7 @@ class LookupDialog(QDialog):
         text = (", ".join(parts) + ".") if parts else tr_("Es gibt nichts zu ergänzen – alle Angaben sind schon vorhanden.")
         note = getattr(self, "src_note", "")
         self.status.setText(f"{note} {text}" if note else text)
-        self.bapply.setEnabled(bool(parts))
+        self.bapply.setEnabled(bool(parts) or self.c_rename.isChecked())   # auch nur umbenennen geht
 
     def apply(self):
         changes = plan_changes(self.album, self.release, overwrite=self.r_over.isChecked())
@@ -16948,9 +16954,22 @@ class LookupDialog(QDialog):
         self.bapply.setEnabled(False)
         self.status.setText(tr_("Speichere …"))
         key = album["key"]
-        self.win.run_job(lambda: write_album(album, changes, cover, opts, replace_cover=True),
-                         lambda failed: self.win.apply_album_result(key, changes, cover is not None, failed),
-                         lambda msg: self.win.flash(msg))
+        rename = self.c_rename.isChecked()
+        self.win.settings.setValue("online/rename_after", rename)
+        paths = [t["path"] for t in album["tracks"]]
+        win = self.win
+
+        def done(failed):
+            win.apply_album_result(key, changes, cover is not None, failed)
+            if rename:                       # mit den gerade ergänzten Angaben umbenennen (Vorschau im Dialog)
+                bypath = {t["path"]: t for t in win.local_lib.tracks}
+                tracks = [bypath[p] for p in paths if p in bypath]
+                QTimer.singleShot(0, lambda: win.organize_dialog(tracks))
+        if not changes and cover is None:    # nichts zu schreiben – gleich umbenennen
+            QTimer.singleShot(0, lambda: done([]))
+        else:
+            self.win.run_job(lambda: write_album(album, changes, cover, opts, replace_cover=True), done,
+                             lambda msg: self.win.flash(msg))
         self.closed = True
         super().accept()
 

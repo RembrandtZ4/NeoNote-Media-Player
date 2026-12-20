@@ -1168,5 +1168,7 @@
  "Bei der Suche für ein einzelnes Album stehen die Deezer-Treffer zusätzlich unter denen von MusicBrainz.": "When searching for a single album, the Deezer matches are listed below those from MusicBrainz.",
  "Quelle": "Source",
  "Suche bei MusicBrainz und Deezer …": "Searching MusicBrainz and Deezer …",
- "Titel, Jahr, Genre und Titelnummern werden durch die Angaben des gewählten Treffers ersetzt.": "Titles, year, genre and track numbers are replaced with the details of the selected match."
+ "Titel, Jahr, Genre und Titelnummern werden durch die Angaben des gewählten Treffers ersetzt.": "Titles, year, genre and track numbers are replaced with the details of the selected match.",
+ "Dateien danach umbenennen und einsortieren": "Then rename and organize the files",
+ "Öffnet nach dem Übernehmen „Dateien umbenennen und einsortieren“ für dieses Album – mit Vorschau, nichts passiert ohne deine Bestätigung.": "After applying, opens “Rename and organize files” for this album – with a preview, nothing happens without your confirmation."
 }

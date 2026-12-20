@@ -1168,5 +1168,7 @@
  "Bei der Suche für ein einzelnes Album stehen die Deezer-Treffer zusätzlich unter denen von MusicBrainz.": "При поиске отдельного альбома результаты Deezer показываются под результатами MusicBrainz.",
  "Quelle": "Источник",
  "Suche bei MusicBrainz und Deezer …": "Поиск в MusicBrainz и Deezer …",
- "Titel, Jahr, Genre und Titelnummern werden durch die Angaben des gewählten Treffers ersetzt.": "Названия, год, жанр и номера треков будут заменены данными выбранного результата."
+ "Titel, Jahr, Genre und Titelnummern werden durch die Angaben des gewählten Treffers ersetzt.": "Названия, год, жанр и номера треков будут заменены данными выбранного результата.",
+ "Dateien danach umbenennen und einsortieren": "Затем переименовать и упорядочить файлы",
+ "Öffnet nach dem Übernehmen „Dateien umbenennen und einsortieren“ für dieses Album – mit Vorschau, nichts passiert ohne deine Bestätigung.": "После применения открывает «Переименовать и упорядочить файлы» для этого альбома – с предпросмотром, без твоего подтверждения ничего не произойдёт."
 }

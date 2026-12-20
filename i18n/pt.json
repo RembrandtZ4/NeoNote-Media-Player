@@ -1163,10 +1163,12 @@
  "Bei Deezer suchen, wenn MusicBrainz nicht antwortet oder nichts findet": "Pesquisar no Deezer quando o MusicBrainz não responde ou não encontra nada",
  "Deezer antwortet mit Fehler {0}.": "O Deezer respondeu com o erro {0}.",
  "Deezer ist gerade ausgelastet. Bitte später noch einmal versuchen.": "O Deezer está sobrecarregado no momento. Tente novamente mais tarde.",
- "Deezer liefert Cover, Titel, Jahr und Genre, aber keine MusicBrainz-Kennungen und keine genauen Ausgaben. NeoNote übernimmt dort nur Alben, deren Name, Interpret und Titelanzahl passen.": "O Deezer fornece capas, títulos, ano e género, mas não IDs do MusicBrainz nem edições exatas. O NeoNote só usa álbuns cujo nome, artista e número de faixas coincidem.",
- "Keine Verbindung zu Deezer ({0}).": "Sem ligação ao Deezer ({0}).",
+ "Deezer liefert Cover, Titel, Jahr und Genre, aber keine MusicBrainz-Kennungen und keine genauen Ausgaben. NeoNote übernimmt dort nur Alben, deren Name, Interpret und Titelanzahl passen.": "O Deezer fornece capas, títulos, ano e gênero, mas não IDs do MusicBrainz nem edições exatas. O NeoNote só usa álbuns cujo nome, artista e número de faixas coincidem.",
+ "Keine Verbindung zu Deezer ({0}).": "Sem conexão com o Deezer ({0}).",
  "Bei der Suche für ein einzelnes Album stehen die Deezer-Treffer zusätzlich unter denen von MusicBrainz.": "Ao pesquisar um único álbum, os resultados do Deezer aparecem abaixo dos do MusicBrainz.",
  "Quelle": "Fonte",
- "Suche bei MusicBrainz und Deezer …": "A pesquisar no MusicBrainz e no Deezer …",
- "Titel, Jahr, Genre und Titelnummern werden durch die Angaben des gewählten Treffers ersetzt.": "Os títulos, o ano, o género e os números das faixas são substituídos pelos dados do resultado escolhido."
+ "Suche bei MusicBrainz und Deezer …": "Pesquisando no MusicBrainz e no Deezer …",
+ "Titel, Jahr, Genre und Titelnummern werden durch die Angaben des gewählten Treffers ersetzt.": "Os títulos, o ano, o gênero e os números das faixas são substituídos pelos dados do resultado escolhido.",
+ "Dateien danach umbenennen und einsortieren": "Depois renomear e organizar os arquivos",
+ "Öffnet nach dem Übernehmen „Dateien umbenennen und einsortieren“ für dieses Album – mit Vorschau, nichts passiert ohne deine Bestätigung.": "Depois de aplicar, abre «Renomear e organizar arquivos» para este álbum – com pré-visualização, nada acontece sem a sua confirmação."
 }
