@@ -2008,6 +2008,8 @@ def plan_changes(album, rel, overwrite=False):
                 want("disc", r["disc"], t.get("disc", 1) == 1 and r["disc"] != 1)
             # ein Titel mit Download-Ballast gilt als fehlend und wird auch beim reinen Ergänzen ersetzt
             want("title", r["title"], t["title"] == Path(t["path"]).stem or dirty)
+        elif dirty:                          # Stück steht nicht auf dem Album: wenigstens den Ballast entfernen
+            want("title", clean_title(t["title"], t.get("artist", "")), True)
         if ch:
             changes[t["path"]] = ch
     return changes

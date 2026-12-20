@@ -5,7 +5,7 @@
 ## Next version (in progress)
 
 ### Improvements
-- **Titles with download clutter get cleaned up:** titles like “Artist - Title (site.com)”, “03 - Title” or “Title [www.….net]” are now recognized during the online search, matched to the right track and replaced with the clean title and track number – also in “add missing only” mode.
+- **Titles with download clutter get cleaned up:** titles like “Artist - Title (site.com)”, “03 - Title” or “Title [www.….net]” are now recognized during the online search, matched to the right track and replaced with the clean title and track number – also in “add missing only” mode. If the track is not on the album, NeoNote at least removes the clutter.
 - **New placeholder {trackartist} for renaming:** inserts “Artist - ” only where it helps – on compilations, guest appearances and loose tracks without an album – and leaves it out on normal albums. New first preset: {albumartist}/{album}/{track} {trackartist}{title}.
 - **Result of the online search at a glance:** after searching several albums (e.g. “Search all online” in the library check), a window lists every album with what was found – cover, year, genre, track numbers – and from which source, or “nothing found”. Double-click opens the search for that album to pick a match yourself. The library check updates itself afterwards.
 - **Rename right after the online search:** the album search dialog has a new option “Then rename and organize the files”. After applying, it opens the familiar rename dialog for this album with the freshly completed tags – with a preview, nothing is moved without your confirmation. It also works when there is nothing to add, so you can tidy up odd file names. NeoNote remembers the choice.
