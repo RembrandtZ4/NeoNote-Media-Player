@@ -1187,5 +1187,13 @@
  "CD-Nummer angleichen": "Allinea numero di disco",
  "Einzelne Titel haben eine andere CD-Nummer als der Rest ihres Albums – meist fehlt sie in der Datei, dann gilt CD 1. Sie stehen dadurch an der falschen Stelle. Häkchen bei allen, die angeglichen werden sollen.": "Alcuni brani hanno un numero di disco diverso dal resto dell'album: di solito manca nel file e vale il disco 1. Così finiscono nel posto sbagliato. Spunta quelli da allineare.",
  "Uneinheitliche CD-Nummern": "Numeri di disco incoerenti",
- "{0} CD-Nummern angeglichen – Strg+Z macht es rückgängig.": "{0} numeri di disco allineati – Ctrl+Z per annullare."
+ "{0} CD-Nummern angeglichen – Strg+Z macht es rückgängig.": "{0} numeri di disco allineati – Ctrl+Z per annullare.",
+ "<b>Videoausgabe</b>": "<b>Uscita video</b>",
+ "Beim letzten Video ist NeoNote abgestürzt. Die direkte Videoausgabe ist jetzt wieder aus (Einstellungen ▸ Video).": "NeoNote si è bloccato durante l'ultimo video. L'uscita video diretta è stata di nuovo disattivata (Impostazioni ▸ Video).",
+ "Das Video ruckelt trotz Performance-Modus. Probier unter Einstellungen ▸ Video ▸ Videoausgabe „Direkt“ – das hilft vor allem bei sehr alten Grafikkarten.": "Il video scatta anche in modalità prestazioni. Prova Impostazioni ▸ Video ▸ Uscita video «Diretta»: aiuta soprattutto con schede grafiche molto vecchie.",
+ "Die direkte Videoausgabe funktioniert auf diesem Rechner nicht – das Video läuft normal weiter (Einstellungen ▸ Video).": "L'uscita video diretta non funziona su questo computer: il video continua normalmente (Impostazioni ▸ Video).",
+ "Direkt (für sehr alte Grafikkarten)": "Diretta (per schede grafiche molto vecchie)",
+ "Normal (empfohlen)": "Normale (consigliato)",
+ "Unter Wayland nicht verfügbar – NeoNote müsste das Videofenster selbst platzieren können.": "Non disponibile con Wayland: NeoNote dovrebbe poter posizionare da sé la finestra video.",
+ "„Direkt“: mpv zeichnet das Video selbst auf der Grafikkarte, wie VLC – ohne den Umweg über NeoNote. Das ist deutlich sparsamer und hilft, wenn Videos selbst im Performance-Modus noch ruckeln. Dafür liegt die Steuerleiste unter dem Bild statt darüber. Wirkt sofort.": "«Diretta»: mpv disegna il video da sé sulla scheda grafica, come VLC, senza passare per NeoNote. È molto più leggero e aiuta quando i video scattano anche in modalità prestazioni. In cambio la barra dei comandi sta sotto l'immagine invece che sopra. Ha effetto subito."
 }

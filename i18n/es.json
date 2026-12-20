@@ -1187,5 +1187,13 @@
  "CD-Nummer angleichen": "Igualar número de disco",
  "Einzelne Titel haben eine andere CD-Nummer als der Rest ihres Albums – meist fehlt sie in der Datei, dann gilt CD 1. Sie stehen dadurch an der falschen Stelle. Häkchen bei allen, die angeglichen werden sollen.": "Algunas pistas tienen un número de disco distinto al resto de su álbum; normalmente falta en el archivo y se toma el disco 1. Por eso aparecen en el lugar equivocado. Marca las que quieras igualar.",
  "Uneinheitliche CD-Nummern": "Números de disco incoherentes",
- "{0} CD-Nummern angeglichen – Strg+Z macht es rückgängig.": "{0} números de disco igualados – Ctrl+Z lo deshace."
+ "{0} CD-Nummern angeglichen – Strg+Z macht es rückgängig.": "{0} números de disco igualados – Ctrl+Z lo deshace.",
+ "<b>Videoausgabe</b>": "<b>Salida de vídeo</b>",
+ "Beim letzten Video ist NeoNote abgestürzt. Die direkte Videoausgabe ist jetzt wieder aus (Einstellungen ▸ Video).": "NeoNote se cerró inesperadamente con el último vídeo. La salida de vídeo directa se ha vuelto a desactivar (Ajustes ▸ Vídeo).",
+ "Das Video ruckelt trotz Performance-Modus. Probier unter Einstellungen ▸ Video ▸ Videoausgabe „Direkt“ – das hilft vor allem bei sehr alten Grafikkarten.": "El vídeo sigue entrecortándose en el modo de rendimiento. Prueba Ajustes ▸ Vídeo ▸ Salida de vídeo «Directa»; ayuda sobre todo con tarjetas gráficas muy antiguas.",
+ "Die direkte Videoausgabe funktioniert auf diesem Rechner nicht – das Video läuft normal weiter (Einstellungen ▸ Video).": "La salida de vídeo directa no funciona en este equipo; el vídeo sigue de forma normal (Ajustes ▸ Vídeo).",
+ "Direkt (für sehr alte Grafikkarten)": "Directa (para tarjetas gráficas muy antiguas)",
+ "Normal (empfohlen)": "Normal (recomendado)",
+ "Unter Wayland nicht verfügbar – NeoNote müsste das Videofenster selbst platzieren können.": "No disponible en Wayland: NeoNote tendría que poder colocar la ventana de vídeo por sí mismo.",
+ "„Direkt“: mpv zeichnet das Video selbst auf der Grafikkarte, wie VLC – ohne den Umweg über NeoNote. Das ist deutlich sparsamer und hilft, wenn Videos selbst im Performance-Modus noch ruckeln. Dafür liegt die Steuerleiste unter dem Bild statt darüber. Wirkt sofort.": "«Directa»: mpv dibuja el vídeo él mismo en la tarjeta gráfica, como VLC, sin pasar por NeoNote. Es mucho más ligero y ayuda cuando los vídeos siguen entrecortándose incluso en modo de rendimiento. A cambio, la barra de controles queda debajo de la imagen en vez de encima. Se aplica al instante."
 }

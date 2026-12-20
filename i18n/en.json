@@ -1187,5 +1187,13 @@
  "CD-Nummer angleichen": "Align disc number",
  "Einzelne Titel haben eine andere CD-Nummer als der Rest ihres Albums – meist fehlt sie in der Datei, dann gilt CD 1. Sie stehen dadurch an der falschen Stelle. Häkchen bei allen, die angeglichen werden sollen.": "Some tracks have a different disc number than the rest of their album – usually it is missing in the file, so disc 1 applies. That puts them in the wrong place. Tick all you want aligned.",
  "Uneinheitliche CD-Nummern": "Inconsistent disc numbers",
- "{0} CD-Nummern angeglichen – Strg+Z macht es rückgängig.": "{0} disc numbers aligned – Ctrl+Z undoes it."
+ "{0} CD-Nummern angeglichen – Strg+Z macht es rückgängig.": "{0} disc numbers aligned – Ctrl+Z undoes it.",
+ "<b>Videoausgabe</b>": "<b>Video output</b>",
+ "Beim letzten Video ist NeoNote abgestürzt. Die direkte Videoausgabe ist jetzt wieder aus (Einstellungen ▸ Video).": "NeoNote crashed during the last video. Direct video output is now switched off again (Settings ▸ Video).",
+ "Das Video ruckelt trotz Performance-Modus. Probier unter Einstellungen ▸ Video ▸ Videoausgabe „Direkt“ – das hilft vor allem bei sehr alten Grafikkarten.": "The video still stutters in performance mode. Try Settings ▸ Video ▸ Video output “Direct” – it helps especially with very old graphics cards.",
+ "Die direkte Videoausgabe funktioniert auf diesem Rechner nicht – das Video läuft normal weiter (Einstellungen ▸ Video).": "Direct video output doesn't work on this computer – the video continues normally (Settings ▸ Video).",
+ "Direkt (für sehr alte Grafikkarten)": "Direct (for very old graphics cards)",
+ "Normal (empfohlen)": "Normal (recommended)",
+ "Unter Wayland nicht verfügbar – NeoNote müsste das Videofenster selbst platzieren können.": "Not available under Wayland – NeoNote would need to be able to position the video window itself.",
+ "„Direkt“: mpv zeichnet das Video selbst auf der Grafikkarte, wie VLC – ohne den Umweg über NeoNote. Das ist deutlich sparsamer und hilft, wenn Videos selbst im Performance-Modus noch ruckeln. Dafür liegt die Steuerleiste unter dem Bild statt darüber. Wirkt sofort.": "“Direct”: mpv draws the video itself on the graphics card, like VLC – without the detour through NeoNote. This is much lighter and helps when videos still stutter even in performance mode. In return, the control bar sits below the picture instead of over it. Takes effect immediately."
 }

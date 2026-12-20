@@ -1187,5 +1187,13 @@
  "CD-Nummer angleichen": "Ujednolić numer płyty",
  "Einzelne Titel haben eine andere CD-Nummer als der Rest ihres Albums – meist fehlt sie in der Datei, dann gilt CD 1. Sie stehen dadurch an der falschen Stelle. Häkchen bei allen, die angeglichen werden sollen.": "Niektóre utwory mają inny numer płyty niż reszta albumu – zwykle brakuje go w pliku i przyjmowana jest płyta 1. Przez to stoją w złym miejscu. Zaznacz te, które mają zostać ujednolicone.",
  "Uneinheitliche CD-Nummern": "Niespójne numery płyt",
- "{0} CD-Nummern angeglichen – Strg+Z macht es rückgängig.": "Ujednolicono {0} numerów płyt – Ctrl+Z cofa zmianę."
+ "{0} CD-Nummern angeglichen – Strg+Z macht es rückgängig.": "Ujednolicono {0} numerów płyt – Ctrl+Z cofa zmianę.",
+ "<b>Videoausgabe</b>": "<b>Wyjście wideo</b>",
+ "Beim letzten Video ist NeoNote abgestürzt. Die direkte Videoausgabe ist jetzt wieder aus (Einstellungen ▸ Video).": "NeoNote uległ awarii podczas ostatniego wideo. Bezpośrednie wyjście wideo jest teraz z powrotem wyłączone (Ustawienia ▸ Wideo).",
+ "Das Video ruckelt trotz Performance-Modus. Probier unter Einstellungen ▸ Video ▸ Videoausgabe „Direkt“ – das hilft vor allem bei sehr alten Grafikkarten.": "Wideo nadal się zacina mimo trybu wydajności. Spróbuj Ustawienia ▸ Wideo ▸ Wyjście wideo „Bezpośrednie” – pomaga zwłaszcza przy bardzo starych kartach graficznych.",
+ "Die direkte Videoausgabe funktioniert auf diesem Rechner nicht – das Video läuft normal weiter (Einstellungen ▸ Video).": "Bezpośrednie wyjście wideo nie działa na tym komputerze – wideo jest odtwarzane dalej normalnie (Ustawienia ▸ Wideo).",
+ "Direkt (für sehr alte Grafikkarten)": "Bezpośrednie (dla bardzo starych kart graficznych)",
+ "Normal (empfohlen)": "Normalne (zalecane)",
+ "Unter Wayland nicht verfügbar – NeoNote müsste das Videofenster selbst platzieren können.": "Niedostępne pod Waylandem – NeoNote musiałby sam umieszczać okno wideo.",
+ "„Direkt“: mpv zeichnet das Video selbst auf der Grafikkarte, wie VLC – ohne den Umweg über NeoNote. Das ist deutlich sparsamer und hilft, wenn Videos selbst im Performance-Modus noch ruckeln. Dafür liegt die Steuerleiste unter dem Bild statt darüber. Wirkt sofort.": "„Bezpośrednie”: mpv sam rysuje wideo na karcie graficznej, jak VLC – bez pośrednictwa NeoNote. To znacznie lżejsze i pomaga, gdy wideo zacina się nawet w trybie wydajności. W zamian pasek sterowania jest pod obrazem, a nie na nim. Działa od razu."
 }

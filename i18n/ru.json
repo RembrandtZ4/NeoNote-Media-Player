@@ -1187,5 +1187,13 @@
  "CD-Nummer angleichen": "Выровнять номер диска",
  "Einzelne Titel haben eine andere CD-Nummer als der Rest ihres Albums – meist fehlt sie in der Datei, dann gilt CD 1. Sie stehen dadurch an der falschen Stelle. Häkchen bei allen, die angeglichen werden sollen.": "У отдельных треков номер диска отличается от остального альбома – обычно он отсутствует в файле, и тогда считается диск 1. Из-за этого они стоят не на своём месте. Отметь те, которые нужно выровнять.",
  "Uneinheitliche CD-Nummern": "Несогласованные номера дисков",
- "{0} CD-Nummern angeglichen – Strg+Z macht es rückgängig.": "Выровнено номеров дисков: {0} – Ctrl+Z отменяет."
+ "{0} CD-Nummern angeglichen – Strg+Z macht es rückgängig.": "Выровнено номеров дисков: {0} – Ctrl+Z отменяет.",
+ "<b>Videoausgabe</b>": "<b>Вывод видео</b>",
+ "Beim letzten Video ist NeoNote abgestürzt. Die direkte Videoausgabe ist jetzt wieder aus (Einstellungen ▸ Video).": "NeoNote аварийно завершился на последнем видео. Прямой вывод видео снова выключен (Настройки ▸ Видео).",
+ "Das Video ruckelt trotz Performance-Modus. Probier unter Einstellungen ▸ Video ▸ Videoausgabe „Direkt“ – das hilft vor allem bei sehr alten Grafikkarten.": "Видео дёргается даже в режиме производительности. Попробуйте Настройки ▸ Видео ▸ Вывод видео «Прямой» – это помогает прежде всего на очень старых видеокартах.",
+ "Die direkte Videoausgabe funktioniert auf diesem Rechner nicht – das Video läuft normal weiter (Einstellungen ▸ Video).": "Прямой вывод видео на этом компьютере не работает – видео продолжается в обычном режиме (Настройки ▸ Видео).",
+ "Direkt (für sehr alte Grafikkarten)": "Прямой (для очень старых видеокарт)",
+ "Normal (empfohlen)": "Обычный (рекомендуется)",
+ "Unter Wayland nicht verfügbar – NeoNote müsste das Videofenster selbst platzieren können.": "Недоступно в Wayland – NeoNote должен иметь возможность сам размещать окно видео.",
+ "„Direkt“: mpv zeichnet das Video selbst auf der Grafikkarte, wie VLC – ohne den Umweg über NeoNote. Das ist deutlich sparsamer und hilft, wenn Videos selbst im Performance-Modus noch ruckeln. Dafür liegt die Steuerleiste unter dem Bild statt darüber. Wirkt sofort.": "«Прямой»: mpv сам рисует видео на видеокарте, как VLC, – без обходного пути через NeoNote. Это гораздо легче и помогает, когда видео дёргается даже в режиме производительности. Зато панель управления находится под изображением, а не поверх него. Действует сразу."
 }

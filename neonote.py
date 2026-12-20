@@ -3807,11 +3807,12 @@ class MpvBackend(QObject):
     advanced = Signal()
     _ev = Signal(str, object)
 
-    def __init__(self, parent, video=False, hwdec="auto-safe"):
+    def __init__(self, parent, video=False, hwdec="auto-safe", wid=None):
         super().__init__(parent)
         import mpv
         self._mpv = mpv
         self.video = video
+        self.direct = bool(video and wid)     # direkte Ausgabe: mpv zeichnet selbst in ein eigenes Fenster
         opts = dict(vid="no", idle="yes", load_scripts="no", ytdl="no", gapless_audio="yes",
                     prefetch_playlist="yes", audio_client_name=APP_NAME, input_default_bindings=False,
                     input_vo_keyboard=False, osc=False, replaygain="no", volume=100)
@@ -3823,6 +3824,12 @@ class MpvBackend(QObject):
                         # Mehrkanal-Ton (5.1/7.1) selbst auf Stereo mischen – sonst fehlt an Stereo-Lautsprechern oder
                         # Kopfhörern oft der Mittenkanal und damit die Stimmen
                         audio_channels="stereo")
+            if wid:
+                # Direkte Ausgabe (wie VLC): mpv zeichnet mit D3D11/OpenGL selbst in ein natives Fenster. Kein
+                # Zurücklesen in den Arbeitsspeicher – auf sehr alten Grafikkarten der einzige flüssige Weg.
+                opts.update(vo="gpu", wid=int(wid), force_window="no")
+                if os.environ.get("NEONOTE_GPU_SW"):           # nur für Tests ohne Grafikkarte (Xvfb)
+                    opts["gpu_sw"] = "yes"
         if os.environ.get("NEONOTE_AO"):
             opts["ao"] = os.environ["NEONOTE_AO"]
             if os.environ.get("NEONOTE_PCM"):
@@ -3867,7 +3874,7 @@ class MpvBackend(QObject):
         self._tracks = []
         self._has_vid = False
         self._chapters = []
-        self.render = None            # mpv-Render-Kontext (nur Video), gesetzt von MpvVideoRenderer
+        self.render = True if self.direct else None   # Render-Kontext (nur Video), gesetzt von MpvVideoRenderer
         self._pending_load = None     # Video wartet, bis der Render-Kontext steht
         self._ev.connect(self._on_ev)
         props = [("time-pos", "pos"), ("duration", "dur"), ("pause", "pause"),
@@ -6733,6 +6740,8 @@ class Engine(QObject):
         self.mp, self.mpv_error = None, ""
         self.mv = None                  # mpv für Videos (wird beim ersten Video angelegt)
         self.video_widget = None        # MpvVideoRenderer, setzt MainWindow
+        self.video_direct = False       # direkte Ausgabe in ein eigenes Fenster (für sehr alte Grafikkarten)
+        self.direct_wid = None          # Funktion → Fensterkennung für die direkte Ausgabe
         self.video_mpv = False          # Videos über mpv abspielen?
         self.video_hwdec = "auto-safe"
         self.video_quality = "standard"
@@ -6978,14 +6987,30 @@ class Engine(QObject):
         self.b.stop()
 
     def _video_backend(self):
+        direct = bool(self.video_direct and self.direct_wid is not None)
+        if self.mv is not None and self.mv.direct != direct:
+            # Ausgabeart umgestellt: altes mpv nach dem Umschalten beenden, neues in der gewünschten Art anlegen
+            old = self.mv
+            self.mv = None
+            if not old.direct and self.video_widget is not None:
+                self.video_widget.release()          # Render-Kontext muss vor dem Beenden von mpv weg
+            try:
+                old.stop()
+            except Exception:
+                pass
+            QTimer.singleShot(0, old.shutdown)
+            crash_note(f"mpv-Video: Ausgabe umgestellt auf {'direkt' if direct else 'normal'}")
         if self.mv is None and not self._mv_failed:
             try:
-                self.mv = MpvBackend(self, video=True, hwdec=self.video_hwdec)
+                wid = self.direct_wid() if direct else None
+                self.mv = MpvBackend(self, video=True, hwdec=self.video_hwdec, wid=wid)
                 self._connect(self.mv)
                 self._setup_backend(self.mv, video=True)
                 self.mv.set_surround(getattr(self, "surround", False))
                 self.mv.set_video_quality(self.video_quality)
-                if self.video_widget is not None:
+                if direct:
+                    crash_note("mpv-Video: direkte Ausgabe (mpv zeichnet selbst ins Videofenster)")
+                elif self.video_widget is not None:
                     self.video_widget.attach(self.mv)
             except Exception as e:
                 self.mv, self._mv_failed, self.mpv_error = None, True, str(e)
@@ -7208,7 +7233,7 @@ class Engine(QObject):
         if self.cast is not None:
             self.cast.shutdown()
         if self.mv:
-            if self.video_widget is not None:
+            if self.video_widget is not None and not self.mv.direct:
                 self.video_widget.release()
             self.mv.shutdown()
         if self.mp:
@@ -12478,6 +12503,47 @@ class ShaderVis:
             return None
 
 
+class DirectVideoSurface(QWidget):
+    """Eigenes, randloses Fenster genau über der Videofläche, in das mpv direkt zeichnet (direkte Ausgabe).
+    Ein eigenes Fenster statt eines Kindelements: im durchsichtigen Hauptfenster mit Weichzeichner würde Windows
+    ein Direct3D-Kindfenster nicht anzeigen. Es nimmt nie den Fokus (Tasten bleiben beim Hauptfenster) und reicht
+    Maus und Mausrad an die Videofläche darunter weiter – Doppelklick, Rechtsklick und Ausblenden gehen wie gewohnt."""
+
+    def __init__(self, view):
+        # Hauptfenster als Besitzer: bleibt immer direkt darüber, wird mit ihm minimiert und verdeckt
+        super().__init__(view.window(), Qt.Tool | Qt.FramelessWindowHint | Qt.WindowDoesNotAcceptFocus
+                         | Qt.NoDropShadowWindowHint)
+        self.view = view
+        self.setAttribute(Qt.WA_NativeWindow)
+        self.setAttribute(Qt.WA_ShowWithoutActivating)
+        self.setAttribute(Qt.WA_NoSystemBackground)
+        self.setAttribute(Qt.WA_OpaquePaintEvent)
+        self.setMouseTracking(True)
+        self.setAcceptDrops(False)
+        self.setWindowTitle(APP_NAME + " Video")
+        pal = self.palette(); pal.setColor(QPalette.Window, QColor(0, 0, 0)); self.setPalette(pal)
+        self.winId()                                           # natives Fenster jetzt anlegen (für mpv)
+
+    def paintEvent(self, e):
+        # Vor dem ersten Bild von mpv schwarz statt Fensterinhalt von früher. Danach zeichnet nur noch mpv.
+        if not getattr(self, "_painted", False):
+            QPainter(self).fillRect(self.rect(), QColor(0, 0, 0))
+            self._painted = True
+
+    def _fwd(self, e):
+        try:
+            QApplication.sendEvent(self.view, e)
+        except Exception:
+            pass
+        if self.cursor().shape() != self.view.cursor().shape():
+            self.setCursor(self.view.cursor())
+
+    mousePressEvent = mouseReleaseEvent = mouseDoubleClickEvent = mouseMoveEvent = wheelEvent = _fwd
+
+    def contextMenuEvent(self, e):
+        self.view.contextMenuEvent(e)
+
+
 class VideoView(QWidget, LyricsPainter):
     """„Wird gespielt“: zeigt das Video oder – bei Musik – groß das Cover vor leuchtendem Hintergrund."""
     double_clicked = Signal()
@@ -12517,6 +12583,8 @@ class VideoView(QWidget, LyricsPainter):
         self.end_box.hide()
         self.info = ArtistInfoView(win, on_dark=True)
         self.info.setParent(self); self.info.hide()
+        self.direct = None              # DirectVideoSurface – nur bei direkter Ausgabe
+        self._direct_sync = QTimer(self, singleShot=True, interval=0, timeout=self.sync_direct)
         self.refresh_icons()
 
     def refresh_icons(self):
@@ -12549,8 +12617,55 @@ class VideoView(QWidget, LyricsPainter):
             self.subtitle = text
             self.update()
 
+    # ── direkte Ausgabe: eigenes Fenster über der Videofläche ──────────────
+    def direct_wid(self):
+        if self.direct is None:
+            self.direct = DirectVideoSurface(self)
+            self.win.installEventFilter(self)                # Fenster verschoben/verkleinert → mitziehen
+        return int(self.direct.winId())
+
+    def direct_active(self):
+        p = getattr(self.win, "player", None)
+        return bool(self.direct is not None and p is not None and p.mv is not None and p.mv.direct
+                    and p.on_mpv_video() and self.has_video)
+
+    def sync_direct(self):
+        """Videofenster genau über die Videofläche legen – oder ausblenden, wenn gerade kein Video zu sehen ist."""
+        d = self.direct
+        if d is None:
+            return
+        w = self.window()
+        show = (self.direct_active() and self.isVisible() and not w.isMinimized() and w.isVisible()
+                and self.width() > 0 and self.height() > 0)
+        if not show:
+            if d.isVisible():
+                d.hide()
+            return
+        r = QRect(self.mapToGlobal(QPoint(0, 0)), self.size())
+        if d.geometry() != r:
+            d.setGeometry(r)
+        if not d.isVisible():
+            d._painted = False
+            d.show()
+        if d.cursor().shape() != self.cursor().shape():
+            d.setCursor(self.cursor())
+
+    def eventFilter(self, obj, e):
+        if obj is self.win and e.type() in (QEvent.Move, QEvent.Resize, QEvent.WindowStateChange, QEvent.Show,
+                                            QEvent.Hide, QEvent.WindowActivate):
+            self._direct_sync.start()
+        return False
+
+    def event(self, e):
+        # getattr: Qt schickt schon Ereignisse, während __init__ noch läuft
+        if getattr(self, "direct", None) is not None and e.type() in (QEvent.Move, QEvent.Show, QEvent.Hide,
+                                                                       QEvent.CursorChange):
+            self._direct_sync.start()
+        return super().event(e)
+
     def set_has_video(self, v):
         self.has_video = v
+        self._direct_sync.start()
         if v:
             self.info.hide()
         if not v:
@@ -12581,6 +12696,8 @@ class VideoView(QWidget, LyricsPainter):
 
     def resizeEvent(self, e):
         self._place()
+        if getattr(self, "direct", None) is not None:
+            self._direct_sync.start()
         super().resizeEvent(e)
 
     def _place(self):
@@ -16520,6 +16637,8 @@ class SettingsDialog(QDialog):
             w.settings.setValue("video/eco_learned", False)
         w.settings.setValue("video/quality", newq)
         w.apply_video_quality()
+        w.settings.setValue("video/output", self.v_output.currentData())
+        w.apply_video_output()
         w.settings.setValue("video/audio_lang", self.v_alang.currentData())
         w.settings.setValue("video/sub_lang", self.v_slang.currentData())
         w.settings.setValue("video/subs", self.v_subs.currentData())
@@ -16586,6 +16705,23 @@ class SettingsDialog(QDialog):
         if win.video_quality_setting() == "auto" and win._eco_auto:
             qs = QLabel(tr_("Zurzeit: Performance-Modus – automatisch eingeschaltet, weil Videos geruckelt haben."))
             qs.setObjectName("hint"); qs.setWordWrap(True); v.addWidget(qs)
+        v.addSpacing(8)
+        v.addWidget(QLabel(tr_("<b>Videoausgabe</b>")))
+        go = QGridLayout(); go.setHorizontalSpacing(12)
+        self.v_output = QComboBox()
+        self.v_output.addItem(tr_("Normal (empfohlen)"), "render")
+        self.v_output.addItem(tr_("Direkt (für sehr alte Grafikkarten)"), "direct")
+        self.v_output.setCurrentIndex(max(0, self.v_output.findData(st.value("video/output", "render"))))
+        go.addWidget(self.v_output, 0, 0); go.setColumnStretch(1, 1)
+        v.addLayout(go)
+        oh = QLabel(tr_("„Direkt“: mpv zeichnet das Video selbst auf der Grafikkarte, wie VLC – ohne den Umweg über "
+                        "NeoNote. Das ist deutlich sparsamer und hilft, wenn Videos selbst im Performance-Modus noch "
+                        "ruckeln. Dafür liegt die Steuerleiste unter dem Bild statt darüber. Wirkt sofort."))
+        oh.setObjectName("hint"); oh.setWordWrap(True); v.addWidget(oh)
+        if not win.video_direct_possible():
+            self.v_output.setEnabled(False)
+            ow = QLabel(tr_("Unter Wayland nicht verfügbar – NeoNote müsste das Videofenster selbst platzieren können."))
+            ow.setObjectName("hint"); ow.setWordWrap(True); v.addWidget(ow)
         v.addSpacing(8)
         v.addWidget(QLabel(tr_("<b>Hardwarebeschleunigung</b>")))
         g = QGridLayout(); g.setHorizontalSpacing(12); g.setVerticalSpacing(6)
@@ -17488,13 +17624,39 @@ class MainWindow(QMainWindow):
     def _video_needed(self):
         """Ein Video läuft gleich über mpv: Videofläche zeigen, damit OpenGL startet und mpv zeichnen kann."""
         # Absturzschutz: bis das Video ein paar Sekunden läuft, steht hier, womit es versucht wurde
-        self.settings.setValue("video/guard", "sw" if self.player.video_hwdec == "no" else "hw")
+        direct = self.player.video_direct
+        self.settings.setValue("video/guard", "direct" if direct else "sw" if self.player.video_hwdec == "no" else "hw")
         self.settings.sync()
         self._guard_set = True
-        crash_note(f"mpv-Video: hwdec={self.player.video_hwdec}")
+        crash_note(f"mpv-Video: hwdec={self.player.video_hwdec}{', direkte Ausgabe' if direct else ''}")
         self.enter_np_mode()
-        self.video.show_gl(True)
+        self.video.show_gl(not direct)
         self.apply_audio_settings()
+        if direct:
+            QTimer.singleShot(3000, self._check_direct_output)
+
+    def _check_direct_output(self):
+        """Direkte Ausgabe gewählt, aber mpv konnte kein Videofenster einrichten (z. B. kein passender Treiber)?
+        Dann für diese Sitzung normal weiter – lieber ein Bild als nur Ton."""
+        p = self.player
+        if not (p.on_mpv_video() and p.mv.direct):
+            return
+        try:
+            m = p.mv.m
+            vids = [t for t in (m.track_list or []) if t.get("type") == "video" and not t.get("albumart")]
+            ok = bool(m.vo_configured)
+        except Exception:
+            return
+        if vids and not ok:
+            crash_note("mpv-Video: direkte Ausgabe ließ sich nicht einrichten → normale Ausgabe")
+            p.video_direct = False
+            self._direct_failed = True
+            self.flash(tr_("Die direkte Videoausgabe funktioniert auf diesem Rechner nicht – das Video läuft "
+                           "normal weiter (Einstellungen ▸ Video)."), 12000)
+            if self.cur:
+                self._resume_after_output = (p.position(), p.playbackState() == QMediaPlayer.PlayingState)
+                self.play_entry(self.cur)
+                QTimer.singleShot(600, self._resume_output_switch)
 
     def _has_video_changed(self, v):
         self.video.set_has_video(v)
@@ -17750,6 +17912,8 @@ class MainWindow(QMainWindow):
         # Nur bei Videos: Steuerleiste und schmale Fensterleiste schweben über dem Bild und blenden aus.
         # Bei Musik bleibt es wie im WMP12: normale Titelleiste oben (ohne Suche), Steuerleiste unten.
         want = bool(self.np_mode and (self.video.has_video or self._np_autohide()))
+        if want and self.video.direct_active():
+            want = False         # direkte Ausgabe: mpv-Fenster liegt obenauf – Leiste darunter statt darüber
         vid = want
         winbox = bool(want and self.frameless and not self._fs)
         self.search.setVisible(not self.np_mode)
@@ -17866,7 +18030,8 @@ class MainWindow(QMainWindow):
                 and not any(w.underMouse() for w in self._ovl_items())):
             if self._overlay:
                 self._fade_to(False)
-            else:
+            elif not (self.video.direct_active() and not self._fs):
+                # direkte Ausgabe im Fenster: Leiste bleibt stehen – sonst springt das Bild bei jeder Mausbewegung
                 self.controls.hide()
             self.video.setCursor(Qt.BlankCursor)
 
@@ -19525,6 +19690,38 @@ class MainWindow(QMainWindow):
             return "eco" if self._eco_auto else "standard"
         return q
 
+    def video_direct_possible(self):
+        """Direkte Ausgabe braucht ein eigenes Fenster, das NeoNote selbst platzieren darf – unter reinem Wayland
+        geht das nicht (NeoNote läuft dort normalerweise über XWayland, dann schon)."""
+        return QGuiApplication.platformName() not in ("wayland", "offscreen", "minimal") and not SAFE_MODE
+
+    def video_direct_wanted(self):
+        return (self.settings.value("video/output", "render") == "direct" and self.video_direct_possible()
+                and not getattr(self, "_direct_failed", False))
+
+    def apply_video_output(self):
+        want = self.video_direct_wanted()
+        if want == self.player.video_direct:
+            return
+        self.player.video_direct = want
+        if self.player.on_mpv_video() and self.cur:
+            # läuft gerade ein Video: an derselben Stelle mit der neuen Ausgabe weiter
+            pos, playing = self.player.position(), self.player.playbackState() == QMediaPlayer.PlayingState
+            self._resume_after_output = (pos, playing)
+            self.play_entry(self.cur)
+            QTimer.singleShot(600, self._resume_output_switch)
+
+    def _resume_output_switch(self):
+        pos, playing = getattr(self, "_resume_after_output", (0, True))
+        self._resume_after_output = None
+        try:
+            if pos > 1000:
+                self.player.setPosition(pos)
+            if not playing:
+                self.player.pause()
+        except Exception:
+            pass
+
     def apply_video_quality(self):
         lvl = self.video_quality_level()
         self.player.video_quality = lvl
@@ -19540,7 +19737,9 @@ class MainWindow(QMainWindow):
             gl.set_size(*gl._req_size)                   # Videogröße steht evtl. erst jetzt fest
         playing = self.player.on_mpv_video() and self.player.playbackState() == QMediaPlayer.PlayingState
         self._video_timing_log(playing)
-        if not playing or self.video_quality_setting() != "auto" or self._eco_auto:
+        if playing and not self.player.mv.direct and self._eco_auto and gl.eco:
+            self._direct_hint_check()
+        if not playing or self.video_quality_setting() != "auto" or self._eco_auto or self.player.mv.direct:
             self._eco_prev, self._eco_bad = None, 0
             return
         try:
@@ -19568,6 +19767,29 @@ class MainWindow(QMainWindow):
             self.apply_video_quality()
             self.flash(tr_("Video läuft jetzt im Performance-Modus, damit es flüssig bleibt (Einstellungen ▸ Video)."), 8000)
 
+    def _direct_hint_check(self):
+        """Performance-Modus ist an und es ruckelt trotzdem weiter → einmal auf die direkte Ausgabe hinweisen."""
+        if self.settings.value("video/direct_hinted", False, type=bool) or not self.video_direct_possible():
+            return
+        try:
+            m = self.player.mv.m
+            drops = int(m.frame_drop_count or 0) + int(m.decoder_frame_drop_count or 0)
+            fps = float(m.estimated_vf_fps or m.container_fps or 0) or 25.0
+        except Exception:
+            return
+        now = time.monotonic()
+        prev, self._dh_prev = getattr(self, "_dh_prev", None), (drops, now)
+        if prev is None or now - prev[1] > 5:
+            self._dh_bad = 0
+            return
+        ratio = max(0, drops - prev[0]) / max(1.0, fps * (now - prev[1]))
+        self._dh_bad = getattr(self, "_dh_bad", 0) + 1 if ratio > 0.08 else 0
+        if self._dh_bad >= 3:
+            self.settings.setValue("video/direct_hinted", True)
+            crash_note(f"Video ruckelt trotz Performance-Modus ({ratio:.0%} verworfen) → Hinweis auf direkte Ausgabe")
+            self.flash(tr_("Das Video ruckelt trotz Performance-Modus. Probier unter Einstellungen ▸ Video ▸ "
+                           "Videoausgabe „Direkt“ – das hilft vor allem bei sehr alten Grafikkarten."), 15000)
+
     def _video_timing_log(self, playing):
         """Alle 6 s während ein Video läuft eine Zeile ins Protokoll: wie flüssig es wirklich ist und wo die Zeit
         bleibt. Für Fehlermeldungen wie „ruckelt auf meinem alten Rechner“."""
@@ -19588,6 +19810,16 @@ class MainWindow(QMainWindow):
             return
         dt = now - self._vt[0]
         if dt < 5.5:
+            return
+        if self.player.mv.direct:                # direkte Ausgabe: NeoNote zeichnet nichts selbst – mpv-Zahlen
+            try:
+                late = int(m.vo_delayed_frame_count or 0)
+                api = getattr(m, "current_gpu_context", "") or ""
+            except Exception:
+                late, api = 0, ""
+            crash_note(f"Video-Takt (direkt): mpv verworfen +{drops - self._vt[1]}, verspätet gesamt {late}, "
+                       f"{fps:.0f} fps, Ausgabe {api or 'gpu'}, Decoder {dec}")
+            self._vt = (now, drops); st[:] = [0, 0.0, 0.0, 0.0]
             return
         n, paint, gap = st[0], st[1], st[2]
         gl = self.video.gl
@@ -20345,7 +20577,11 @@ class MainWindow(QMainWindow):
         if not guard:
             return
         st.remove("video/guard")
-        if guard == "hw":
+        if guard == "direct":
+            st.setValue("video/output", "render")
+            msg = tr_("Beim letzten Video ist NeoNote abgestürzt. Die direkte Videoausgabe ist jetzt wieder aus "
+                      "(Einstellungen ▸ Video).")
+        elif guard == "hw":
             st.setValue("video/hwdec", "off")
             msg = tr_("Beim letzten Video ist NeoNote abgestürzt. Videos werden jetzt ohne Hardwarebeschleunigung "
                       "decodiert (Einstellungen ▸ Video).")
@@ -20363,6 +20599,8 @@ class MainWindow(QMainWindow):
         self.audio = self.player.audio
         self.player.setVideoSink(lambda: self.video.sink)
         self.player.video_widget = self.video.gl
+        self.player.direct_wid = self.video.direct_wid
+        self.player.video_direct = self.video_direct_wanted()
         self.player.video_mpv = use_mpv and self.settings.value("video/mpv", True, type=bool)
         self.player.video_hwdec = "no" if SAFE_MODE else mpv_hwdec(self.settings.value("video/hwdec", "auto"))
         self.player.surround = self.settings.value("video/surround", False, type=bool)

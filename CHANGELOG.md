@@ -5,6 +5,7 @@
 ## Next version (in progress)
 
 ### Improvements
+- **Direct video output for very old graphics cards:** new option under Settings ▸ Video ▸ Video output. With “Direct”, mpv draws the video itself on the graphics card like VLC, without detours through NeoNote – much lighter, for computers where videos still stutter in performance mode. The control bar then sits below the picture; in full screen it hides as usual. If it doesn't work on a computer, NeoNote switches back by itself. When performance mode isn't enough, NeoNote points to the option once.
 - **Library check finds inconsistent disc numbers:** a new section “Inconsistent disc numbers” lists single tracks whose disc number differs from the rest of their album (usually because it is missing in the file) and therefore appear in the wrong place. “Align disc number” fixes the ticked ones; Ctrl+Z undoes it. Real multi-disc albums are left alone.
 - **Titles with download clutter get cleaned up:** titles like “Artist - Title (site.com)”, “03 - Title” or “Title [www.….net]” are now recognized during the online search, matched to the right track and replaced with the clean title and track number – also in “add missing only” mode. If the track is not on the album, NeoNote at least removes the clutter.
 - **New placeholder {trackartist} for renaming:** inserts “Artist - ” only where it helps – on compilations, guest appearances and loose tracks without an album – and leaves it out on normal albums. New first preset: {albumartist}/{album}/{track} {trackartist}{title}.
