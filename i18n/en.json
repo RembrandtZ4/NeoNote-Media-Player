@@ -1155,5 +1155,6 @@
  "„Automatisch“ zeigt Videos in normaler Qualität und schaltet von selbst in den Performance-Modus, wenn der Rechner nicht mehr hinterherkommt. „Performance“ nutzt einfachere Filter und rechnet nicht größer als das Video selbst – auf älteren Rechnern läuft es so flüssiger. „Hoch“ nutzt schärfere Filter, glättet Streifen in Farbverläufen und rechnet HDR genauer um. Gilt nur für Videos über mpv und wirkt sofort.": "“Automatic” shows videos in normal quality and switches to performance mode by itself when the computer can’t keep up. “Performance” uses simpler filters and never renders larger than the video itself – this runs more smoothly on older computers. “High” uses sharper filters, smooths banding in gradients and converts HDR more accurately. Applies only to videos played via mpv and takes effect immediately.",
  "Performance (für ältere Rechner)": "Performance (for older computers)",
  "Zurzeit: Performance-Modus – automatisch eingeschaltet, weil Videos geruckelt haben.": "Currently: performance mode – turned on automatically because videos were stuttering.",
- "Video läuft jetzt im Performance-Modus, damit es flüssig bleibt (Einstellungen ▸ Video).": "Video now runs in performance mode to keep it smooth (Settings ▸ Video)."
+ "Video läuft jetzt im Performance-Modus, damit es flüssig bleibt (Einstellungen ▸ Video).": "Video now runs in performance mode to keep it smooth (Settings ▸ Video).",
+ "Online-Suche gestoppt: {0}": "Online search stopped: {0}"
 }

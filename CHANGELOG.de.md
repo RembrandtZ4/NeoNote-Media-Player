@@ -20,6 +20,7 @@
 - **Genauere Visualisierungen:** 20 Frequenzbänder statt 9, automatische Aussteuerung (leise und laute Titel füllen das Bild gleich gut) und Takterkennung; Balken und Wellen zeigen jetzt die echte Musik ohne künstliches Wackeln und laufen mit 60 Bildern pro Sekunde.
 
 ### Behobene Fehler
+- **Online-Suche nennt den Grund:** Bricht die Suche nach fehlenden Tags und Covern ab, sagt NeoNote jetzt, warum (z. B. Zeitüberschreitung, Name nicht auflösbar, Fehlercode von MusicBrainz), statt immer nur „keine Verbindung“ zu melden. Jede fehlgeschlagene Anfrage steht außerdem im Protokoll.
 - **Dateispeicherort öffnen:** NeoNote friert nicht mehr kurz ein, wenn der Dateimanager erst noch starten muss. Die Anfrage wird jetzt abgeschickt, ohne auf die Antwort zu warten.
 - **Einstellungen bleiben vorn:** Beim Umschalten von „Eigene Fensterleiste“ rutschte das Einstellungsfenster hinter das Hauptfenster.
 - **Schließen geht sofort:** Das Fenster verschwindet beim Beenden gleich, Speichern und Herunterfahren laufen unsichtbar weiter. Wer NeoNote direkt danach wieder startet, muss nicht mehr warten, bis die alte Instanz ganz beendet ist – vorher konnte das unter Windows ein, zwei Sekunden kosten.

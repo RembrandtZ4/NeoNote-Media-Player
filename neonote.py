@@ -2722,8 +2722,9 @@ class BatchLookup(QThread):
                 conn_errors = 0
             except OnlineError as e:
                 errors += 1; conn_errors += 1; last_err = str(e)
+                crash_note(f"Online-Suche „{a['title']}“: {e}")
                 if conn_errors >= 3:
-                    msg = "stop"
+                    msg = "stop\n" + last_err             # Grund mitgeben – sonst sieht man nicht, was los ist
                     break
             except Exception as e:
                 errors += 1; last_err = tr_("Fehler: {0}").format(e)
@@ -19356,8 +19357,10 @@ class MainWindow(QMainWindow):
         self._refresh_library()
         if msg == "abgebrochen":
             text = tr_("Online-Suche abgebrochen – {0} {1} ergänzt.").format(ok, tr_('Album@n') if ok == 1 else tr_('Alben@n'))
-        elif msg == "stop":
-            text = tr_("Online-Suche gestoppt: Keine Verbindung zu MusicBrainz. Bitte Internetverbindung prüfen.")
+        elif msg.startswith("stop"):
+            reason = msg.partition("\n")[2].strip()
+            text = tr_("Online-Suche gestoppt: {0}").format(reason) if reason else \
+                tr_("Online-Suche gestoppt: Keine Verbindung zu MusicBrainz. Bitte Internetverbindung prüfen.")
         else:
             alb = tr_("Album@n") if ok == 1 else tr_("Alben@n")
             text = tr_("Online-Suche fertig: {0} {1} ergänzt, {2} nicht gefunden").format(ok, alb, missing)
