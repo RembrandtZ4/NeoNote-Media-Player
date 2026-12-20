@@ -2453,7 +2453,8 @@ def _find_lyrics_online(t, online):
 # ---------------------------------------------------------------------------------------------------------------
 # Dateien umbenennen und einsortieren
 ORGANIZE_LOG = DATA_DIR / "organize-last.json"
-ORGANIZE_PRESETS = ["{albumartist}/{album}/{track} {title}",
+ORGANIZE_PRESETS = ["{albumartist}/{album}/{track} {trackartist}{title}",
+                    "{albumartist}/{album}/{track} {title}",
                     "{albumartist}/{year} - {album}/{track} - {title}",
                     "{albumartist}/{album}/{disc}-{track} {title}",
                     "{genre}/{albumartist}/{album}/{track} {title}",
@@ -2475,6 +2476,11 @@ def organize_name(t, pattern):
             "genre": disp(t.get("genre", "")), "year": str(t.get("year") or ""),
             "track": f"{int(t.get('track') or 0):02d}" if t.get("track") else "",
             "disc": str(int(t.get("disc") or 1))}
+    # {trackartist}: Interpret mit „ - “ – nur wenn er etwas aussagt (Sampler, Gastauftritt, lose Titel ohne Album)
+    aa, ar = vals["albumartist"], vals["artist"]
+    loose = t.get("album", "") in UNKNOWN or not t.get("album")
+    known = t.get("artist", "") not in UNKNOWN            # roh prüfen – disp() übersetzt „Unbekannter Interpret“
+    vals["trackartist"] = f"{ar} - " if ar and known and (loose or ar.casefold() != aa.casefold()) else ""
     out = []
     for part in pattern.replace("\\", "/").split("/"):
         txt = re.sub(r"\{(\w+)\}", lambda m: vals.get(m.group(1).lower(), m.group(0)), part)
@@ -15294,7 +15300,9 @@ class OrganizeDialog(QDialog):
         v.addLayout(g)
         hint = QLabel(tr_("Platzhalter: {artist} {albumartist} {album} {title} {track} {disc} {year} {genre} – "
                           "„/“ trennt Ordner. Gleichnamige .lrc-Dateien wandern mit; Sterne, Wiedergabezähler und "
-                          "Wiedergabelisten bleiben erhalten."))
+                          "Wiedergabelisten bleiben erhalten.") + " " +
+                      tr_("{trackartist} setzt „Interpret - “ nur ein, wenn er vom Albuminterpreten abweicht (Sampler) "
+                          "oder der Titel zu keinem Album gehört."))
         hint.setObjectName("hint"); hint.setWordWrap(True); v.addWidget(hint)
         self.view = QTreeWidget(); self.view.setColumnCount(2); self.view.setRootIsDecorated(False)
         self.view.setHeaderLabels([tr_("Bisher"), tr_("Neu")]); self.view.setUniformRowHeights(True)

@@ -1180,5 +1180,6 @@
  "Titelnummern": "Parça numaraları",
  "CD-Nummern": "Disk numaraları",
  "Titelnamen": "Parça adları",
- "Davon {0} über Deezer.": "{0} tanesi Deezer üzerinden."
+ "Davon {0} über Deezer.": "{0} tanesi Deezer üzerinden.",
+ "{trackartist} setzt „Interpret - “ nur ein, wenn er vom Albuminterpreten abweicht (Sampler) oder der Titel zu keinem Album gehört.": "{trackartist}, „Sanatçı - “ ekini yalnızca albüm sanatçısından farklıysa (derlemeler) veya parça hiçbir albüme ait değilse ekler."
 }

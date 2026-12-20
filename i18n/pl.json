@@ -1180,5 +1180,6 @@
  "Titelnummern": "Numery utworów",
  "CD-Nummern": "Numery płyt",
  "Titelnamen": "Tytuły utworów",
- "Davon {0} über Deezer.": "W tym {0} przez Deezer."
+ "Davon {0} über Deezer.": "W tym {0} przez Deezer.",
+ "{trackartist} setzt „Interpret - “ nur ein, wenn er vom Albuminterpreten abweicht (Sampler) oder der Titel zu keinem Album gehört.": "{trackartist} wstawia „Wykonawca - ” tylko wtedy, gdy różni się od wykonawcy albumu (składanki) albo utwór nie należy do żadnego albumu."
 }

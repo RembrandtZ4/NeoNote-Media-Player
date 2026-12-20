@@ -1180,5 +1180,6 @@
  "Titelnummern": "Números de pista",
  "CD-Nummern": "Números de disco",
  "Titelnamen": "Títulos de pista",
- "Davon {0} über Deezer.": "{0} de ellos a través de Deezer."
+ "Davon {0} über Deezer.": "{0} de ellos a través de Deezer.",
+ "{trackartist} setzt „Interpret - “ nur ein, wenn er vom Albuminterpreten abweicht (Sampler) oder der Titel zu keinem Album gehört.": "{trackartist} añade «Intérprete - » solo si difiere del intérprete del álbum (recopilatorios) o si la pista no pertenece a ningún álbum."
 }

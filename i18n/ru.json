@@ -1180,5 +1180,6 @@
  "Titelnummern": "Номера треков",
  "CD-Nummern": "Номера дисков",
  "Titelnamen": "Названия треков",
- "Davon {0} über Deezer.": "Из них {0} через Deezer."
+ "Davon {0} über Deezer.": "Из них {0} через Deezer.",
+ "{trackartist} setzt „Interpret - “ nur ein, wenn er vom Albuminterpreten abweicht (Sampler) oder der Titel zu keinem Album gehört.": "{trackartist} вставляет «Исполнитель - » только если он отличается от исполнителя альбома (сборники) или трек не относится ни к одному альбому."
 }

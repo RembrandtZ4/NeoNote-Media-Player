@@ -1180,5 +1180,6 @@
  "Titelnummern": "Tracknummers",
  "CD-Nummern": "Schijfnummers",
  "Titelnamen": "Titels",
- "Davon {0} über Deezer.": "Daarvan {0} via Deezer."
+ "Davon {0} über Deezer.": "Daarvan {0} via Deezer.",
+ "{trackartist} setzt „Interpret - “ nur ein, wenn er vom Albuminterpreten abweicht (Sampler) oder der Titel zu keinem Album gehört.": "{trackartist} voegt „Artiest - ” alleen in als die afwijkt van de albumartiest (verzamelalbums) of het nummer bij geen album hoort."
 }
