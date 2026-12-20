@@ -25,6 +25,7 @@
 - **More precise visualizations:** 20 frequency bands instead of 9, automatic level adjustment (quiet and loud tracks fill the picture equally) and beat detection; bars and waves now show the real music without artificial wobble and run at 60 frames per second.
 
 ### Bug fixes
+- **Renaming the track that is playing:** “Rename and organize files” silently skipped the track currently playing. Now NeoNote says so and renames it automatically as soon as another track plays; undo covers it too.
 - **Online search shows the reason:** When the search for missing tags and covers stops, NeoNote now says why (e.g. timeout, name lookup failed, MusicBrainz error code) instead of always reporting “no connection”. Each failed lookup is also written to the log.
 - **Open file location:** NeoNote no longer freezes for a moment when the file manager first has to start. The request is now sent without waiting for an answer.
 - **Settings stay in front:** toggling “Custom title bar” pushed the settings window behind the main window.

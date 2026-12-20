@@ -21176,10 +21176,18 @@ class MainWindow(QMainWindow):
             return
         OrganizeDialog(self, tracks).exec()
 
-    def organize_files(self, pairs, remove_empty=True, undo=False):
-        """pairs: [(alter Pfad, neuer Pfad)] – im Hintergrund verschieben, danach alle Verweise nachziehen."""
+    def organize_files(self, pairs, remove_empty=True, undo=False, later=False):
+        """pairs: [(alter Pfad, neuer Pfad)] – im Hintergrund verschieben, danach alle Verweise nachziehen.
+        Der gerade laufende Titel wird zurückgestellt und verschoben, sobald ein anderer spielt (later=True)."""
         playing = self.cur["t"]["path"] if self.cur else None
+        held = [(o, n) for o, n in pairs if o == playing]
         pairs = [(o, n) for o, n in pairs if o != playing]
+        if held:
+            self._held_moves = getattr(self, "_held_moves", []) + [(o, n, remove_empty) for o, n in held]
+            if not getattr(self, "_held_timer", None):
+                self._held_timer = QTimer(self, interval=1500)
+                self._held_timer.timeout.connect(self._move_held)
+            self._held_timer.start()
 
         def work():
             done, failed, dirs = [], [], set()
@@ -21212,15 +21220,39 @@ class MainWindow(QMainWindow):
             self.remap_paths(dict(done))
             if done and not undo:
                 try:
-                    atomic_write_text(ORGANIZE_LOG, json.dumps(done, ensure_ascii=False), backup=False)
+                    log = done
+                    if later:                # nachgeholter Titel: zur letzten Aktion dazu, damit Rückgängig alles erfasst
+                        try:
+                            log = json.loads(ORGANIZE_LOG.read_text(encoding="utf-8")) + done
+                        except (OSError, ValueError):
+                            pass
+                    atomic_write_text(ORGANIZE_LOG, json.dumps(log, ensure_ascii=False), backup=False)
                 except Exception:
                     pass
-            msg = (tr_("{0} Dateien zurückverschoben.") if undo else tr_("{0} Dateien umbenannt bzw. einsortiert.")).format(len(done))
+            if later:
+                msg = tr_("„{0}“ wurde jetzt umbenannt bzw. einsortiert.").format(Path(done[0][1]).stem) if done else ""
+            else:
+                msg = (tr_("{0} Dateien zurückverschoben.") if undo else tr_("{0} Dateien umbenannt bzw. einsortiert.")).format(len(done))
+            if held:
+                msg += " " + tr_("„{0}“ läuft gerade und wird umbenannt, sobald ein anderer Titel spielt.").format(
+                    Path(held[0][0]).stem)
             if failed:
                 msg += " " + tr_("{0} fehlgeschlagen (z. B. gerade geöffnet oder schreibgeschützt).").format(len(failed))
-            self.flash(msg, 9000)
+            if msg.strip():
+                self.flash(msg.strip(), 9000)
         self.flash(tr_("Verschiebe Dateien …"))
         self.run_job(work, finished)
+
+    def _move_held(self):
+        """Zurückgestellte Titel verschieben, sobald sie nicht mehr laufen."""
+        playing = self.cur["t"]["path"] if self.cur else None
+        held = getattr(self, "_held_moves", [])
+        ready = [h for h in held if h[0] != playing and os.path.exists(h[0])]
+        self._held_moves = [h for h in held if h[0] == playing and os.path.exists(h[0])]
+        if not self._held_moves:
+            self._held_timer.stop()
+        if ready:
+            self.organize_files([(o, n) for o, n, _r in ready], remove_empty=any(r for *_x, r in ready), later=True)
 
     def undo_organize(self):
         try:

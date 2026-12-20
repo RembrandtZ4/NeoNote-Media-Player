@@ -1181,5 +1181,7 @@
  "CD-Nummern": "Schijfnummers",
  "Titelnamen": "Titels",
  "Davon {0} über Deezer.": "Daarvan {0} via Deezer.",
- "{trackartist} setzt „Interpret - “ nur ein, wenn er vom Albuminterpreten abweicht (Sampler) oder der Titel zu keinem Album gehört.": "{trackartist} voegt „Artiest - ” alleen in als die afwijkt van de albumartiest (verzamelalbums) of het nummer bij geen album hoort."
+ "{trackartist} setzt „Interpret - “ nur ein, wenn er vom Albuminterpreten abweicht (Sampler) oder der Titel zu keinem Album gehört.": "{trackartist} voegt „Artiest - ” alleen in als die afwijkt van de albumartiest (verzamelalbums) of het nummer bij geen album hoort.",
+ "„{0}“ läuft gerade und wird umbenannt, sobald ein anderer Titel spielt.": "„{0}” speelt nu en wordt hernoemd zodra een ander nummer speelt.",
+ "„{0}“ wurde jetzt umbenannt bzw. einsortiert.": "„{0}” is nu hernoemd of geordend."
 }

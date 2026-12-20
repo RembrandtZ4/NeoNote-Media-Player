@@ -1181,5 +1181,7 @@
  "CD-Nummern": "Numeri di disco",
  "Titelnamen": "Titoli dei brani",
  "Davon {0} über Deezer.": "Di cui {0} tramite Deezer.",
- "{trackartist} setzt „Interpret - “ nur ein, wenn er vom Albuminterpreten abweicht (Sampler) oder der Titel zu keinem Album gehört.": "{trackartist} inserisce «Artista - » solo se diverso dall'artista dell'album (compilation) o se il brano non appartiene a nessun album."
+ "{trackartist} setzt „Interpret - “ nur ein, wenn er vom Albuminterpreten abweicht (Sampler) oder der Titel zu keinem Album gehört.": "{trackartist} inserisce «Artista - » solo se diverso dall'artista dell'album (compilation) o se il brano non appartiene a nessun album.",
+ "„{0}“ läuft gerade und wird umbenannt, sobald ein anderer Titel spielt.": "«{0}» è in riproduzione e verrà rinominato appena parte un altro brano.",
+ "„{0}“ wurde jetzt umbenannt bzw. einsortiert.": "«{0}» è stato ora rinominato o organizzato."
 }

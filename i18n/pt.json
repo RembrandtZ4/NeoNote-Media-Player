@@ -1181,5 +1181,7 @@
  "CD-Nummern": "Números de disco",
  "Titelnamen": "Títulos das faixas",
  "Davon {0} über Deezer.": "{0} deles via Deezer.",
- "{trackartist} setzt „Interpret - “ nur ein, wenn er vom Albuminterpreten abweicht (Sampler) oder der Titel zu keinem Album gehört.": "{trackartist} insere «Artista - » só quando difere do artista do álbum (coletâneas) ou a faixa não pertence a nenhum álbum."
+ "{trackartist} setzt „Interpret - “ nur ein, wenn er vom Albuminterpreten abweicht (Sampler) oder der Titel zu keinem Album gehört.": "{trackartist} insere «Artista - » só quando difere do artista do álbum (coletâneas) ou a faixa não pertence a nenhum álbum.",
+ "„{0}“ läuft gerade und wird umbenannt, sobald ein anderer Titel spielt.": "«{0}» está tocando agora e será renomeado assim que outra faixa tocar.",
+ "„{0}“ wurde jetzt umbenannt bzw. einsortiert.": "«{0}» foi agora renomeado ou organizado."
 }

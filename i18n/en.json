@@ -1181,5 +1181,7 @@
  "CD-Nummern": "Disc numbers",
  "Titelnamen": "Track titles",
  "Davon {0} über Deezer.": "{0} of them via Deezer.",
- "{trackartist} setzt „Interpret - “ nur ein, wenn er vom Albuminterpreten abweicht (Sampler) oder der Titel zu keinem Album gehört.": "{trackartist} inserts “Artist - ” only if it differs from the album artist (compilations) or the track belongs to no album."
+ "{trackartist} setzt „Interpret - “ nur ein, wenn er vom Albuminterpreten abweicht (Sampler) oder der Titel zu keinem Album gehört.": "{trackartist} inserts “Artist - ” only if it differs from the album artist (compilations) or the track belongs to no album.",
+ "„{0}“ läuft gerade und wird umbenannt, sobald ein anderer Titel spielt.": "“{0}” is playing right now and will be renamed as soon as another track plays.",
+ "„{0}“ wurde jetzt umbenannt bzw. einsortiert.": "“{0}” has now been renamed or organized."
 }
