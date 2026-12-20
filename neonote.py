@@ -1702,7 +1702,7 @@ _setup_tls()
 
 MB_URL = "https://musicbrainz.org/ws/2/"
 CAA_URL = "https://coverartarchive.org/"
-USER_AGENT = f"NeoNote/{APP_VERSION} ( Linux-Musikplayer )"
+USER_AGENT = f"NeoNote/{APP_VERSION} ( https://github.com/RembrandtZ4/NeoNote-Media-Player )"   # MusicBrainz verlangt eine Kontaktangabe
 _mb_lock = threading.Lock()
 _mb_last = [0.0]
 UNKNOWN = ("", "Unbekanntes Genre", "Unbekanntes Album", "Unbekannter Interpret")
