@@ -1164,5 +1164,9 @@
  "Deezer antwortet mit Fehler {0}.": "Deezer ответил ошибкой {0}.",
  "Deezer ist gerade ausgelastet. Bitte später noch einmal versuchen.": "Deezer сейчас перегружен. Попробуйте позже.",
  "Deezer liefert Cover, Titel, Jahr und Genre, aber keine MusicBrainz-Kennungen und keine genauen Ausgaben. NeoNote übernimmt dort nur Alben, deren Name, Interpret und Titelanzahl passen.": "Deezer даёт обложки, названия, год и жанр, но без идентификаторов MusicBrainz и точных изданий. NeoNote берёт только альбомы, у которых совпадают название, исполнитель и число треков.",
- "Keine Verbindung zu Deezer ({0}).": "Нет связи с Deezer ({0})."
+ "Keine Verbindung zu Deezer ({0}).": "Нет связи с Deezer ({0}).",
+ "Bei der Suche für ein einzelnes Album stehen die Deezer-Treffer zusätzlich unter denen von MusicBrainz.": "При поиске отдельного альбома результаты Deezer показываются под результатами MusicBrainz.",
+ "Quelle": "Источник",
+ "Suche bei MusicBrainz und Deezer …": "Поиск в MusicBrainz и Deezer …",
+ "Titel, Jahr, Genre und Titelnummern werden durch die Angaben des gewählten Treffers ersetzt.": "Названия, год, жанр и номера треков будут заменены данными выбранного результата."
 }

@@ -15747,7 +15747,8 @@ class SettingsDialog(QDialog):
         self.o_deezer.setChecked(opts["deezer"])
         ov.addWidget(self.o_deezer)
         dzh = QLabel(tr_("Deezer liefert Cover, Titel, Jahr und Genre, aber keine MusicBrainz-Kennungen und keine genauen "
-                         "Ausgaben. NeoNote übernimmt dort nur Alben, deren Name, Interpret und Titelanzahl passen."))
+                         "Ausgaben. NeoNote übernimmt dort nur Alben, deren Name, Interpret und Titelanzahl passen.") + " " +
+                     tr_("Bei der Suche für ein einzelnes Album stehen die Deezer-Treffer zusätzlich unter denen von MusicBrainz."))
         dzh.setObjectName("hint"); dzh.setWordWrap(True)
         ov.addWidget(dzh)
         ov.addSpacing(6)
@@ -16758,7 +16759,7 @@ class SettingsDialog(QDialog):
 
 
 class LookupDialog(QDialog):
-    """Albuminformationen bei MusicBrainz suchen und übernehmen."""
+    """Albuminformationen bei MusicBrainz (und Deezer) suchen und übernehmen."""
 
     def __init__(self, win, album):
         super().__init__(win)
@@ -16781,11 +16782,12 @@ class LookupDialog(QDialog):
 
         split = QSplitter(Qt.Horizontal)
         self.res = QTreeWidget()
-        self.res.setHeaderLabels([tr_("Album"), tr_("Interpret"), tr_("Jahr"), tr_("Land"), tr_("Titel"), tr_("Format"), tr_("Label"), tr_("Treffer")])
+        self.res.setHeaderLabels([tr_("Album"), tr_("Interpret"), tr_("Jahr"), tr_("Land"), tr_("Titel"), tr_("Format"),
+                                  tr_("Label"), tr_("Treffer"), tr_("Quelle")])
         self.res.setRootIsDecorated(False); self.res.setAlternatingRowColors(True)
         hh = self.res.header()
         hh.setStretchLastSection(False)
-        for c, wdt in ((0, 230), (1, 130), (2, 45), (3, 40), (4, 40), (5, 70), (7, 55)):
+        for c, wdt in ((0, 230), (1, 130), (2, 45), (3, 40), (4, 40), (5, 70), (7, 55), (8, 90)):
             hh.setSectionResizeMode(c, QHeaderView.Interactive); hh.resizeSection(c, wdt)
         hh.setSectionResizeMode(6, QHeaderView.Stretch)
         self.res.currentItemChanged.connect(lambda cur, _p: cur and self._select(cur))
@@ -16805,7 +16807,7 @@ class LookupDialog(QDialog):
         orow = QHBoxLayout()
         self.r_fill = QRadioButton(tr_("Nur fehlende Angaben ergänzen")); self.r_fill.setChecked(True)
         self.r_over = QRadioButton(tr_("Vorhandene Angaben überschreiben"))
-        self.r_over.setToolTip(tr_("Titel, Jahr, Genre und Titelnummern werden durch die Angaben von MusicBrainz ersetzt."))
+        self.r_over.setToolTip(tr_("Titel, Jahr, Genre und Titelnummern werden durch die Angaben des gewählten Treffers ersetzt."))
         has_cover = (cover_path(album['key'])).exists()
         self.c_cover = QCheckBox(tr_("Cover übernehmen") if not has_cover else tr_("Vorhandenes Cover ersetzen"))
         self.c_cover.setChecked(not has_cover)
@@ -16842,23 +16844,50 @@ class LookupDialog(QDialog):
         self.gen += 1
         self.res.clear(); self.tl.clear(); self.info.setText(""); self.cov.setPixmap(QPixmap()); self.cov.setText("—")
         self.release = None; self.bapply.setEnabled(False)
-        self.status.setText(tr_("Suche bei MusicBrainz …"))
+        use_dz = self.win.online_opts()["deezer"]
+        self.status.setText(tr_("Suche bei MusicBrainz und Deezer …") if use_dz else tr_("Suche bei MusicBrainz …"))
         a, b = self.e_album.text().strip(), self.e_artist.text().strip()
-        self._run(lambda: mb_search(a, b) or mb_search(a, b, fuzzy=True), self._results)
 
-    def _results(self, results):
+        def find():
+            """Beide Quellen fragen. Fällt eine aus, reichen die Treffer der anderen; der Grund kommt in den Status."""
+            mb, dz, note = [], [], ""
+            try:
+                mb = mb_search(a, b) or mb_search(a, b, fuzzy=True)
+            except OnlineError as e:
+                if not use_dz:
+                    raise
+                note = str(e)
+            if use_dz:
+                try:
+                    dz = dz_search(a, b)
+                except OnlineError as e:
+                    if note:
+                        raise OnlineError(f"{note} {e}")
+                    note = str(e)
+            return mb, dz, note
+        self._run(find, self._results)
+
+    def _results(self, res):
+        mb, dz, note = res
+        self.src_note = note                 # z. B. „MusicBrainz ist gerade ausgelastet“ – bleibt im Status sichtbar
+        results = mb + dz
         n = len(self.album["tracks"])
         for r in results:
-            it = QTreeWidgetItem([r["title"], r["artist"], r["year"], r["country"], str(r["tracks"]),
-                                  r["format"], r["label"], f"{r['score']} %"])
-            it.setData(0, Qt.UserRole, r["id"]); it.setData(1, Qt.UserRole, r["rgid"])
+            src = "Deezer" if r.get("source") == "deezer" else "MusicBrainz"
+            it = QTreeWidgetItem([r["title"], r["artist"], r.get("year", ""), r.get("country", ""), str(r["tracks"]),
+                                  r.get("format") or r.get("type", ""), r.get("label", ""), f"{r['score']} %", src])
+            it.setData(0, Qt.UserRole, r["id"]); it.setData(1, Qt.UserRole, r.get("rgid", ""))
+            it.setData(8, Qt.UserRole, r.get("source", "mb"))
             if r["tracks"] == n:
                 f = it.font(4); f.setBold(True); it.setFont(4, f)
             self.res.addTopLevelItem(it)
         if not results:
-            self.status.setText(tr_("Keine Treffer. Ändere Album- oder Interpretennamen und suche erneut."))
+            none = tr_("Keine Treffer. Ändere Album- oder Interpretennamen und suche erneut.")
+            self.status.setText(f"{note} {none}" if note else none)
             return
-        self.status.setText(tr_("{0} Treffer. Fett gedruckte Titelanzahl = passt zu deinem Album ({1} Titel).").format(len(results), n))
+        text = tr_("{0} Treffer. Fett gedruckte Titelanzahl = passt zu deinem Album ({1} Titel).").format(len(results), n)
+        self.status.setText(f"{note} {text}" if note else text)
+        # bester Treffer: erst MusicBrainz (genauer), dann Deezer, sonst der erste
         best = next((i for i, r in enumerate(results) if r["tracks"] == n and r["score"] >= 80), 0)
         self.res.setCurrentItem(self.res.topLevelItem(best))
 
@@ -16869,7 +16898,13 @@ class LookupDialog(QDialog):
         self.cov.setPixmap(QPixmap()); self.cov.setText(tr_("Lade …")); self.tl.clear(); self.info.setText("")
         self.status.setText(tr_("Lade Details …"))
         mbid, rgid = it.data(0, Qt.UserRole), it.data(1, Qt.UserRole)
-        self._run(lambda: (mb_release(mbid), caa_cover(mbid, rgid)), self._details)
+        if it.data(8, Qt.UserRole) == "deezer":
+            def load():
+                rel = dz_release(mbid)
+                return rel, dz_cover(rel)
+            self._run(load, self._details)
+        else:
+            self._run(lambda: (mb_release(mbid), caa_cover(mbid, rgid)), self._details)
 
     def _details(self, res):
         rel, cover = res
@@ -16899,7 +16934,9 @@ class LookupDialog(QDialog):
             parts.append(tr_("{0} von {1} Titeln werden ergänzt bzw. geändert").format(len(ch), len(self.album['tracks'])))
         if cover:
             parts.append(tr_("das Cover wird übernommen"))
-        self.status.setText((", ".join(parts) + ".") if parts else tr_("Es gibt nichts zu ergänzen – alle Angaben sind schon vorhanden."))
+        text = (", ".join(parts) + ".") if parts else tr_("Es gibt nichts zu ergänzen – alle Angaben sind schon vorhanden.")
+        note = getattr(self, "src_note", "")
+        self.status.setText(f"{note} {text}" if note else text)
         self.bapply.setEnabled(bool(parts))
 
     def apply(self):
