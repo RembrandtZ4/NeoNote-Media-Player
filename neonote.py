@@ -1955,6 +1955,24 @@ def dz_lookup(album):
     return dz_release(hit["id"]) if hit else None
 
 
+_JUNK_BRACKET = re.compile(r"\s*[\(\[\{][^\)\]\}]*(?:www\.|https?:|\.(?:com|net|org|ru|de|info|to|me|cc|biz|io|club|su)\b)"
+                           r"[^\)\]\}]*[\)\]\}]", re.I)
+_JUNK_SITE = re.compile(r"\s*[-–|]?\s*(?:www\.)?[\w-]+\.(?:com|net|org|ru|info|biz|club|su)\s*$", re.I)
+
+
+def clean_title(title, artist=""):
+    """Titel ohne typischen Download-Ballast: „Interpret - “ davor, „(seite.com)“ dahinter, „03 - “ als Nummer."""
+    t = _JUNK_BRACKET.sub("", title or "")
+    t = _JUNK_SITE.sub("", t)
+    t = re.sub(r"^\s*\d{1,3}\s*[-–.)]\s+", "", t)                  # „03 - Titel“, „03. Titel“
+    for a in {artist, disp(artist)} - {""}:
+        m = re.match(re.escape(a) + r"\s*[-–—:]\s+", t, re.I)
+        if m:
+            t = t[m.end():]
+            break
+    return t.strip() or (title or "").strip()
+
+
 def plan_changes(album, rel, overwrite=False):
     """Vergleicht die lokalen Titel mit dem MusicBrainz-Album. Ergebnis: {pfad: {feld: wert}}."""
     flat = rel["tracks"]
@@ -1963,17 +1981,18 @@ def plan_changes(album, rel, overwrite=False):
     changes = {}
     for i, t in enumerate(local):
         r = None
+        ct = clean_title(t["title"], t.get("artist", "")).lower()     # zum Vergleichen ohne „Interpret - …(seite.com)“
+        dirty = ct != t["title"].strip().lower()
         if t.get("track"):
             r = next((x for x in flat if x["pos"] == t["track"] and (x["disc"] == t.get("disc", 1) or not multi)), None)
-            if r and not overwrite and SequenceMatcher(None, r["title"].lower(), t["title"].lower()).ratio() < 0.35 \
+            if r and not overwrite and SequenceMatcher(None, r["title"].lower(), ct).ratio() < 0.35 \
                     and t["title"] != Path(t["path"]).stem:
                 r = None   # Nummer passt, Titel aber gar nicht – lieber über den Namen suchen
         if r is None and len(flat) == len(local) and not any(x.get("track") for x in local):
             r = flat[i]
         if r is None:
-            best = max(flat, key=lambda x: SequenceMatcher(None, x["title"].lower(), t["title"].lower()).ratio(),
-                       default=None)
-            if best and SequenceMatcher(None, best["title"].lower(), t["title"].lower()).ratio() >= 0.6:
+            best = max(flat, key=lambda x: SequenceMatcher(None, x["title"].lower(), ct).ratio(), default=None)
+            if best and SequenceMatcher(None, best["title"].lower(), ct).ratio() >= 0.6:
                 r = best
         ch = {}
 
@@ -1987,7 +2006,8 @@ def plan_changes(album, rel, overwrite=False):
             want("track", r["pos"], not t.get("track"))
             if multi:
                 want("disc", r["disc"], t.get("disc", 1) == 1 and r["disc"] != 1)
-            want("title", r["title"], t["title"] == Path(t["path"]).stem)
+            # ein Titel mit Download-Ballast gilt als fehlend und wird auch beim reinen Ergänzen ersetzt
+            want("title", r["title"], t["title"] == Path(t["path"]).stem or dirty)
         if ch:
             changes[t["path"]] = ch
     return changes
@@ -19410,7 +19430,8 @@ class MainWindow(QMainWindow):
             if a["title"] in UNKNOWN:
                 continue
             if (not (cover_path(a['key'])).exists() or not a["year"]
-                    or a["genre"] in UNKNOWN or any(not t.get("track") for t in a["tracks"])):
+                    or a["genre"] in UNKNOWN or any(not t.get("track") for t in a["tracks"])
+                    or any(clean_title(t["title"], t.get("artist", "")) != t["title"].strip() for t in a["tracks"])):
                 out.append(a)
         return out
 
