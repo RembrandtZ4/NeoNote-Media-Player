@@ -29,6 +29,7 @@
 - **Genauere Visualisierungen:** 20 Frequenzbänder statt 9, automatische Aussteuerung (leise und laute Titel füllen das Bild gleich gut) und Takterkennung; Balken und Wellen zeigen jetzt die echte Musik ohne künstliches Wackeln und laufen mit 60 Bildern pro Sekunde.
 
 ### Behobene Fehler
+- **Öffnen aus dem Dateimanager war langsam (Beta 2 und 3):** Lief NeoNote schon, dauerte es mehrere Sekunden, bis eine aus Dolphin oder einem anderen Dateimanager geöffnete Datei spielte – der neue Start wartete auf die laufende Instanz, als würde sie gerade beendet. Jetzt wartet er nur noch, wenn die vorige Instanz wirklich beendet.
 - **Videos in virtuellen Maschinen auf dem Kopf:** Mit virtuellen und Software-Grafiktreibern (z. B. llvmpipe, virgl, VMware) standen Videos auf dem Kopf. NeoNote erkennt sie jetzt. Für andere Treiber, die sich falsch melden, gibt es unter Einstellungen ▸ Video die neue Option „Videobild umdrehen“.
 - **Flatpak: keine Startverzögerung** durch die Prüfung auf eine noch beendende Instanz – in der Flatpak-Sandbox greift sie nicht.
 - **Performance-Modus unter Windows:** Das Auslesen der Videobilder im Hintergrund scheiterte bei manchen Qt-Versionen an einem falschen Timer-Aufruf, NeoNote las dann auf dem langsameren direkten Weg.

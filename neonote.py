@@ -25353,9 +25353,15 @@ def wait_for_previous_instance(limit=8.0):
         # und ihre Nummer (meist 2) gehört hier einem anderen Prozess – Warten hieße bei jedem Start 8 s Verzögerung
         return
     try:
-        head = (DATA_DIR / "crash-current.log").read_text(encoding="utf-8", errors="replace")[:400]
+        log = (DATA_DIR / "crash-current.log").read_text(encoding="utf-8", errors="replace")
     except OSError:
         return
+    # Nur warten, wenn die alte Instanz wirklich gerade beendet. Läuft sie normal weiter (der häufige Fall: Datei
+    # aus dem Dateimanager öffnen, die neue Instanz reicht sie nur weiter), wäre jedes Warten verlorene Zeit –
+    # das kostete hier bis zu 8 Sekunden je geöffneter Datei.
+    if "  Beenden: " not in log or CLEAN_EXIT_MARK in log:
+        return
+    head = log[:400]
     m = re.search(r"\(Prozess (\d+)\)", head)
     pid = int(m.group(1)) if m else 0
     end = time.monotonic() + limit
