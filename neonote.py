@@ -3832,6 +3832,13 @@ class MpvBackend(QObject):
                     # OpenGL statt Direct3D 11: Auf alten Karten (GT 610) zeigte D3D11 die Farben flau, während
                     # dieselbe Karte mit OpenGL – wie bei der normalen Ausgabe – richtig färbt. Bildrate gleich gut.
                     opts["gpu_api"] = "opengl"
+                    # …aber nur mit kopierenden Decodern: die direkte Übergabe DXVA2→OpenGL (NV_DX_interop) ließ
+                    # NeoNote auf der GT 610 abstürzen. Kopieren kostet wenig – das teure Zurücklesen bleibt weg.
+                    copy = {"auto": "auto-copy", "auto-safe": "auto-copy-safe", "yes": "auto-copy"}
+                    opts["hwdec"] = ",".join(
+                        copy.get(h, h if h in ("no", "") or h.endswith("-copy") else h + "-copy")
+                        for h in str(hwdec).split(","))
+                    opts["hwdec"] = ",".join(dict.fromkeys(opts["hwdec"].split(",")))   # doppelte weg
 
                 if os.environ.get("NEONOTE_GPU_SW"):           # nur für Tests ohne Grafikkarte (Xvfb)
                     opts["gpu_sw"] = "yes"
