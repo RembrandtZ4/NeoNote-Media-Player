@@ -3828,6 +3828,10 @@ class MpvBackend(QObject):
                 # Direkte Ausgabe (wie VLC): mpv zeichnet mit D3D11/OpenGL selbst in ein natives Fenster. Kein
                 # Zurücklesen in den Arbeitsspeicher – auf sehr alten Grafikkarten der einzige flüssige Weg.
                 opts.update(vo="gpu", wid=int(wid), force_window="no")
+                if IS_WIN and not os.environ.get("NEONOTE_DIRECT_D3D11"):
+                    # OpenGL statt Direct3D 11: Auf alten Karten (GT 610) zeigte D3D11 die Farben flau, während
+                    # dieselbe Karte mit OpenGL – wie bei der normalen Ausgabe – richtig färbt. Bildrate gleich gut.
+                    opts["gpu_api"] = "opengl"
 
                 if os.environ.get("NEONOTE_GPU_SW"):           # nur für Tests ohne Grafikkarte (Xvfb)
                     opts["gpu_sw"] = "yes"
@@ -11828,7 +11832,7 @@ class MpvVideoRenderer(QObject):
             if res == 0x911B and not block:                    # TIMEOUT_EXPIRED: gleich noch einmal schauen
                 self._inflight = (fence, pbo, w, h, t0, tries + 1)
                 self.gl.doneCurrent()
-                QTimer.singleShot(0, Qt.PreciseTimer, self._collect)
+                QTimer.singleShot(0, self._collect)     # 0 ms: läuft sofort nach den anstehenden Ereignissen
                 return
             self._inflight = None
             P["glDeleteSync"](fence)
