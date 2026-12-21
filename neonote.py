@@ -3828,18 +3828,12 @@ class MpvBackend(QObject):
                 # Direkte Ausgabe (wie VLC): mpv zeichnet mit D3D11/OpenGL selbst in ein natives Fenster. Kein
                 # Zurücklesen in den Arbeitsspeicher – auf sehr alten Grafikkarten der einzige flüssige Weg.
                 opts.update(vo="gpu", wid=int(wid), force_window="no")
-                if IS_WIN and not os.environ.get("NEONOTE_DIRECT_D3D11"):
-                    # OpenGL statt Direct3D 11: Auf alten Karten (GT 610) zeigte D3D11 die Farben flau, während
-                    # dieselbe Karte mit OpenGL – wie bei der normalen Ausgabe – richtig färbt. Bildrate gleich gut.
-                    opts["gpu_api"] = "opengl"
-                    # …aber nur mit kopierenden Decodern: die direkte Übergabe DXVA2→OpenGL (NV_DX_interop) ließ
-                    # NeoNote auf der GT 610 abstürzen. Kopieren kostet wenig – das teure Zurücklesen bleibt weg.
-                    copy = {"auto": "auto-copy", "auto-safe": "auto-copy-safe", "yes": "auto-copy"}
-                    opts["hwdec"] = ",".join(
-                        copy.get(h, h if h in ("no", "") or "-copy" in h else h + "-copy")
-                        for h in str(hwdec).split(","))
-                    opts["hwdec"] = ",".join(dict.fromkeys(opts["hwdec"].split(",")))   # doppelte weg
-
+                if IS_WIN:
+                    # Direct3D 11 – aber DXVA2 nur kopierend: Die direkte Übergabe DXVA2→D3D11 rechnet die Farben im
+                    # Treiber um (StretchRect) und zeigte sie auf der GT 610 flau; mit OpenGL stürzte sie ab.
+                    # dxva2-copy färbt richtig und kostet wenig – das teure Zurücklesen jedes Bildes bleibt weg.
+                    opts["hwdec"] = ",".join(dict.fromkeys(
+                        "dxva2-copy" if h == "dxva2" else h for h in str(hwdec).split(",")))
                 if os.environ.get("NEONOTE_GPU_SW"):           # nur für Tests ohne Grafikkarte (Xvfb)
                     opts["gpu_sw"] = "yes"
         if os.environ.get("NEONOTE_AO"):
