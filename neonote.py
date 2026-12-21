@@ -12921,6 +12921,7 @@ class VideoView(QWidget, LyricsPainter):
         if self.win.np_mode:
             m.addAction(tr_("Zur Bibliothek"), self.win.exit_np_mode)
         m.addAction(make_icon("gear", 14), tr_("Einstellungen…"), lambda: self.win.open_settings())
+        m.addAction(tr_("Protokoll anzeigen…"), self.win.show_log)      # schnell an Fehlerdetails, z. B. bei Videos
 
     def contextMenuEvent(self, e):
         if self.has_video or not self.win.cur:
