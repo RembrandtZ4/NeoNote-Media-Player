@@ -5,6 +5,7 @@
 ## Nächste Version (in Arbeit)
 
 ### Verbesserungen
+- **Protokoll „Immer im Vordergrund“** sowie **Minimieren und Maximieren für das Einstellungsfenster.**
 - **Protokoll aus „Wird gespielt“:** Ein Rechtsklick in „Wird gespielt“ (auch auf ein Video) bietet jetzt „Protokoll anzeigen…“.
 - **Direkte Videoausgabe für sehr alte Grafikkarten:** neue Option unter Einstellungen ▸ Video ▸ Videoausgabe. Mit „Direkt“ zeichnet mpv das Video wie VLC selbst auf der Grafikkarte, ohne Umweg über NeoNote – deutlich sparsamer, für Rechner, auf denen Videos selbst im Performance-Modus noch ruckeln. Die Steuerleiste liegt dann unter dem Bild; im Vollbild blendet sie wie gewohnt aus. Klappt es auf einem Rechner nicht, schaltet NeoNote von selbst zurück. Reicht der Performance-Modus nicht, weist NeoNote einmal auf die Option hin.
 - **„Bibliothek prüfen“ findet uneinheitliche CD-Nummern:** Ein neuer Abschnitt zeigt einzelne Titel, deren CD-Nummer vom Rest ihres Albums abweicht (meist, weil sie in der Datei fehlt) und die deshalb an der falschen Stelle stehen. „CD-Nummer angleichen“ korrigiert die angehakten; Strg+Z macht es rückgängig. Echte Alben mit mehreren CDs bleiben unberührt.

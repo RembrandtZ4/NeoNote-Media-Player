@@ -9653,6 +9653,13 @@ class LogDialog(QDialog):
         bb = QDialogButtonBox()
         self.copy = bb.addButton(tr_("Alles kopieren"), QDialogButtonBox.ActionRole)
         folder = bb.addButton(tr_("Ordner öffnen"), QDialogButtonBox.ActionRole)
+        self.top = bb.addButton(tr_("Immer im Vordergrund"), QDialogButtonBox.ActionRole)
+        self.top.setCheckable(True)
+        self.top.setToolTip(tr_("Protokoll über allen Fenstern halten – praktisch, während man im Player etwas ausprobiert"))
+        if QGuiApplication.platformName() == "wayland":
+            self.top.setEnabled(False)
+            self.top.setToolTip(tr_("Unter Wayland legt nur der Desktop fest, was obenauf liegt (meist über Alt+Leertaste)."))
+        self.top.toggled.connect(self._set_top)
         bb.addButton(tr_("Schließen"), QDialogButtonBox.RejectRole).clicked.connect(self.close)
         self.copy.clicked.connect(self._copy)
         folder.clicked.connect(lambda: QDesktopServices.openUrl(QUrl.fromLocalFile(str(DATA_DIR))))
@@ -9690,6 +9697,21 @@ class LogDialog(QDialog):
         self.box.appendPlainText(text)
         if at_end:
             sb.setValue(sb.maximum())
+
+    def showEvent(self, e):
+        super().showEvent(e)
+        if not getattr(self, "_top_init", False):        # gemerkte Wahl beim ersten Anzeigen übernehmen
+            self._top_init = True
+            if self.top.isEnabled() and QSettings(APP_NAME, APP_NAME).value("log/on_top", False, type=bool):
+                QTimer.singleShot(0, lambda: self.top.setChecked(True))
+
+    def _set_top(self, on):
+        QSettings(APP_NAME, APP_NAME).setValue("log/on_top", bool(on))
+        if not win_topmost(self, on):                   # Linux/X11: über das Fensterflag (Fenster wird neu gezeigt)
+            geo = self.geometry()
+            self.setWindowFlag(Qt.WindowStaysOnTopHint, bool(on))
+            self.setGeometry(geo)
+            self.show(); self.raise_()
 
     def _copy(self):
         QApplication.clipboard().setText(self.box.toPlainText())
@@ -15886,6 +15908,7 @@ class SettingsDialog(QDialog):
         super().__init__(win)
         self._after_show = []                  # Langsames (Geräte, Registry) erst nach dem Öffnen laden
         self.win = win
+        self.setWindowFlags(self.windowFlags() | Qt.WindowMinMaxButtonsHint)
         self.setWindowTitle(tr_("Einstellungen"))
         self.setMinimumSize(480, 360)
         self.resize(820, 640)                  # Startgröße – kleiner ziehen geht (Reiter scrollen dann)

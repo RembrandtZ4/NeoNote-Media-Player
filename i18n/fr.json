@@ -1195,5 +1195,8 @@
  "Direkt (für sehr alte Grafikkarten)": "Directe (pour les très vieilles cartes graphiques)",
  "Normal (empfohlen)": "Normale (recommandé)",
  "Unter Wayland nicht verfügbar – NeoNote müsste das Videofenster selbst platzieren können.": "Indisponible sous Wayland – NeoNote devrait pouvoir placer lui-même la fenêtre vidéo.",
- "„Direkt“: mpv zeichnet das Video selbst auf der Grafikkarte, wie VLC – ohne den Umweg über NeoNote. Das ist deutlich sparsamer und hilft, wenn Videos selbst im Performance-Modus noch ruckeln. Dafür liegt die Steuerleiste unter dem Bild statt darüber. Wirkt sofort.": "« Directe » : mpv dessine lui-même la vidéo sur la carte graphique, comme VLC – sans passer par NeoNote. C'est bien plus léger et aide quand les vidéos saccadent même en mode performance. En contrepartie, la barre de commandes se trouve sous l'image au lieu de dessus. Effet immédiat."
+ "„Direkt“: mpv zeichnet das Video selbst auf der Grafikkarte, wie VLC – ohne den Umweg über NeoNote. Das ist deutlich sparsamer und hilft, wenn Videos selbst im Performance-Modus noch ruckeln. Dafür liegt die Steuerleiste unter dem Bild statt darüber. Wirkt sofort.": "« Directe » : mpv dessine lui-même la vidéo sur la carte graphique, comme VLC – sans passer par NeoNote. C'est bien plus léger et aide quand les vidéos saccadent même en mode performance. En contrepartie, la barre de commandes se trouve sous l'image au lieu de dessus. Effet immédiat.",
+ "Immer im Vordergrund": "Toujours au premier plan",
+ "Protokoll über allen Fenstern halten – praktisch, während man im Player etwas ausprobiert": "Garder le journal au-dessus de toutes les fenêtres – pratique pendant qu'on essaie quelque chose dans le lecteur",
+ "Unter Wayland legt nur der Desktop fest, was obenauf liegt (meist über Alt+Leertaste).": "Sous Wayland, seul le bureau décide de ce qui reste au premier plan (généralement via Alt+Espace)."
 }
