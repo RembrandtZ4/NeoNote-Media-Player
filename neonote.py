@@ -3828,6 +3828,7 @@ class MpvBackend(QObject):
                 # Direkte Ausgabe (wie VLC): mpv zeichnet mit D3D11/OpenGL selbst in ein natives Fenster. Kein
                 # Zurücklesen in den Arbeitsspeicher – auf sehr alten Grafikkarten der einzige flüssige Weg.
                 opts.update(vo="gpu", wid=int(wid), force_window="no")
+
                 if os.environ.get("NEONOTE_GPU_SW"):           # nur für Tests ohne Grafikkarte (Xvfb)
                     opts["gpu_sw"] = "yes"
         if os.environ.get("NEONOTE_AO"):
@@ -3844,6 +3845,16 @@ class MpvBackend(QObject):
                 try:
                     with _MPV_LIFE:
                         self.m = mpv.MPV(**opts, **extra)
+                    if self.direct and IS_WIN:
+                        # Ausgabe fest in 8 Bit sRGB: „auto“ wählt je nach Treiber ein 10-Bit- oder HDR-Format, das
+                        # Windows mit SDR-Inhalt flau (verwaschen) zusammensetzt. Einzeln setzen – ältere mpv kennen
+                        # nicht jede Option, und eine unbekannte beim Anlegen ließe gar kein Video zu.
+                        for k, v in (("d3d11-output-format", "rgba8"), ("d3d11-output-csp", "srgb"),
+                                     ("target-colorspace-hint", "no")):
+                            try:
+                                self.m[k] = v
+                            except Exception:
+                                pass
                     for k, v in (("network-timeout", "15"), ("audio-fallback-to-null", "yes")):
                         try:        # Radio/Netz: nicht ewig auf einen Sender warten; ohne Tonausgabe weiterlaufen
                             self.m[k] = v       # (sonst springt jeder Titel sofort weiter – wirkt wie ein Hänger)
@@ -19818,8 +19829,17 @@ class MainWindow(QMainWindow):
                 api = getattr(m, "current_gpu_context", "") or ""
             except Exception:
                 late, api = 0, ""
+            try:                               # Farbangaben, einmal je Video – hilft bei „Farben verwaschen“
+                vp = m.video_params or {}
+                col = (f", Farben {vp.get('colormatrix', '?')}/{vp.get('colorlevels', '?')}/"
+                       f"{vp.get('primaries', '?')}/{vp.get('gamma', '?')}")
+                col = "" if col == getattr(self, "_vt_col", None) else col
+                if col:
+                    self._vt_col = col
+            except Exception:
+                col = ""
             crash_note(f"Video-Takt (direkt): mpv verworfen +{drops - self._vt[1]}, verspätet gesamt {late}, "
-                       f"{fps:.0f} fps, Ausgabe {api or 'gpu'}, Decoder {dec}")
+                       f"{fps:.0f} fps, Ausgabe {api or 'gpu'}, Decoder {dec}{col}")
             self._vt = (now, drops); st[:] = [0, 0.0, 0.0, 0.0]
             return
         n, paint, gap = st[0], st[1], st[2]
