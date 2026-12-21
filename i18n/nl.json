@@ -1198,5 +1198,7 @@
  "„Direkt“: mpv zeichnet das Video selbst auf der Grafikkarte, wie VLC – ohne den Umweg über NeoNote. Das ist deutlich sparsamer und hilft, wenn Videos selbst im Performance-Modus noch ruckeln. Dafür liegt die Steuerleiste unter dem Bild statt darüber. Wirkt sofort.": "„Direct”: mpv tekent de video zelf op de videokaart, zoals VLC – zonder de omweg via NeoNote. Dat is veel zuiniger en helpt als video's zelfs in de prestatiemodus nog haperen. Daardoor staat de bedieningsbalk onder het beeld in plaats van erover. Werkt meteen.",
  "Immer im Vordergrund": "Altijd op voorgrond",
  "Protokoll über allen Fenstern halten – praktisch, während man im Player etwas ausprobiert": "Het logboek boven alle vensters houden – handig terwijl je iets in de speler uitprobeert",
- "Unter Wayland legt nur der Desktop fest, was obenauf liegt (meist über Alt+Leertaste).": "Onder Wayland bepaalt alleen het bureaublad wat bovenop blijft (meestal via Alt+Spatie)."
+ "Unter Wayland legt nur der Desktop fest, was obenauf liegt (meist über Alt+Leertaste).": "Onder Wayland bepaalt alleen het bureaublad wat bovenop blijft (meestal via Alt+Spatie).",
+ "Videobild umdrehen (falls Videos auf dem Kopf stehen)": "Videobeeld omdraaien (als video's ondersteboven staan)",
+ "Manche Grafiktreiber melden die Bildausrichtung falsch – etwa in virtuellen Maschinen. Wirkt sofort.": "Sommige grafische stuurprogramma's geven de beeldoriëntatie verkeerd door – bijvoorbeeld in virtuele machines. Werkt meteen."
 }

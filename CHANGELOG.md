@@ -29,6 +29,8 @@
 - **More precise visualizations:** 20 frequency bands instead of 9, automatic level adjustment (quiet and loud tracks fill the picture equally) and beat detection; bars and waves now show the real music without artificial wobble and run at 60 frames per second.
 
 ### Bug fixes
+- **Videos upside down in virtual machines:** with virtual and software graphics drivers (e.g. llvmpipe, virgl, VMware) videos were shown upside down. NeoNote now recognizes them. For other drivers that report incorrectly there is a new option under Settings ▸ Video: “Flip the video picture”.
+- **Flatpak: no start delay** from the check for a still-closing previous instance – it doesn't apply inside the Flatpak sandbox.
 - **Performance mode on Windows:** reading video frames back in the background failed with some Qt versions because of a wrong timer call, so NeoNote fell back to the slower direct readback.
 - **No false safe mode after a quick restart:** starting NeoNote again while the previous instance was still closing made it look like a crash – NeoNote then started in safe mode and both wrote into the same log. Now the new start briefly waits for the old one. The log also names the steps when closing takes unusually long.
 - **Renaming the track that is playing:** “Rename and organize files” silently skipped the track currently playing. Now NeoNote says so and renames it automatically as soon as another track plays; undo covers it too.

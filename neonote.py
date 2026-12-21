@@ -11790,14 +11790,22 @@ class MpvVideoRenderer(QObject):
             # Ausrichtung: Mesa (Linux, Wine) hat GL_MESA_framebuffer_flip_y – damit dreht mpv den Puffer selbst um,
             # und das gilt auch fürs Auslesen. Andere Treiber (NVIDIA, AMD, Intel unter Windows) haben das nicht;
             # dort kommt mit flip_y=True das Bild auf dem Kopf an.
-            self._flip = gl.hasExtension(b"GL_MESA_framebuffer_flip_y")
-            if os.environ.get("NEONOTE_VIDEO_FLIP") in ("0", "1"):
-                self._flip = os.environ["NEONOTE_VIDEO_FLIP"] == "1"
             try:
                 f = gl.functions()
                 renderer = f.glGetString(0x1F01) or ""          # GL_RENDERER
             except Exception:
                 renderer = ""
+            self._flip = gl.hasExtension(b"GL_MESA_framebuffer_flip_y")
+            # Virtuelle und Software-Treiber (VM, Xvfb) melden die Erweiterung, drehen aber nicht mit – dort stand
+            # das Video auf dem Kopf (Debian-VM unter GNOME)
+            if self._flip and re.search(r"llvmpipe|softpipe|virgl|virtio|svga3d|vmware|virtualbox|qxl|zink",
+                                        renderer, re.I):
+                self._flip = False
+            self._flip_auto = self._flip
+            if QSettings(APP_NAME, APP_NAME).value("video/flip_fix", False, type=bool):
+                self._flip = not self._flip                          # Nutzer: „Bild steht auf dem Kopf“
+            if os.environ.get("NEONOTE_VIDEO_FLIP") in ("0", "1"):
+                self._flip = os.environ["NEONOTE_VIDEO_FLIP"] == "1"
             gl.doneCurrent()
             crash_note(f"mpv-Video: OpenGL bereit ({gl.format().majorVersion()}.{gl.format().minorVersion()}, "
                        f"{renderer}, flip_y={self._flip}, asynchron={'ja' if self._pbo else 'nein'})")
@@ -11808,6 +11816,12 @@ class MpvVideoRenderer(QObject):
                 QTimer.singleShot(0, self.on_fail)
             return
         self.backend.render_ready(self.ctx)
+
+    def set_flip_fix(self, on):
+        """Einstellung „Videobild umdrehen“ – wirkt sofort ab dem nächsten Bild."""
+        if self.ctx is not None and not os.environ.get("NEONOTE_VIDEO_FLIP"):
+            self._flip = (not self._flip_auto) if on else self._flip_auto
+            self._on_update()
 
     @staticmethod
     def _pbo_funcs(gl):
@@ -16762,6 +16776,12 @@ class SettingsDialog(QDialog):
             self.v_output.setEnabled(False)
             ow = QLabel(tr_("Unter Wayland nicht verfügbar – NeoNote müsste das Videofenster selbst platzieren können."))
             ow.setObjectName("hint"); ow.setWordWrap(True); v.addWidget(ow)
+        self.v_flip = QCheckBox(tr_("Videobild umdrehen (falls Videos auf dem Kopf stehen)"))
+        self.v_flip.setToolTip(tr_("Manche Grafiktreiber melden die Bildausrichtung falsch – etwa in virtuellen "
+                                   "Maschinen. Wirkt sofort."))
+        self.v_flip.setChecked(st.value("video/flip_fix", False, type=bool))
+        self.v_flip.toggled.connect(lambda on: (st.setValue("video/flip_fix", on), win.video.gl.set_flip_fix(on)))
+        v.addWidget(self.v_flip)
         v.addSpacing(8)
         v.addWidget(QLabel(tr_("<b>Hardwarebeschleunigung</b>")))
         g = QGridLayout(); g.setHorizontalSpacing(12); g.setVerticalSpacing(6)
@@ -25328,6 +25348,10 @@ def wait_for_previous_instance(limit=8.0):
     """Wird NeoNote gleich nach dem Schließen wieder gestartet, kann die alte Instanz noch beim Beenden sein. Dann
     kurz auf sie warten: sonst sähe ihr Protokoll wie ein Absturz aus (falscher sicherer Modus) und beide schrieben
     durcheinander ins selbe Protokoll."""
+    if FLATPAK_ID:
+        # Jede Flatpak-Instanz hat ihren eigenen Prozess-Namensraum: Die alte ist von hier aus nicht zu sehen,
+        # und ihre Nummer (meist 2) gehört hier einem anderen Prozess – Warten hieße bei jedem Start 8 s Verzögerung
+        return
     try:
         head = (DATA_DIR / "crash-current.log").read_text(encoding="utf-8", errors="replace")[:400]
     except OSError:
