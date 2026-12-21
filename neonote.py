@@ -19383,6 +19383,7 @@ class MainWindow(QMainWindow):
 
     def run_job(self, fn, ok, fail=None):
         j = Job(fn, self)
+        j.name = getattr(fn, "__qualname__", "")      # fürs Protokoll, falls das Beenden auf sie warten muss
         self._jobs.add(j)
         j.done.connect(ok)
         j.failed.connect(fail or self.flash)
@@ -24079,6 +24080,13 @@ class MainWindow(QMainWindow):
             return
         crash_note(f"Beenden: {why}")
         t_quit = time.perf_counter()
+        slow, t_step = [], [time.perf_counter()]
+
+        def step(name):                        # Schritte über 150 ms merken – fürs Protokoll
+            now = time.perf_counter()
+            if now - t_step[0] > 0.15:
+                slow.append(f"{name} {(now - t_step[0]) * 1000:.0f} ms")
+            t_step[0] = now
         # Übergabe-Kanal sofort schließen: ein neuer Start während des Herunterfahrens wartete sonst auf diese
         # Instanz (die nicht mehr antwortet) und kam erst nach ihrem Ende – jetzt startet er gleich selbst
         srv = getattr(self, "_ipc_server", None)
@@ -24099,16 +24107,20 @@ class MainWindow(QMainWindow):
             self._log_dlg.close()
         if getattr(self, "tray", None):
             self.tray.hide()
+        step("Fenster")
         self.save_session()
+        step("Sitzung")
         # zuletzt geöffnete Ansicht merken (Fenstergröße schon oben, vor dem Ausblenden)
         if self.state and not str(self.state).startswith(("search", "np", "playing")):
             self.settings.setValue("session/view", self.state)
         self._save_history()
         if self.mpris:
             self.mpris.stop()
+        step("Verlauf")
         t_mpv = time.perf_counter()
         self.player.shutdown()
         t_mpv = time.perf_counter() - t_mpv
+        t_step[0] = time.perf_counter()
         if self.covers.loader is not None:
             self.covers.loader.stop()
         if IS_WIN and self._update_file and Path(self._update_file).exists():   # „beim Beenden installieren“
@@ -24118,17 +24130,25 @@ class MainWindow(QMainWindow):
         self.settings.setValue("trackview/header", self.tracks.header().saveState())
         self._hist_flush(); self.listen.save()
         self.stats.save()
+        step("Speichern")
         if self.batch:
             self.batch.requestInterruption(); self.batch.wait(3000)
+            step("Online-Suche")
         if getattr(self, "rg_job", None):                    # bricht ab, ohne ein halbes Album zu schreiben
             self.rg_job.requestInterruption(); self.rg_job.wait(4000)
+            step("ReplayGain")
         for j in list(self._jobs):
-            j.wait(3000)
+            if j.isRunning():
+                j.wait(3000)
+                step(f"Hintergrundaufgabe {getattr(j, 'name', '') or type(j).__name__}")
         if self.scanner:
             self.scanner.requestInterruption(); self.scanner.wait(2000)
+            step("Ordner-Scan")
         if getattr(self, "_cover_up", None) is not None and self._cover_up.isRunning():
             self._cover_up.requestInterruption(); self._cover_up.wait(2000)   # macht beim nächsten Start weiter
-        crash_note(f"Beenden dauerte {(time.perf_counter() - t_quit) * 1000:.0f} ms (mpv {t_mpv * 1000:.0f} ms)")
+            step("Cover")
+        crash_note(f"Beenden dauerte {(time.perf_counter() - t_quit) * 1000:.0f} ms (mpv {t_mpv * 1000:.0f} ms)"
+                   + (" – langsam: " + ", ".join(slow) if slow else ""))
         super().closeEvent(e)
 
 
@@ -25214,7 +25234,7 @@ def setup_crash_log():
             except OSError:
                 pass
         fh = open(cur, "w", encoding="utf-8", buffering=1)
-        fh.write(f"{head}\nStart am {time.strftime('%Y-%m-%d %H:%M:%S')}\n")
+        fh.write(f"{head}\nStart am {time.strftime('%Y-%m-%d %H:%M:%S')} (Prozess {os.getpid()})\n")
         faulthandler.enable(fh, all_threads=True)
         globals()["_CRASH_FH"] = fh               # offen halten, solange NeoNote läuft
 
@@ -25233,10 +25253,48 @@ CLEAN_EXIT_MARK = "– sauber beendet –"
 SAFE_MODE = False          # sicherer Modus: ohne Hardware-Video, Weichzeichner und Mediensteuerung (nur diese Sitzung)
 
 
+def _pid_alive(pid):
+    if pid <= 0 or pid == os.getpid():
+        return False
+    if IS_WIN:
+        import ctypes
+        k = ctypes.windll.kernel32
+        h = k.OpenProcess(0x1000 | 0x00100000, False, pid)          # QUERY_LIMITED_INFORMATION | SYNCHRONIZE
+        if not h:
+            return False
+        try:
+            return k.WaitForSingleObject(h, 0) == 0x102                # WAIT_TIMEOUT → läuft noch
+        finally:
+            k.CloseHandle(h)
+    try:
+        os.kill(pid, 0)
+        return True
+    except ProcessLookupError:
+        return False
+    except OSError:
+        return True
+
+
+def wait_for_previous_instance(limit=8.0):
+    """Wird NeoNote gleich nach dem Schließen wieder gestartet, kann die alte Instanz noch beim Beenden sein. Dann
+    kurz auf sie warten: sonst sähe ihr Protokoll wie ein Absturz aus (falscher sicherer Modus) und beide schrieben
+    durcheinander ins selbe Protokoll."""
+    try:
+        head = (DATA_DIR / "crash-current.log").read_text(encoding="utf-8", errors="replace")[:400]
+    except OSError:
+        return
+    m = re.search(r"\(Prozess (\d+)\)", head)
+    pid = int(m.group(1)) if m else 0
+    end = time.monotonic() + limit
+    while _pid_alive(pid) and time.monotonic() < end:
+        time.sleep(0.1)
+
+
 def safe_mode_wanted(settings):
     """Sicher starten? Ja, wenn gewünscht – oder wenn der letzte Start kurz danach unerwartet endete."""
     if os.environ.get("NEONOTE_SAFE") or "--safe" in sys.argv or settings.value("system/safe_mode", False, type=bool):
         return "gewünscht"
+    wait_for_previous_instance()
     if not settings.value("crash/early", False, type=bool):
         return ""
     try:
@@ -25437,7 +25495,8 @@ def main():
     app.lastWindowClosed.connect(lambda: crash_note("Letztes Fenster geschlossen → Qt beendet NeoNote"))
     app.aboutToQuit.connect(lambda: (s.remove("crash/early"), mark_clean_exit()))
     app.commitDataRequest.connect(lambda *_: (s.remove("crash/early"), mark_clean_exit("Abmelden/Herunterfahren")))
-    crash_note(f"Videodecoder: {os.environ.get('QT_FFMPEG_DECODING_HW_DEVICE_TYPES', 'automatisch')}")
+    hwt = os.environ.get('QT_FFMPEG_DECODING_HW_DEVICE_TYPES', 'automatisch')
+    crash_note(f"Videodecoder: {'nur Software' if hwt.strip(', ') == '' else hwt}")
     if not IS_WIN:
         crash_note(f"Anzeige: {QGuiApplication.platformName()}, Sitzung {os.environ.get('XDG_SESSION_TYPE', '?')}, "
                    f"Desktop {os.environ.get('XDG_CURRENT_DESKTOP', '?')}, DISPLAY={'ja' if os.environ.get('DISPLAY') else 'nein'}"

@@ -27,6 +27,7 @@
 - **Genauere Visualisierungen:** 20 Frequenzbänder statt 9, automatische Aussteuerung (leise und laute Titel füllen das Bild gleich gut) und Takterkennung; Balken und Wellen zeigen jetzt die echte Musik ohne künstliches Wackeln und laufen mit 60 Bildern pro Sekunde.
 
 ### Behobene Fehler
+- **Kein falscher sicherer Modus nach schnellem Neustart:** Wurde NeoNote wieder gestartet, während die vorige Instanz noch beim Beenden war, sah das wie ein Absturz aus – NeoNote startete dann im sicheren Modus, und beide schrieben ins selbe Protokoll. Jetzt wartet der neue Start kurz auf den alten. Dauert das Beenden ungewöhnlich lange, nennt das Protokoll außerdem die Schritte.
 - **Umbenennen des laufenden Titels:** „Dateien umbenennen und einsortieren“ hat den gerade spielenden Titel stillschweigend ausgelassen. Jetzt sagt NeoNote Bescheid und benennt ihn automatisch um, sobald ein anderer Titel spielt; „Rückgängig“ erfasst ihn mit.
 - **Online-Suche nennt den Grund:** Bricht die Suche nach fehlenden Tags und Covern ab, sagt NeoNote jetzt, warum (z. B. Zeitüberschreitung, Name nicht auflösbar, Fehlercode von MusicBrainz), statt immer nur „keine Verbindung“ zu melden. Jede fehlgeschlagene Anfrage steht außerdem im Protokoll.
 - **Dateispeicherort öffnen:** NeoNote friert nicht mehr kurz ein, wenn der Dateimanager erst noch starten muss. Die Anfrage wird jetzt abgeschickt, ohne auf die Antwort zu warten.
