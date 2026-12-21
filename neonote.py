@@ -3836,7 +3836,7 @@ class MpvBackend(QObject):
                     # NeoNote auf der GT 610 abstürzen. Kopieren kostet wenig – das teure Zurücklesen bleibt weg.
                     copy = {"auto": "auto-copy", "auto-safe": "auto-copy-safe", "yes": "auto-copy"}
                     opts["hwdec"] = ",".join(
-                        copy.get(h, h if h in ("no", "") or h.endswith("-copy") else h + "-copy")
+                        copy.get(h, h if h in ("no", "") or "-copy" in h else h + "-copy")
                         for h in str(hwdec).split(","))
                     opts["hwdec"] = ",".join(dict.fromkeys(opts["hwdec"].split(",")))   # doppelte weg
 
