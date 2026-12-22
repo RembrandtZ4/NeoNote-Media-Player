@@ -61,6 +61,7 @@ Planned ideas for upcoming versions. The focus is on **Linux** (KDE Plasma). The
 - [x] **Direct video output for very old graphics cards** – mpv draws straight into the window like VLC, without detours
 
 ## Next (1.5)
+- [ ] **Update right from the settings** – an “Update now” button next to “Check for updates”, with progress, instead of only in the bar at the top of the main window
 - [ ] **Flathub** listing
 - [ ] **AUR package** – install with `yay -S neonote`
 - [ ] **winget** – install on Windows with `winget install NeoNote`, without the SmartScreen warning; new versions are added automatically
@@ -159,6 +160,7 @@ Geplante Ideen für kommende Versionen. Der Schwerpunkt liegt auf **Linux** (KDE
 - [x] **Direkte Videoausgabe für sehr alte Grafikkarten** – mpv zeichnet wie VLC direkt ins Fenster, ohne Umwege
 
 ## Als Nächstes (1.5)
+- [ ] **Direkt aus den Einstellungen aktualisieren** – Button „Jetzt aktualisieren“ neben „Nach Updates suchen“, mit Fortschritt, statt nur in der Leiste oben im Hauptfenster
 - [ ] **Aufnahme in Flathub**
 - [ ] **AUR-Paket** – Installation mit `yay -S neonote`
 - [ ] **winget** – Installation unter Windows mit `winget install NeoNote`, ohne SmartScreen-Warnung; neue Versionen werden automatisch eingetragen
