@@ -61,6 +61,11 @@
     <control>keyboard</control>
   </supports>
   <releases>
+    <release version="1.4" date="2026-12-23">
+      <description>
+        <p>Listening statistics with an animated year in review, seven new visualizations, the album cover as background, a customizable "Now playing" view, ReplayGain calculation, Deezer as a fallback for tags and covers, a performance mode and direct output for videos on older computers, and a much faster start.</p>
+      </description>
+    </release>
     <release version="1.3.5" date="2026-12-10">
       <description>
         <p>Drag tracks, albums and artists onto the playlist panel, a quick output-device button, rearrangeable control buttons, bug reports by email, independent playlist/info/lyrics panels, faster settings and smoother maximizing on KDE.</p>

@@ -49,7 +49,7 @@ Planned ideas for upcoming versions. The focus is on **Linux** (KDE Plasma). The
 - [x] **Report bugs by email or on GitHub** – no account needed
 - [x] Playlist, info and lyrics can be shown independently, faster settings, smoother maximizing on KDE
 
-## Next (1.4) – in beta
+## Version 1.4 – released 2026-12-23
 - [x] **New visualizations** – modern styles in the album colors (spectrum, ring around the cover, aurora, particles, wave ribbon) and spectacular GPU effects (light tunnel, liquid, kaleidoscope); MilkDrop presets via projectM may follow later
 - [x] **Album cover as background** – the current cover, blurred behind the glass and fading into the next one on track change; alternatively your own photo
 - [x] **Customizable “Now playing”** – cover size and shape, reflection, lyrics left or right, choice of visualization
@@ -59,11 +59,11 @@ Planned ideas for upcoming versions. The focus is on **Linux** (KDE Plasma). The
 - [x] **Listening stats with an animated year in review** – top artists, tracks and albums, listening time, favourite month, your listening type
 - [x] **Performance mode for videos on older computers** – switches on by itself when a video stutters
 - [x] **Direct video output for very old graphics cards** – mpv draws straight into the window like VLC, without detours
+
+## Next (1.5)
 - [ ] **Flathub** listing
 - [ ] **AUR package** – install with `yay -S neonote`
 - [ ] **winget** – install on Windows with `winget install NeoNote`, without the SmartScreen warning; new versions are added automatically
-
-## Version 1.5
 - [ ] **Native Wayland on KDE** as an experimental setting, with KDE's own blur (sharper with fractional scaling, correct cursor when dragging)
 
 ## Later
@@ -147,7 +147,7 @@ Geplante Ideen für kommende Versionen. Der Schwerpunkt liegt auf **Linux** (KDE
 - [x] **Fehler per E-Mail oder auf GitHub melden** – ohne Konto
 - [x] Wiedergabeliste, Infos und Songtexte unabhängig einblendbar, schnellere Einstellungen, flüssigeres Maximieren unter KDE
 
-## Als Nächstes (1.4) – in der Beta
+## Version 1.4 – erschienen am 23.12.2026
 - [x] **Neue Visualisierungen** – moderne Stile in den Farben des Albumcovers (Spektrum, Ring ums Cover, Aurora, Partikel, Wellenband) und spektakuläre Effekte auf der Grafikkarte (Lichttunnel, Flüssigkeit, Kaleidoskop); MilkDrop-Effekte über projectM folgen eventuell später
 - [x] **Albumcover als Hintergrund** – das aktuelle Cover weichgezeichnet hinter dem Glas, das beim Titelwechsel weich ins nächste überblendet; alternativ ein eigenes Foto
 - [x] **„Wird gespielt“ gestalten** – Größe und Form des Covers, Spiegelung, Songtext links oder rechts, Visualisierung wählen
@@ -157,11 +157,11 @@ Geplante Ideen für kommende Versionen. Der Schwerpunkt liegt auf **Linux** (KDE
 - [x] **Hörstatistik mit animiertem Jahresrückblick** – Top-Interpreten, -Titel und -Alben, Hörzeit, Lieblingsmonat, dein Hörtyp
 - [x] **Performance-Modus für Videos auf älteren Rechnern** – schaltet sich von selbst ein, wenn ein Video ruckelt
 - [x] **Direkte Videoausgabe für sehr alte Grafikkarten** – mpv zeichnet wie VLC direkt ins Fenster, ohne Umwege
+
+## Als Nächstes (1.5)
 - [ ] **Aufnahme in Flathub**
 - [ ] **AUR-Paket** – Installation mit `yay -S neonote`
 - [ ] **winget** – Installation unter Windows mit `winget install NeoNote`, ohne SmartScreen-Warnung; neue Versionen werden automatisch eingetragen
-
-## Version 1.5
 - [ ] **Natives Wayland unter KDE** als experimentelle Einstellung, mit dem Weichzeichner von KDE (schärfer bei krummer Skalierung, richtiger Mauszeiger beim Ziehen)
 
 ## Später

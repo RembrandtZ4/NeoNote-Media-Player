@@ -2,7 +2,7 @@
 
 🇬🇧 [English](CHANGELOG.md) | 🇩🇪 **Deutsch**
 
-## Nächste Version (in Arbeit)
+## 1.4 – 23.12.2026
 
 ### Verbesserungen
 - **Protokoll „Immer im Vordergrund“** sowie **Minimieren und Maximieren für das Einstellungsfenster.**
@@ -29,13 +29,7 @@
 - **Genauere Visualisierungen:** 20 Frequenzbänder statt 9, automatische Aussteuerung (leise und laute Titel füllen das Bild gleich gut) und Takterkennung; Balken und Wellen zeigen jetzt die echte Musik ohne künstliches Wackeln und laufen mit 60 Bildern pro Sekunde.
 
 ### Behobene Fehler
-- **Öffnen aus dem Dateimanager war langsam (Beta 2 und 3):** Lief NeoNote schon, dauerte es mehrere Sekunden, bis eine aus Dolphin oder einem anderen Dateimanager geöffnete Datei spielte – der neue Start wartete auf die laufende Instanz, als würde sie gerade beendet. Jetzt wartet er nur noch, wenn die vorige Instanz wirklich beendet.
 - **Videos unter Linux mit Mesa-Grafiktreibern auf dem Kopf:** NeoNote drehte das Bild abhängig von einer Treiberfunktion, die damit gar nichts zu tun hat. Aufgefallen ist es in einer virtuellen Maschine, es kann aber auch AMD- und Intel-Grafik betreffen. Die Ausrichtung ist jetzt bei jedem Treiber gleich.
-- **Klassik behält ihre Satznummern:** Beim Bereinigen von Titeln entfernt die Online-Suche Nummern wie „1. Allegro“ nicht mehr.
-- **Vorsichtigere Deezer-Treffer:** Alben ohne bekannten Interpreten werden nicht mehr bei Deezer gesucht, und Alben, die nur aus Sonderzeichen bestehen („÷“, „=“), nicht mehr verwechselt.
-- **Rückgängig nach dem Umbenennen:** Wurde nur der laufende Titel umbenannt, konnte „Rückgängig“ auch die vorherige Umbenennung mit zurücknehmen.
-- **Flatpak: keine Startverzögerung** durch die Prüfung auf eine noch beendende Instanz – in der Flatpak-Sandbox greift sie nicht.
-- **Performance-Modus unter Windows:** Das Auslesen der Videobilder im Hintergrund scheiterte bei manchen Qt-Versionen an einem falschen Timer-Aufruf, NeoNote las dann auf dem langsameren direkten Weg.
 - **Kein falscher sicherer Modus nach schnellem Neustart:** Wurde NeoNote wieder gestartet, während die vorige Instanz noch beim Beenden war, sah das wie ein Absturz aus – NeoNote startete dann im sicheren Modus, und beide schrieben ins selbe Protokoll. Jetzt wartet der neue Start kurz auf den alten. Dauert das Beenden ungewöhnlich lange, nennt das Protokoll außerdem die Schritte.
 - **Umbenennen des laufenden Titels:** „Dateien umbenennen und einsortieren“ hat den gerade spielenden Titel stillschweigend ausgelassen. Jetzt sagt NeoNote Bescheid und benennt ihn automatisch um, sobald ein anderer Titel spielt; „Rückgängig“ erfasst ihn mit.
 - **Online-Suche nennt den Grund:** Bricht die Suche nach fehlenden Tags und Covern ab, sagt NeoNote jetzt, warum (z. B. Zeitüberschreitung, Name nicht auflösbar, Fehlercode von MusicBrainz), statt immer nur „keine Verbindung“ zu melden. Jede fehlgeschlagene Anfrage steht außerdem im Protokoll.

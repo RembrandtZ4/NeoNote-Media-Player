@@ -2,7 +2,7 @@
 
 🇬🇧 **English** | 🇩🇪 [Deutsch](CHANGELOG.de.md)
 
-## Next version (in progress)
+## 1.4 – 2026-12-23
 
 ### Improvements
 - **Log “Always on top”** and **minimize and maximize for the settings window.**
@@ -29,13 +29,7 @@
 - **More precise visualizations:** 20 frequency bands instead of 9, automatic level adjustment (quiet and loud tracks fill the picture equally) and beat detection; bars and waves now show the real music without artificial wobble and run at 60 frames per second.
 
 ### Bug fixes
-- **Opening files from the file manager was slow (Beta 2 and 3):** with NeoNote already running, a file opened from Dolphin or another file manager took several seconds to start playing – the new start waited for the running instance as if it were closing. It now waits only when the previous instance is really closing.
 - **Videos upside down on Linux with Mesa graphics drivers:** NeoNote flipped the picture depending on a driver feature that has nothing to do with it. This was noticed in a virtual machine, but it can also affect AMD and Intel graphics. The orientation is now the same with every driver.
-- **Classical music keeps its movement numbers:** when cleaning up titles, the online search no longer removes numbers like “1. Allegro”.
-- **More careful Deezer matches:** albums without a known artist are no longer looked up on Deezer, and albums named only with symbols (“÷”, “=”) are no longer mixed up.
-- **Undo after renaming:** if only the playing track was renamed, undo could also revert the previous renaming.
-- **Flatpak: no start delay** from the check for a still-closing previous instance – it doesn't apply inside the Flatpak sandbox.
-- **Performance mode on Windows:** reading video frames back in the background failed with some Qt versions because of a wrong timer call, so NeoNote fell back to the slower direct readback.
 - **No false safe mode after a quick restart:** starting NeoNote again while the previous instance was still closing made it look like a crash – NeoNote then started in safe mode and both wrote into the same log. Now the new start briefly waits for the old one. The log also names the steps when closing takes unusually long.
 - **Renaming the track that is playing:** “Rename and organize files” silently skipped the track currently playing. Now NeoNote says so and renames it automatically as soon as another track plays; undo covers it too.
 - **Online search shows the reason:** When the search for missing tags and covers stops, NeoNote now says why (e.g. timeout, name lookup failed, MusicBrainz error code) instead of always reporting “no connection”. Each failed lookup is also written to the log.
