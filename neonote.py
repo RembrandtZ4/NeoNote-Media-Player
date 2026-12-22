@@ -1893,14 +1893,18 @@ def _dz_norm(s):
 
 
 def _dz_sim(a, b):
-    a, b = _dz_norm(a), _dz_norm(b)
+    na, nb = _dz_norm(a), _dz_norm(b)
+    if not na or not nb:                     # nur Sonderzeichen („÷“, „=“): unverändert vergleichen
+        return 1.0 if (a or "").strip() == (b or "").strip() else 0.0
+    a, b = na, nb
     return 1.0 if a == b else SequenceMatcher(None, a, b).ratio()
 
 
 def dz_search(album, artist):
     """Album bei Deezer suchen. Ergebnis wie bei mb_search, „score“ aus der Ähnlichkeit von Titel und Interpret."""
     known = artist and artist not in UNKNOWN
-    q = f'album:"{album}"' + (f' artist:"{artist}"' if known else "")
+    qa, qi = (album or "").replace('"', " "), (artist or "").replace('"', " ")    # Anführungszeichen beenden die Suche
+    q = f'album:"{qa}"' + (f' artist:"{qi}"' if known else "")
     data = dz_get("search/album", q=q, limit=25) or {}
     if not data.get("data") and known:                     # erweiterte Suche zu streng → einfache Suche
         data = dz_get("search/album", q=f"{artist} {album}", limit=25) or {}
@@ -1951,20 +1955,24 @@ def dz_cover(rel):
 
 def dz_lookup(album):
     """Bester sicherer Deezer-Treffer für ein lokales Album (oder None)."""
+    if not album["artist"] or album["artist"] in UNKNOWN:
+        return None                          # ohne Interpret wäre „Greatest Hits“ reine Glückssache
     hit = pick_match(dz_search(album["title"], album["artist"]), len(album["tracks"]))
     return dz_release(hit["id"]) if hit else None
 
 
 _JUNK_BRACKET = re.compile(r"\s*[\(\[\{][^\)\]\}]*(?:www\.|https?:|\.(?:com|net|org|ru|de|info|to|me|cc|biz|io|club|su)\b)"
                            r"[^\)\]\}]*[\)\]\}]", re.I)
-_JUNK_SITE = re.compile(r"\s*[-–|]?\s*(?:www\.)?[\w-]+\.(?:com|net|org|ru|info|biz|club|su)\s*$", re.I)
+_JUNK_SITE = re.compile(r"(?:\s*[-–|]\s*(?:www\.)?|\s+www\.)[\w-]+\.(?:com|net|org|ru|info|biz|club|su)\s*$", re.I)
 
 
-def clean_title(title, artist=""):
-    """Titel ohne typischen Download-Ballast: „Interpret - “ davor, „(seite.com)“ dahinter, „03 - “ als Nummer."""
+def clean_title(title, artist="", compare=False):
+    """Titel ohne typischen Download-Ballast: „Interpret - “ davor, „(seite.com)“ dahinter, „03 - “ als Nummer.
+    compare=True nur zum Vergleichen: auch „1. Allegro“ → „Allegro“. Geschrieben wird das nie, denn bei Klassik
+    gehört die Nummer zum Titel."""
     t = _JUNK_BRACKET.sub("", title or "")
     t = _JUNK_SITE.sub("", t)
-    t = re.sub(r"^\s*\d{1,3}\s*[-–.)]\s+", "", t)                  # „03 - Titel“, „03. Titel“
+    t = re.sub(r"^\s*\d{1,3}\s*[-–.)]\s+" if compare else r"^\s*(?:0\d{1,2}\s*[-–.)]|\d{1,3}\s*[-–])\s+", "", t)
     for a in {artist, disp(artist)} - {""}:
         m = re.match(re.escape(a) + r"\s*[-–—:]\s+", t, re.I)
         if m:
@@ -1981,8 +1989,8 @@ def plan_changes(album, rel, overwrite=False):
     changes = {}
     for i, t in enumerate(local):
         r = None
-        ct = clean_title(t["title"], t.get("artist", "")).lower()     # zum Vergleichen ohne „Interpret - …(seite.com)“
-        dirty = ct != t["title"].strip().lower()
+        ct = clean_title(t["title"], t.get("artist", ""), compare=True).lower()   # ohne „Interpret - …(seite.com)“
+        dirty = clean_title(t["title"], t.get("artist", "")) != t["title"].strip()
         if t.get("track"):
             r = next((x for x in flat if x["pos"] == t["track"] and (x["disc"] == t.get("disc", 1) or not multi)), None)
             if r and not overwrite and SequenceMatcher(None, r["title"].lower(), ct).ratio() < 0.35 \
@@ -11787,25 +11795,14 @@ class MpvVideoRenderer(QObject):
             self._pbo_fns = None if os.environ.get("NEONOTE_VIDEO_PBO") == "0" else self._pbo_funcs(gl)
             self._pbo = self._pbo_fns if (self.eco or os.environ.get("NEONOTE_VIDEO_PBO") == "1") else None
             self.ctx.update_cb = self._on_update
-            # Ausrichtung: Mesa (Linux, Wine) hat GL_MESA_framebuffer_flip_y – damit dreht mpv den Puffer selbst um,
-            # und das gilt auch fürs Auslesen. Andere Treiber (NVIDIA, AMD, Intel unter Windows) haben das nicht;
-            # dort kommt mit flip_y=True das Bild auf dem Kopf an.
+            # Ausrichtung: Wir lesen aus einem eigenen Puffer, glReadPixels beginnt mit dessen erster Zeile – mit
+            # flip_y=False ist das bei jedem Treiber die oberste Bildzeile (nachgemessen). Früher hing das an der
+            # Erweiterung GL_MESA_framebuffer_flip_y; dadurch standen Videos bei Mesa-Treibern auf dem Kopf.
+            self._flip = os.environ.get("NEONOTE_VIDEO_FLIP") == "1"
             try:
-                f = gl.functions()
-                renderer = f.glGetString(0x1F01) or ""          # GL_RENDERER
+                renderer = gl.functions().glGetString(0x1F01) or ""          # GL_RENDERER
             except Exception:
                 renderer = ""
-            self._flip = gl.hasExtension(b"GL_MESA_framebuffer_flip_y")
-            # Virtuelle und Software-Treiber (VM, Xvfb) melden die Erweiterung, drehen aber nicht mit – dort stand
-            # das Video auf dem Kopf (Debian-VM unter GNOME)
-            if self._flip and re.search(r"llvmpipe|softpipe|virgl|virtio|svga3d|vmware|virtualbox|qxl|zink",
-                                        renderer, re.I):
-                self._flip = False
-            self._flip_auto = self._flip
-            if QSettings(APP_NAME, APP_NAME).value("video/flip_fix", False, type=bool):
-                self._flip = not self._flip                          # Nutzer: „Bild steht auf dem Kopf“
-            if os.environ.get("NEONOTE_VIDEO_FLIP") in ("0", "1"):
-                self._flip = os.environ["NEONOTE_VIDEO_FLIP"] == "1"
             gl.doneCurrent()
             crash_note(f"mpv-Video: OpenGL bereit ({gl.format().majorVersion()}.{gl.format().minorVersion()}, "
                        f"{renderer}, flip_y={self._flip}, asynchron={'ja' if self._pbo else 'nein'})")
@@ -11816,12 +11813,6 @@ class MpvVideoRenderer(QObject):
                 QTimer.singleShot(0, self.on_fail)
             return
         self.backend.render_ready(self.ctx)
-
-    def set_flip_fix(self, on):
-        """Einstellung „Videobild umdrehen“ – wirkt sofort ab dem nächsten Bild."""
-        if self.ctx is not None and not os.environ.get("NEONOTE_VIDEO_FLIP"):
-            self._flip = (not self._flip_auto) if on else self._flip_auto
-            self._on_update()
 
     @staticmethod
     def _pbo_funcs(gl):
@@ -16776,12 +16767,6 @@ class SettingsDialog(QDialog):
             self.v_output.setEnabled(False)
             ow = QLabel(tr_("Unter Wayland nicht verfügbar – NeoNote müsste das Videofenster selbst platzieren können."))
             ow.setObjectName("hint"); ow.setWordWrap(True); v.addWidget(ow)
-        self.v_flip = QCheckBox(tr_("Videobild umdrehen (falls Videos auf dem Kopf stehen)"))
-        self.v_flip.setToolTip(tr_("Manche Grafiktreiber melden die Bildausrichtung falsch – etwa in virtuellen "
-                                   "Maschinen. Wirkt sofort."))
-        self.v_flip.setChecked(st.value("video/flip_fix", False, type=bool))
-        self.v_flip.toggled.connect(lambda on: (st.setValue("video/flip_fix", on), win.video.gl.set_flip_fix(on)))
-        v.addWidget(self.v_flip)
         v.addSpacing(8)
         v.addWidget(QLabel(tr_("<b>Hardwarebeschleunigung</b>")))
         g = QGridLayout(); g.setHorizontalSpacing(12); g.setVerticalSpacing(6)
@@ -19773,8 +19758,11 @@ class MainWindow(QMainWindow):
             QTimer.singleShot(600, self._resume_output_switch)
 
     def _resume_output_switch(self):
-        pos, playing = getattr(self, "_resume_after_output", (0, True))
+        state = getattr(self, "_resume_after_output", None)
         self._resume_after_output = None
+        if state is None:                    # zweimal schnell umgeschaltet: schon erledigt
+            return
+        pos, playing = state
         try:
             if pos > 1000:
                 self.player.setPosition(pos)
@@ -21600,7 +21588,7 @@ class MainWindow(QMainWindow):
         def finished(res):
             done, failed, _removed = res
             self.remap_paths(dict(done))
-            if done and not undo:
+            if not undo and (done or (held and not later)):      # auch leer beginnen, wenn alles zurückgestellt ist
                 try:
                     log = done
                     if later:                # nachgeholter Titel: zur letzten Aktion dazu, damit Rückgängig alles erfasst

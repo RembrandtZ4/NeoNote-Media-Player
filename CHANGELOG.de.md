@@ -30,7 +30,10 @@
 
 ### Behobene Fehler
 - **Öffnen aus dem Dateimanager war langsam (Beta 2 und 3):** Lief NeoNote schon, dauerte es mehrere Sekunden, bis eine aus Dolphin oder einem anderen Dateimanager geöffnete Datei spielte – der neue Start wartete auf die laufende Instanz, als würde sie gerade beendet. Jetzt wartet er nur noch, wenn die vorige Instanz wirklich beendet.
-- **Videos in virtuellen Maschinen auf dem Kopf:** Mit virtuellen und Software-Grafiktreibern (z. B. llvmpipe, virgl, VMware) standen Videos auf dem Kopf. NeoNote erkennt sie jetzt. Für andere Treiber, die sich falsch melden, gibt es unter Einstellungen ▸ Video die neue Option „Videobild umdrehen“.
+- **Videos unter Linux mit Mesa-Grafiktreibern auf dem Kopf:** NeoNote drehte das Bild abhängig von einer Treiberfunktion, die damit gar nichts zu tun hat. Aufgefallen ist es in einer virtuellen Maschine, es kann aber auch AMD- und Intel-Grafik betreffen. Die Ausrichtung ist jetzt bei jedem Treiber gleich.
+- **Klassik behält ihre Satznummern:** Beim Bereinigen von Titeln entfernt die Online-Suche Nummern wie „1. Allegro“ nicht mehr.
+- **Vorsichtigere Deezer-Treffer:** Alben ohne bekannten Interpreten werden nicht mehr bei Deezer gesucht, und Alben, die nur aus Sonderzeichen bestehen („÷“, „=“), nicht mehr verwechselt.
+- **Rückgängig nach dem Umbenennen:** Wurde nur der laufende Titel umbenannt, konnte „Rückgängig“ auch die vorherige Umbenennung mit zurücknehmen.
 - **Flatpak: keine Startverzögerung** durch die Prüfung auf eine noch beendende Instanz – in der Flatpak-Sandbox greift sie nicht.
 - **Performance-Modus unter Windows:** Das Auslesen der Videobilder im Hintergrund scheiterte bei manchen Qt-Versionen an einem falschen Timer-Aufruf, NeoNote las dann auf dem langsameren direkten Weg.
 - **Kein falscher sicherer Modus nach schnellem Neustart:** Wurde NeoNote wieder gestartet, während die vorige Instanz noch beim Beenden war, sah das wie ein Absturz aus – NeoNote startete dann im sicheren Modus, und beide schrieben ins selbe Protokoll. Jetzt wartet der neue Start kurz auf den alten. Dauert das Beenden ungewöhnlich lange, nennt das Protokoll außerdem die Schritte.
