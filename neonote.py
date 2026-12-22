@@ -9293,7 +9293,10 @@ def notes_heading(line):
     m = re.fullmatch(r"\*\*([^*]+?)\*\*:?", st) or re.fullmatch(r"#{2,4}\s+(.+?)\s*#*", st)
     if not m:
         return None
-    return re.sub(r"^[^\w]+", "", m.group(1)).strip() or None      # Emoji vorne weglassen
+    h = re.sub(r"^[^\w]+", "", m.group(1)).strip()                  # Emoji vorne weglassen
+    if re.fullmatch(r"(New|Neu) in (Beta )?[\d.]+", h):             # „Neu in 1.4“ zählt wie „Neu“
+        h = h.split()[0]
+    return h or None
 
 
 def release_notes_for_lang(body):
