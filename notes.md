@@ -12,9 +12,16 @@ English · Deutsch unten
 >
 > **Using the Flatpak beta channel?** It only receives test versions. To switch to 1.4: `flatpak install --user https://rembrandtz4.github.io/NeoNote-Media-Player/flatpak/neonote.flatpakref` – settings and library are kept.
 
-Found a bug? ☰ ▸ “Report a bug…” – by email (no account needed) or on GitHub.
+Found a bug? ☰ ▸ “Report a bug…” – by email (no account needed) or on GitHub. The complete list is in the [changelog](https://github.com/RembrandtZ4/NeoNote-Media-Player/blob/main/CHANGELOG.md).
 
-### New in 1.4
+<details><summary>Known limitations</summary>
+
+- **Direct video output** is not available under pure Wayland (NeoNote normally runs via XWayland, where it works).
+- **Windows:** while maximizing or restoring the window, the blur briefly disappears – Windows doesn't draw it during its own animation.
+
+</details>
+
+### New features
 - **Listening statistics and an animated year in review:** a new “Statistics” entry in the library shows listening time, top artists, tracks and albums with covers, and charts by month and time of day. “Year in review” turns it into animated cards to click through. The listening history stays on your computer and can be turned off under Settings ▸ Features.
 - **Visualizations in “Now playing”:** ring around the cover, aurora, particles and wave ribbon, plus three effects on the graphics card – light tunnel, liquid and kaleidoscope – in addition to bars and waves. They take their colours from the album cover and react to bass and beat.
 - **Album cover as background:** the current cover, blurred, behind the glass – or your own picture, with adjustable blur and darkening (Settings ▸ Appearance ▸ Background image).
@@ -41,12 +48,6 @@ Found a bug? ☰ ▸ “Report a bug…” – by email (no account needed) or o
 - **No false safe mode** when NeoNote is restarted quickly.
 - **Sliders** can be clicked anywhere, the **settings and log windows** can be minimized and maximized, and the second close button next to the system title bar is gone.
 
-The complete list is in the [changelog](https://github.com/RembrandtZ4/NeoNote-Media-Player/blob/main/CHANGELOG.md).
-
-### Known limitations
-- **Direct video output** is not available under pure Wayland (NeoNote normally runs via XWayland, where it works).
-- **Windows:** while maximizing or restoring the window, the blur briefly disappears – Windows doesn't draw it during its own animation.
-
 ---
 
 ## Download
@@ -61,9 +62,16 @@ The complete list is in the [changelog](https://github.com/RembrandtZ4/NeoNote-M
 >
 > **Flatpak aus dem Beta-Kanal?** Der bekommt nur Testversionen. So wechselst du auf 1.4: `flatpak install --user https://rembrandtz4.github.io/NeoNote-Media-Player/flatpak/neonote.flatpakref` – Einstellungen und Bibliothek bleiben erhalten.
 
-Einen Fehler gefunden? ☰ ▸ „Fehler melden…“ – per E-Mail (ohne Konto) oder auf GitHub.
+Einen Fehler gefunden? ☰ ▸ „Fehler melden…“ – per E-Mail (ohne Konto) oder auf GitHub. Die vollständige Liste steht im [Changelog](https://github.com/RembrandtZ4/NeoNote-Media-Player/blob/main/CHANGELOG.de.md).
 
-### Neu in 1.4
+<details><summary>Bekannte Einschränkungen</summary>
+
+- Die **direkte Videoausgabe** gibt es unter reinem Wayland nicht (NeoNote läuft normalerweise über XWayland, dort geht sie).
+- **Windows:** Beim Maximieren und Wiederherstellen verschwindet die Unschärfe kurz – Windows zeichnet sie während seiner eigenen Animation nicht.
+
+</details>
+
+### Neue Funktionen
 - **Hörstatistik und animierter Jahresrückblick:** Der neue Eintrag „Statistik“ in der Bibliothek zeigt Hörzeit, Top-Interpreten, -Titel und -Alben mit Covern sowie Diagramme nach Monat und Tageszeit. Der „Jahresrückblick“ macht daraus animierte Karten zum Durchklicken. Der Verlauf bleibt auf deinem Rechner und lässt sich unter Einstellungen ▸ Funktionen abschalten.
 - **Visualisierungen in „Wird gespielt“:** Ring ums Cover, Aurora, Partikel und Wellenband, dazu drei Effekte auf der Grafikkarte – Lichttunnel, Flüssigkeit und Kaleidoskop – neben Balken und Wellen. Sie nehmen ihre Farben aus dem Albumcover und reagieren auf Bass und Takt.
 - **Albumcover als Hintergrund:** das aktuelle Cover weichgezeichnet hinter dem Glas – oder ein eigenes Bild, mit einstellbarer Unschärfe und Abdunklung (Einstellungen ▸ Darstellung ▸ Hintergrundbild).
@@ -89,9 +97,3 @@ Einen Fehler gefunden? ☰ ▸ „Fehler melden…“ – per E-Mail (ohne Konto
 - **Die Online-Suche nennt den Grund,** wenn sie abbricht, statt immer nur „keine Verbindung“ zu melden.
 - **Kein falscher sicherer Modus,** wenn NeoNote schnell neu gestartet wird.
 - **Regler** lassen sich an jeder Stelle anklicken, **Einstellungen und Protokoll** minimieren und maximieren, und der zweite Schließen-Button neben der Titelleiste des Systems ist weg.
-
-Die vollständige Liste steht im [Changelog](https://github.com/RembrandtZ4/NeoNote-Media-Player/blob/main/CHANGELOG.de.md).
-
-### Bekannte Einschränkungen
-- Die **direkte Videoausgabe** gibt es unter reinem Wayland nicht (NeoNote läuft normalerweise über XWayland, dort geht sie).
-- **Windows:** Beim Maximieren und Wiederherstellen verschwindet die Unschärfe kurz – Windows zeichnet sie während seiner eigenen Animation nicht.
