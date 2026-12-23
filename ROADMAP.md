@@ -60,10 +60,12 @@ Planned ideas for upcoming versions. The focus is on **Linux** (KDE Plasma). The
 - [x] **Performance mode for videos on older computers** – switches on by itself when a video stutters
 - [x] **Direct video output for very old graphics cards** – mpv draws straight into the window like VLC, without detours
 
-## Next (1.5)
+## Next (1.4.1)
 - [x] **Update right from the settings** – an “Update now” button next to “Check for updates”, with progress
 - [x] **Interface size** – scale all of NeoNote evenly (text, icons, spacing), 80–150 %
 - [x] **Custom keyboard shortcuts** – every action with its own key, including new ones for volume, mute, shuffle and repeat
+
+## Easier to install (independent of the version)
 - [ ] **Flathub** listing
 - [ ] **AUR package** – install with `yay -S neonote`
 - [ ] **winget** – install on Windows with `winget install NeoNote`, without the SmartScreen warning; new versions are added automatically
@@ -158,10 +160,12 @@ Geplante Ideen für kommende Versionen. Der Schwerpunkt liegt auf **Linux** (KDE
 - [x] **Performance-Modus für Videos auf älteren Rechnern** – schaltet sich von selbst ein, wenn ein Video ruckelt
 - [x] **Direkte Videoausgabe für sehr alte Grafikkarten** – mpv zeichnet wie VLC direkt ins Fenster, ohne Umwege
 
-## Als Nächstes (1.5)
+## Als Nächstes (1.4.1)
 - [x] **Direkt aus den Einstellungen aktualisieren** – Button „Jetzt aktualisieren“ neben „Nach Updates suchen“, mit Fortschritt
 - [x] **Größe der Oberfläche** – ganz NeoNote gleichmäßig skalieren (Schrift, Symbole, Abstände), 80–150 %
 - [x] **Eigene Tastenkürzel** – jede Aktion mit eigener Taste, neu auch Lautstärke, Stumm, Zufall und Wiederholen
+
+## Einfacher installieren (unabhängig von der Version)
 - [ ] **Aufnahme in Flathub**
 - [ ] **AUR-Paket** – Installation mit `yay -S neonote`
 - [ ] **winget** – Installation unter Windows mit `winget install NeoNote`, ohne SmartScreen-Warnung; neue Versionen werden automatisch eingetragen

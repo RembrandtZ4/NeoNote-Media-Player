@@ -2,7 +2,7 @@
 
 🇬🇧 **English** | 🇩🇪 [Deutsch](CHANGELOG.de.md)
 
-## Next version (in progress)
+## 1.4.1 (in progress)
 
 ### Improvements
 - **Update right from the settings:** when a new version is found, “Update now” and “What's new?” appear right below “Check for updates” (Settings ▸ System and About), with progress. Until now they were only in the bar at the top of the main window.
