@@ -10,6 +10,11 @@
 - **Eigene Tastenkürzel:** ☰ ▸ Tastenkürzel… zeigt alle Kürzel und lässt dich sie ändern, entfernen oder zurücksetzen. Neu belegbar sind Stopp, Lauter, Leiser, Stumm, Zufall, Wiederholen und Einstellungen. Tooltips und Menüs zeigen deine eigenen Kürzel.
 
 ### Behobene Fehler
+- **Bibliothek prüfen, doppelte Titel:** Gleichnamige Titel auf verschiedenen CDs eines Albums (z. B. „Intro“ auf CD 1 und CD 2) gelten nicht mehr als doppelt. Die Häkchen in den Listen stoßen nicht mehr aneinander.
+- **Kleine Fenster:** Der Pfad oben wird zu „… › Album“ gekürzt statt abgeschnitten, die Buttons beim Internetradio rutschen untereinander, und Meldungen in „Wird gespielt“ brechen um.
+- **Lange Namen** in Überschriften, über der Wiedergabeliste, in Dialogtiteln und unten links enden jetzt mit „…“ statt abgeschnitten zu sein.
+- **Videos** zeigen nicht mehr „Unbekannter Interpret“.
+- **Helles Design:** Das Symbol zum Leeren der Suche ist sichtbar.
 - **Songtext bei Lichttunnel, Flüssigkeit und Kaleidoskop:** Diese Visualisierungen haben den Songtext komplett verdeckt. Er liegt jetzt darüber, auf weich abgedunkeltem Hintergrund.
 - **Aurora mit Songtext oder Infos:** Die Schleier laufen jetzt weich aus, statt mit einer harten Kante zu enden.
 - **Fensterecken bei krummer Skalierung wie 125 %:** Die feinen Linien in den runden Ecken sind weg (Linux).

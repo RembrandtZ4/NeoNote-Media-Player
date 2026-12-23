@@ -253,7 +253,7 @@ from PySide6.QtGui import (QVector3D, QCursor, QOpenGLContext, QOffscreenSurface
 from PySide6.QtMultimedia import QAudioOutput, QMediaMetaData, QMediaPlayer, QVideoSink
 from PySide6.QtNetwork import QLocalServer, QLocalSocket
 from PySide6.QtOpenGL import QOpenGLFramebufferObject, QOpenGLShaderProgram, QOpenGLShader, QOpenGLBuffer
-from PySide6.QtWidgets import (QSizePolicy, QPlainTextEdit, QProxyStyle, QStyleFactory, QScrollArea, QTextBrowser, QAbstractButton, QAbstractItemView, QGraphicsOpacityEffect,
+from PySide6.QtWidgets import (QBoxLayout, QToolTip, QSizePolicy, QPlainTextEdit, QProxyStyle, QStyleFactory, QScrollArea, QTextBrowser, QAbstractButton, QAbstractItemView, QGraphicsOpacityEffect,
                                QApplication, QButtonGroup, QCheckBox,
                                QColorDialog, QComboBox, QDialog,
                                QDialogButtonBox, QFileDialog, QFormLayout,
@@ -379,6 +379,12 @@ _PLACEHOLDERS = {"Verschiedene Interpreten", "Unbekannter Interpret", "Unbekannt
 def disp(text):
     """Platzhalter aus der Bibliothek („Unbekanntes Album“ …) in der eingestellten Sprache anzeigen."""
     return tr_(text) if text in _PLACEHOLDERS else text
+
+
+def artist_album(t):
+    """„Interpret – Album“ für Anzeigen; Unbekanntes fällt weg (z. B. bei Videos), solange etwas anderes da ist."""
+    parts = [disp(t[k]) for k in ("artist", "album") if t.get(k) and t[k] not in UNKNOWN]
+    return " – ".join(parts) or disp(t.get("artist") or "")
 
 
 def fmt_int(n):
@@ -1047,6 +1053,29 @@ def rounded_region(w, h, r):
     return rects
 
 
+class ElideLabel(QLabel):
+    """Einzeilige Beschriftung, die bei zu wenig Platz mit „…“ endet statt mitten im Buchstaben abzubrechen.
+    Der ganze Text steht dann im Tooltip."""
+
+    def _cut(self):
+        return self.fontMetrics().horizontalAdvance(self.text()) > self.contentsRect().width()
+
+    def paintEvent(self, e):
+        if not self.text() or not self._cut():
+            super().paintEvent(e)
+            return
+        p = QPainter(self)
+        r = self.contentsRect()
+        p.setFont(self.font()); p.setPen(self.palette().color(self.foregroundRole()))
+        p.drawText(r, int(self.alignment() | Qt.TextSingleLine), self.fontMetrics().elidedText(self.text(), Qt.ElideRight, r.width()))
+
+    def event(self, e):
+        if e.type() == QEvent.ToolTip and not self.toolTip() and self.text() and self._cut():
+            QToolTip.showText(e.globalPos(), html.escape(self.text()), self)
+            return True
+        return super().event(e)
+
+
 class GlassTitle(QFrame):
     """Titelleiste eines durchscheinenden Dialogs: Titel links, Schließen rechts, Ziehen verschiebt."""
     H = 36
@@ -1056,7 +1085,7 @@ class GlassTitle(QFrame):
         self.dlg = dlg
         self.setObjectName("glassTitle")
         lay = QHBoxLayout(self); lay.setContentsMargins(14, 0, 4, 0); lay.setSpacing(6)
-        self.lbl = QLabel(dlg.windowTitle()); self.lbl.setObjectName("glassTitleText")
+        self.lbl = ElideLabel(dlg.windowTitle()); self.lbl.setObjectName("glassTitleText")
         self.lbl.setTextFormat(Qt.PlainText)
         self.btn = QToolButton(); self.btn.setObjectName("glassClose"); self.btn.setIconSize(QSize(14, 14))
         self.btn.setIcon(make_icon("close", 14)); self.btn.setToolTip(tr_("Schließen"))
@@ -7887,6 +7916,12 @@ def find_disc_outliers(albums):
     return out
 
 
+def other_disc(a, b):
+    """Beide Titel gehören zum selben Album, liegen aber auf verschiedenen CDs – also keine doppelte Datei."""
+    return (a.get("album") not in UNKNOWN and a.get("album") == b.get("album") and a.get("akey") == b.get("akey")
+            and (a.get("disc") or 1) != (b.get("disc") or 1))
+
+
 class CheckWorker(QThread):
     done = Signal(object)
 
@@ -7908,6 +7943,8 @@ class CheckWorker(QThread):
             tl = sorted(tl, key=lambda t: t.get("length") or 0)
             cluster = [tl[0]]
             for t in tl[1:]:
+                if any(other_disc(t, c) for c in cluster):
+                    continue                              # „Intro“ auf CD 1 und CD 2 desselben Albums: gehört so
                 if abs((t.get("length") or 0) - (cluster[-1].get("length") or 0)) <= 3:
                     cluster.append(t)
                 else:
@@ -9059,6 +9096,8 @@ class CheckPage(QWidget):
         self.missing.resizeColumnToContents(1)
         for tv in (self.dups, self.tags, self.discs, self.missing):   # so hoch wie nötig, höchstens 360 px
             n = tv.topLevelItemCount()
+            if n:                                    # gilt für alle Zeilen – sonst stoßen die Häkchen aneinander
+                tv.topLevelItem(0).setSizeHint(1, QSize(0, 22))
             tv.setFixedHeight(min(360, tv.header().sizeHint().height() + 6 + n * max(20, tv.sizeHintForRow(0))))
 
     def _dups_apply(self, trash):
@@ -12379,9 +12418,10 @@ class LyricsPainter:
             msg = {"loading": tr_("Songtext wird gesucht …"), "error": tr_("Songtext konnte nicht geladen werden")}.get(
                 state, tr_("Instrumental") if ly else tr_("Kein Songtext gefunden"))
             fm = QFontMetrics(f)
-            box = QRect(a.left(), a.center().y() - fm.height(), a.width(), fm.height() + 4)
             al = Qt.AlignHCenter if centered else Qt.AlignLeft
-            p.drawText(box, al | Qt.AlignVCenter, msg)
+            mh = fm.boundingRect(QRect(0, 0, a.width(), 1000), int(al | Qt.TextWordWrap), msg).height() + 4
+            box = QRect(a.left(), a.center().y() - mh + 4, a.width(), mh)
+            p.drawText(box, int(al | Qt.AlignVCenter | Qt.TextWordWrap), msg)
             if state in ("none", "error") and not ly:
                 f2 = QFont(self.font()); p.setFont(f2); p.setPen(self._ly_col(120))
                 hint = (tr_("Keine Verbindung zu LRCLIB.") if state == "error" else
@@ -13169,7 +13209,7 @@ class VideoView(QWidget, LyricsPainter):
         if t:
             f2 = QFont(self.font()); f2.setPointSizeF(f2.pointSizeF() + 1)
             p.setFont(f2); p.setPen(QColor(255, 255, 255, 170))
-            sub = self.win.stream_title if t.get("stream") and self.win.stream_title else f"{disp(t['artist'])} – {disp(t['album'])}"
+            sub = self.win.stream_title if t.get("stream") and self.win.stream_title else artist_album(t)
             tr2 = QRect(tr.left(), tr.bottom() + 4, tr.width(), QFontMetrics(f2).height() + 4)
             p.drawText(tr2, Qt.AlignCenter, QFontMetrics(f2).elidedText(sub, Qt.ElideRight, tr2.width()))
 
@@ -13326,7 +13366,7 @@ class VideoView(QWidget, LyricsPainter):
         f2 = QFont(self.font()); f2.setPointSizeF(f2.pointSizeF() + 1)
         title = t["title"] if t else tr_("Keine Wiedergabe")
         sub = (self.win.stream_title if t and t.get("stream") and self.win.stream_title
-               else f"{disp(t['artist'])} – {disp(t['album'])}" if t else "")
+               else artist_album(t) if t else "")
         S = 0 if center_only else 56
         gap = 0 if center_only else 16
         tw = min(r.width() - 120, max(fm.horizontalAdvance(title), QFontMetrics(f2).horizontalAdvance(sub)) + 12)
@@ -13611,7 +13651,7 @@ class VideoView(QWidget, LyricsPainter):
         S = 56
         title = t["title"] if t else tr_("Keine Wiedergabe")
         sub = (self.win.stream_title if t and t.get("stream") and self.win.stream_title
-               else f"{disp(t['artist'])} – {disp(t['album'])}" if t else "")
+               else artist_album(t) if t else "")
         f2 = QFont(self.font()); f2.setPointSizeF(f2.pointSizeF() + 1)
         tw = min(r.width() - 120, max(fm.horizontalAdvance(title), QFontMetrics(f2).horizontalAdvance(sub)) + 12)
         x0 = r.center().x() - (S + 16 + tw) // 2
@@ -13696,6 +13736,19 @@ class ColorSwatch(QToolButton):
         if self.on:                                   # innerer dunkler Ring: Auswahl auch auf hellen Farben sichtbar
             p.setPen(QPen(QColor(0, 0, 0, 90), 1)); p.setBrush(Qt.NoBrush)
             p.drawEllipse(r.adjusted(1.5, 1.5, -1.5, -1.5))
+
+
+class CrumbLabel(QLabel):
+    """Pfad oben; meldet neue Breiten, damit er passend gekürzt werden kann."""
+
+    def __init__(self, fit):
+        super().__init__()
+        self._fit = fit
+
+    def resizeEvent(self, e):
+        super().resizeEvent(e)
+        if e.size().width() != e.oldSize().width():
+            self._fit()
 
 
 class TickerLabel(QLabel):
@@ -13823,7 +13876,7 @@ class MiniPlayer(QWidget):
         t = w.cur["t"] if w.cur else None
         fm = self.title.fontMetrics()
         self.title.setText(fm.elidedText(t["title"] if t else tr_("Keine Wiedergabe"), Qt.ElideRight, 290))
-        sub = (w.stream_title or tr_("Internetradio")) if t and t.get("stream") else (f"{disp(t['artist'])} – {disp(t['album'])}" if t else "")
+        sub = (w.stream_title or tr_("Internetradio")) if t and t.get("stream") else (artist_album(t) if t else "")
         self.artist.setText(self.artist.fontMetrics().elidedText(sub, Qt.ElideRight, 290))
         self.cover.setPixmap(w.covers.get_dpr(t["cover"] if t else "", 80, self.cover.devicePixelRatioF()))
         self.play.set_playing(w.player.playbackState() == QMediaPlayer.PlayingState)
@@ -14125,7 +14178,7 @@ class RadioPage(QWidget):
         super().__init__()
         self.win = win
         lay = QVBoxLayout(self); lay.setContentsMargins(18, 14, 18, 10); lay.setSpacing(10)
-        top = QHBoxLayout()
+        top = self._top = QHBoxLayout()
         badd = QPushButton(tr_("Sender hinzufügen…")); badd.clicked.connect(self.add_station)
         bimp = QPushButton(tr_("Aus Datei importieren (PLS/M3U)…")); bimp.clicked.connect(self.import_file)
         top.addWidget(badd); top.addWidget(bimp); top.addStretch()
@@ -14140,8 +14193,16 @@ class RadioPage(QWidget):
         lay.addWidget(self.list, 1)
         self.empty = QLabel(tr_("Noch keine Sender gespeichert.\nFüge einen über „Sender hinzufügen…“ hinzu "
                             "oder importiere eine .pls/.m3u-Datei."))
-        self.empty.setObjectName("dim"); self.empty.setAlignment(Qt.AlignCenter)
+        self.empty.setObjectName("dim"); self.empty.setAlignment(Qt.AlignCenter); self.empty.setWordWrap(True)
         lay.addWidget(self.empty)
+        self._top_btns = (badd, bimp)
+
+    def resizeEvent(self, e):
+        super().resizeEvent(e)
+        need = sum(b.sizeHint().width() for b in self._top_btns) + 60      # schmales Fenster: Buttons untereinander
+        d = QBoxLayout.TopToBottom if self.width() < need else QBoxLayout.LeftToRight
+        if self._top.direction() != d:
+            self._top.setDirection(d)
 
     def stations(self):
         try:
@@ -14550,7 +14611,8 @@ class TileDelegate(QStyledItemDelegate):
         f = QFont(opt.font); f.setWeight(QFont.DemiBold)
         p.setFont(f)
         txt = idx.data(Qt.DisplayRole) or ""
-        tw = p.fontMetrics().horizontalAdvance(txt)
+        tw = min(p.fontMetrics().horizontalAdvance(txt), r.width() - 60)     # sehr lange Namen: „…“ statt abgeschnitten
+        txt = p.fontMetrics().elidedText(txt, Qt.ElideRight, tw + 1)
         tr = QRect(r.left() + 12, r.top() + 10, tw + 2, r.height() - 12)
         p.setPen(T.accent)
         p.drawText(tr, Qt.AlignLeft | Qt.AlignVCenter, txt)
@@ -15559,11 +15621,12 @@ class ThemePage(QWidget):
                 win.settings.setValue("ui/scale", self.scale.currentData())
             changed = self.scale.currentData() != round(UI_FACTOR * 100) and not SAFE_MODE
             self.scale_restart.setVisible(changed and not FLATPAK_ID)
-            self.scale_hint.setText(tr_("Die neue Größe gilt nach einem Neustart von NeoNote.") if changed else "")
+            form.setRowVisible(self.scale_hint, changed)
+        form.addRow(tr_("Größe der Oberfläche"), srow)
+        self.scale_hint.setText(tr_("Die neue Größe gilt nach einem Neustart von NeoNote."))
+        form.addRow("", self.scale_hint)
         self.scale.currentIndexChanged.connect(scale_changed)
         scale_changed()
-        form.addRow(tr_("Größe der Oberfläche"), srow)
-        form.addRow("", self.scale_hint)
         self.lang = QComboBox()
         for code, name in LANGUAGES:
             self.lang.addItem(tr_(name) if code == "auto" else name, code)
@@ -15577,11 +15640,12 @@ class ThemePage(QWidget):
         def lang_changed(_i):
             win.settings.setValue("ui/lang", self.lang.currentData())
             self.lang_restart.setVisible(not FLATPAK_ID)
-            self.lang_hint.setText(tr_("Die neue Sprache gilt nach einem Neustart von NeoNote."))
+            form.setRowVisible(self.lang_hint, True)
         self.lang.currentIndexChanged.connect(lang_changed)
         form.addRow(tr_("Sprache"), lrow)
         self.lang_hint = QLabel(""); self.lang_hint.setObjectName("hint"); self.lang_hint.setWordWrap(True)
-        form.addRow("", self.lang_hint)
+        self.lang_hint.setText(tr_("Die neue Sprache gilt nach einem Neustart von NeoNote."))
+        form.addRow("", self.lang_hint); form.setRowVisible(self.lang_hint, False)
         reset = QPushButton(tr_("Standardfarben"))
         reset.clicked.connect(self._defaults)
         form.addRow("", reset)
@@ -17910,6 +17974,9 @@ class MainWindow(QMainWindow):
         self.btn_repeat.setIcon(make_icon("repeat1" if self.repeat == 2 else "repeat", 20))
         self.btn_mute.setIcon(make_icon(self._vol_icon(), 20))
         self.search_act.setIcon(make_icon("search", 16, T.dim))
+        clr = self.search.findChild(QAction, "_q_qlineeditclearaction")   # „×“ von Qt ist weiß – im hellen Design unsichtbar
+        if clr is not None:
+            clr.setIcon(make_icon("close", 16, T.dim))
         if hasattr(self, "video"):
             self.video.refresh_icons(); self.video.update()
         if getattr(self, "lyrics_panel", None):
@@ -20358,7 +20425,7 @@ class MainWindow(QMainWindow):
         tl = QHBoxLayout(top); tl.setContentsMargins(8, 7, 6, 7); tl.setSpacing(4)
         self.btn_back = self._icon_btn("chev_left", 16, tr_("Zurück (Alt+←)"), self.go_back, obj="navbtn")
         self.btn_fwd = self._icon_btn("chev_right", 16, tr_("Vor (Alt+→)"), self.go_forward, obj="navbtn")
-        self.crumb = QLabel(); self.crumb.setObjectName("crumb"); self.crumb.setTextFormat(Qt.RichText)
+        self.crumb = CrumbLabel(self._fit_crumbs); self.crumb.setObjectName("crumb"); self.crumb.setTextFormat(Qt.RichText)
         self.crumb.linkActivated.connect(self.navigate)
         self.search = QLineEdit(); self.search.setObjectName("search"); self.search.setPlaceholderText(tr_("Suchen"))
         self.search_act = self.search.addAction(make_icon("search", 16), QLineEdit.TrailingPosition)
@@ -20579,7 +20646,7 @@ class MainWindow(QMainWindow):
         ql = QVBoxLayout(qpanel); ql.setContentsMargins(0, 0, 0, 0); ql.setSpacing(0)
         qh = QFrame(); qh.setObjectName("queueHead")
         qhl = QHBoxLayout(qh); qhl.setContentsMargins(12, 6, 6, 6)
-        lbl = QLabel(tr_("Wiedergabeliste")); lbl.setObjectName("queueTitle")
+        lbl = ElideLabel(tr_("Wiedergabeliste")); lbl.setObjectName("queueTitle")
         bclr = self._icon_btn("close", 14, tr_("Wiedergabeliste ausblenden (Strg+L)"), lambda: self.set_queue_visible(False))
         bsave = QToolButton(); bsave.setText(tr_("Liste ▾")); bsave.setToolTip(tr_("Liste speichern oder leeren"))
         bsave.setPopupMode(QToolButton.InstantPopup)
@@ -20621,7 +20688,7 @@ class MainWindow(QMainWindow):
             bl = QVBoxLayout(box); bl.setContentsMargins(0, 0, 0, 0); bl.setSpacing(0)
             hd = QFrame(); hd.setObjectName("queueHead")
             hl = QHBoxLayout(hd); hl.setContentsMargins(12, 6, 6, 6)
-            lt = QLabel(title); lt.setObjectName("queueTitle"); lt.setMinimumWidth(40)
+            lt = ElideLabel(title); lt.setObjectName("queueTitle"); lt.setMinimumWidth(40)
             hl.addWidget(lt, 1); hl.addWidget(self._icon_btn("close", 14, tr_("Ausblenden"), close))
             bl.addWidget(hd)
             return box, bl
@@ -20793,8 +20860,8 @@ class MainWindow(QMainWindow):
         info = QHBoxLayout(); info.setSpacing(10)
         self.np_cover = QLabel(); self.np_cover.setFixedSize(42, 42)
         tv = QVBoxLayout(); tv.setSpacing(0)
-        self.np_title = QLabel(tr_("Keine Wiedergabe")); self.np_title.setObjectName("npTitle")
-        self.np_artist = QLabel(""); self.np_artist.setObjectName("dim")
+        self.np_title = ElideLabel(tr_("Keine Wiedergabe")); self.np_title.setObjectName("npTitle")
+        self.np_artist = ElideLabel(""); self.np_artist.setObjectName("dim")
         for _l in (self.np_title, self.np_artist):        # Titel aus Dateien nie als HTML deuten
             _l.setTextFormat(Qt.PlainText)
         tv.addStretch(); tv.addWidget(self.np_title); tv.addWidget(self.np_artist); tv.addStretch()
@@ -21236,6 +21303,27 @@ class MainWindow(QMainWindow):
                 parts.append((self.folder_name(d), None if last else "folder:" + d))
             if st.startswith("folderfiles:"):
                 parts.append((tr_("Titel in diesem Ordner"), None))
+        self._crumb_parts = parts
+        self._fit_crumbs()
+
+    def _fit_crumbs(self):
+        """Pfad so weit zeigen, wie Platz ist: zuerst fallen die vorderen Teile weg („… › Album“)."""
+        parts = list(getattr(self, "_crumb_parts", ()))
+        if not parts or self.np_mode:
+            return
+        fm = self.crumb.fontMetrics(); room = self.crumb.contentsRect().width() - 10
+        sep = "\u00a0\u00a0›\u00a0\u00a0"
+
+        def need(ps):
+            return fm.horizontalAdvance(sep.join(x for x, _l in ps))
+        if room > 40 and need(parts) > room:
+            dots = ("…", None)
+            while len(parts) > 1 and need([dots] + parts) > room:
+                parts.pop(0)
+            if need([dots] + parts) > room:
+                text, link = parts[0]
+                parts = [(fm.elidedText(text, Qt.ElideRight, max(30, room - need([dots, ("", None)]))), link)]
+            parts.insert(0, dots)
         out = []
         for text, link in parts:
             t = html.escape(text)
@@ -21244,7 +21332,7 @@ class MainWindow(QMainWindow):
                            f'text-decoration:none">{t}</a>')
             else:
                 out.append(f'<span style="color:{T.fg.name()}">{t}</span>')
-        self.crumb.setText(f'<span style="color:{T.dim.name()}">&nbsp;&nbsp;›&nbsp;&nbsp;</span>'.join(out))
+        self.crumb.setText(f'<span style="color:{T.dim.name()}">{sep}</span>'.join(out))
 
     def render(self):
         st = self.state
@@ -23180,7 +23268,7 @@ class MainWindow(QMainWindow):
             self.mpris.set_position(0)
             QTimer.singleShot(0, self._mpris_update)
         if t:
-            self.np_title.setText(disp(t["title"])); self.np_artist.setText(f"{disp(t['artist'])} – {disp(t['album'])}")
+            self.np_title.setText(disp(t["title"])); self.np_artist.setText(artist_album(t))
             self.np_cover.setPixmap(self.covers.get_dpr(t["cover"], 42, self.np_cover.devicePixelRatioF()))
             self.setWindowTitle(f"{disp(t['title'])} – {disp(t['artist'])}  |  {APP_NAME}")
         else:
