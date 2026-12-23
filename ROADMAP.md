@@ -61,16 +61,17 @@ Planned ideas for upcoming versions. The focus is on **Linux** (KDE Plasma). The
 - [x] **Direct video output for very old graphics cards** – mpv draws straight into the window like VLC, without detours
 
 ## Next (1.5)
-- [ ] **Update right from the settings** – an “Update now” button next to “Check for updates”, with progress, instead of only in the bar at the top of the main window
+- [x] **Update right from the settings** – an “Update now” button next to “Check for updates”, with progress
+- [x] **Interface size** – scale all of NeoNote evenly (text, icons, spacing), 80–150 %
+- [x] **Custom keyboard shortcuts** – every action with its own key, including new ones for volume, mute, shuffle and repeat
 - [ ] **Flathub** listing
 - [ ] **AUR package** – install with `yay -S neonote`
 - [ ] **winget** – install on Windows with `winget install NeoNote`, without the SmartScreen warning; new versions are added automatically
-- [ ] **Native Wayland on KDE** as an experimental setting, with KDE's own blur (sharper with fractional scaling, correct cursor when dragging)
 
 ## Later
 - [ ] **Online videos and music via yt-dlp**
 - [ ] **Better support for professional video formats**
-
+- [ ] **Native Wayland on KDE** as an experimental setting, with KDE's own blur (sharper with fractional scaling, correct cursor when dragging)
 - [ ] **Casting extras:** AirPlay 2 pairing and format conversion for devices that can't play a file
 - [ ] **Remote control** – control NeoNote on the PC from your phone via a simple web page on the home network (no app needed)
 
@@ -80,11 +81,9 @@ Planned ideas for upcoming versions. The focus is on **Linux** (KDE Plasma). The
 - [x] **Features page** in the settings – turn whole features on or off (Jellyfin, radio, casting, lyrics, artist info); what's off disappears completely
 - [ ] **Podcasts** – subscribe, download new episodes automatically, resume where you left off
 - [ ] **Rip CDs** like in WMP12, with track names from MusicBrainz
-- [ ] **Interface size** – scale all of NeoNote evenly (text, icons, spacing), e.g. 90–125 %
 - [ ] **Compact or roomy view** – row height and spacing in lists
 - [ ] **Save and share themes** – keep your own color combinations as presets and pass them on as a file
 - [ ] **Adjustable corner rounding** – windows and controls from square to strongly rounded
-- [ ] **Custom keyboard shortcuts**
 - [ ] **Mini player variants** – cover only, slim bar, or with lyrics
 - [ ] **Media streaming (server)** – share the library in the home network so TVs and receivers can browse and play it, like WMP12
 - [ ] **Sync** music to phone, USB stick or MP3 player – optionally automatic by playlist
@@ -160,16 +159,17 @@ Geplante Ideen für kommende Versionen. Der Schwerpunkt liegt auf **Linux** (KDE
 - [x] **Direkte Videoausgabe für sehr alte Grafikkarten** – mpv zeichnet wie VLC direkt ins Fenster, ohne Umwege
 
 ## Als Nächstes (1.5)
-- [ ] **Direkt aus den Einstellungen aktualisieren** – Button „Jetzt aktualisieren“ neben „Nach Updates suchen“, mit Fortschritt, statt nur in der Leiste oben im Hauptfenster
+- [x] **Direkt aus den Einstellungen aktualisieren** – Button „Jetzt aktualisieren“ neben „Nach Updates suchen“, mit Fortschritt
+- [x] **Größe der Oberfläche** – ganz NeoNote gleichmäßig skalieren (Schrift, Symbole, Abstände), 80–150 %
+- [x] **Eigene Tastenkürzel** – jede Aktion mit eigener Taste, neu auch Lautstärke, Stumm, Zufall und Wiederholen
 - [ ] **Aufnahme in Flathub**
 - [ ] **AUR-Paket** – Installation mit `yay -S neonote`
 - [ ] **winget** – Installation unter Windows mit `winget install NeoNote`, ohne SmartScreen-Warnung; neue Versionen werden automatisch eingetragen
-- [ ] **Natives Wayland unter KDE** als experimentelle Einstellung, mit dem Weichzeichner von KDE (schärfer bei krummer Skalierung, richtiger Mauszeiger beim Ziehen)
 
 ## Später
 - [ ] **Online-Videos und -Musik über yt-dlp**
 - [ ] **Bessere Unterstützung für Profi-Videoformate**
-
+- [ ] **Natives Wayland unter KDE** als experimentelle Einstellung, mit dem Weichzeichner von KDE (schärfer bei krummer Skalierung, richtiger Mauszeiger beim Ziehen)
 - [ ] **Streamen, Ausbau:** AirPlay-2-Kopplung und Formatumwandlung für Geräte, die eine Datei nicht abspielen können
 - [ ] **Fernbedienung** – NeoNote am PC vom Handy aus steuern, über eine einfache Webseite im Heimnetz (ohne App)
 
@@ -179,11 +179,9 @@ Geplante Ideen für kommende Versionen. Der Schwerpunkt liegt auf **Linux** (KDE
 - [x] **Seite „Funktionen“** in den Einstellungen – ganze Funktionen ein- und ausschalten (Jellyfin, Radio, Streamen, Songtexte, Infos zum Interpreten); was aus ist, verschwindet komplett
 - [ ] **Podcasts** – abonnieren, neue Folgen automatisch laden, an der letzten Stelle weiterhören
 - [ ] **CDs rippen** wie im WMP12, mit Titeln von MusicBrainz
-- [ ] **Größe der Oberfläche** – ganz NeoNote gleichmäßig skalieren (Schrift, Symbole, Abstände), z. B. 90–125 %
 - [ ] **Kompakte oder großzügige Ansicht** – Zeilenhöhe und Abstände in den Listen
 - [ ] **Designs speichern und teilen** – eigene Farb-Kombinationen als Vorlage sichern und als Datei weitergeben
 - [ ] **Eckenrundung einstellbar** – Fenster und Bedienelemente von eckig bis stark gerundet
-- [ ] **Tastenkürzel selbst festlegen**
 - [ ] **Mini-Player-Varianten** – nur Cover, schmale Leiste oder mit Songtext
 - [ ] **Medienstreaming (Server)** – die Bibliothek im Heimnetz freigeben, damit Fernseher und Receiver darin stöbern und abspielen können, wie beim WMP12
 - [ ] **Synchronisieren** – Musik auf Handy, USB-Stick oder MP3-Player kopieren, auf Wunsch automatisch nach Wiedergabeliste

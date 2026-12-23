@@ -2,6 +2,17 @@
 
 🇬🇧 [English](CHANGELOG.md) | 🇩🇪 **Deutsch**
 
+## Nächste Version (in Arbeit)
+
+### Verbesserungen
+- **Direkt aus den Einstellungen aktualisieren:** Ist eine neue Version da, erscheinen „Jetzt aktualisieren“ und „Was ist neu?“ direkt unter „Nach Updates suchen“ (Einstellungen ▸ System und „Über“), mit Fortschritt. Bisher gab es sie nur in der Leiste oben im Hauptfenster.
+- **Größe der Oberfläche:** Einstellungen ▸ Darstellung ▸ Größe der Oberfläche skaliert ganz NeoNote gleichmäßig von 80 bis 150 %, zusätzlich zur Skalierung des Systems. Gilt nach einem Neustart. Der sichere Modus startet immer mit 100 %.
+- **Eigene Tastenkürzel:** ☰ ▸ Tastenkürzel… zeigt alle Kürzel und lässt dich sie ändern, entfernen oder zurücksetzen. Neu belegbar sind Stopp, Lauter, Leiser, Stumm, Zufall, Wiederholen und Einstellungen. Tooltips und Menüs zeigen deine eigenen Kürzel.
+
+### Behobene Fehler
+- **Fenster „Was ist neu?“:** Abschnitte mit der Überschrift „Neu in 1.x“ werden jetzt erkannt, sodass keine Neuerung fehlt.
+- **Neustart aus den Einstellungen:** Die neue Instanz wartet jetzt, bis die alte alles gespeichert hat.
+
 ## 1.4 – 23.12.2026
 
 ### Verbesserungen

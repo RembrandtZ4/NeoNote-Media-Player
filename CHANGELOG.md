@@ -2,6 +2,17 @@
 
 🇬🇧 **English** | 🇩🇪 [Deutsch](CHANGELOG.de.md)
 
+## Next version (in progress)
+
+### Improvements
+- **Update right from the settings:** when a new version is found, “Update now” and “What's new?” appear right below “Check for updates” (Settings ▸ System and About), with progress. Until now they were only in the bar at the top of the main window.
+- **Interface size:** Settings ▸ Appearance ▸ Interface size scales all of NeoNote evenly, from 80 to 150 %, on top of the system's scaling. It applies after a restart. Safe mode always starts at 100 %.
+- **Custom keyboard shortcuts:** ☰ ▸ Keyboard shortcuts… lists all shortcuts and lets you change, remove or reset them. New actions you can assign: stop, volume up and down, mute, shuffle, repeat and settings. Tooltips and menus show your own shortcuts.
+
+### Bug fixes
+- **“What's new” window:** sections titled “New in 1.x” are now recognized, so no new features are left out.
+- **Restarting from the settings:** the new instance now waits until the old one has saved everything.
+
 ## 1.4 – 2026-12-23
 
 ### Improvements

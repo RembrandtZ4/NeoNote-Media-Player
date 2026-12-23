@@ -346,6 +346,8 @@ Wenn die Schrift bei fraktionaler Skalierung (z. B. 125 %) unscharf wirkt, schal
 | Equalizer | `Strg+E` |
 | Wiedergabeliste rechts ein-/ausblenden | `Strg+L` |
 
+Alle Kürzel außer den festen Tasten (`Esc`, `Entf`, `F2`) kannst du unter ☰ ▸ Tastenkürzel… ändern.
+
 Die Kacheln zeigen wie bei WMP12 links das Cover, bei mehreren Alben als aufgefächerten Stapel, und rechts Anzahl, Spieldauer und den Sterne-Durchschnitt. In der Interpreten- und Genre-Ansicht trennen Buchstaben-Überschriften die Einträge. Wie bei WMP12 wird ein führendes „The“ ignoriert, „The Hooters“ steht also unter H. Die Albumansicht ist nach Interpret gruppiert.
 
 Verfügbare Spalten: Nr., Titel, Länge, Bewertung, Mitwirkender Interpret, Albuminterpret, Albumtitel, Komponist, Jahr, Genre, Größe, Wiedergabeanzahl, Typ, Bitrate, CD, Dateipfad.

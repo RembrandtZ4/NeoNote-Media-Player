@@ -260,7 +260,7 @@ from PySide6.QtWidgets import (QSizePolicy, QPlainTextEdit, QProxyStyle, QStyleF
                                QFrame, QGridLayout, QHBoxLayout, QHeaderView, QInputDialog, QLabel,
                                QLineEdit, QListView, QListWidget, QSpinBox,
                                QListWidgetItem, QMainWindow, QMenu,
-                               QMessageBox, QProgressBar, QPushButton,
+                               QKeySequenceEdit, QMessageBox, QProgressBar, QPushButton,
                                QSlider, QSplitter, QSplitterHandle, QStackedWidget, QStyle, QSystemTrayIcon,
                                QStyledItemDelegate, QStyleOptionSlider,
                                QStyleOptionViewItem, QTabWidget, QToolButton,
@@ -9760,6 +9760,197 @@ class WhatsNewDialog(QDialog):
         lay.addWidget(bb)
 
 
+SHORTCUTS = [   # (Kennung, Name, Vorgabe) – einstellbar unter ☰ ▸ Tastenkürzel…
+    ("play", tr_("Wiedergabe / Pause"), "Ctrl+P"),
+    ("stop", tr_("Stopp"), ""),
+    ("next", tr_("Nächster Titel"), "Ctrl+Right"),
+    ("prev", tr_("Vorheriger Titel"), "Ctrl+Left"),
+    ("louder", tr_("Lauter"), ""),
+    ("quieter", tr_("Leiser"), ""),
+    ("mute", tr_("Stumm"), ""),
+    ("shuffle", tr_("Zufällige Wiedergabe"), ""),
+    ("repeat", tr_("Wiederholen umschalten"), ""),
+    ("chapter_next", tr_("Nächstes Kapitel"), "Ctrl+PgDown"),
+    ("chapter_prev", tr_("Vorheriges Kapitel"), "Ctrl+PgUp"),
+    ("fullscreen", tr_("Vollbild"), "F11"),
+    ("search", tr_("Suchen"), "Ctrl+F"),
+    ("open", tr_("Datei öffnen"), "Ctrl+O"),
+    ("back", tr_("Eine Ansicht zurück"), "Alt+Left"),
+    ("forward", tr_("Eine Ansicht vor"), "Alt+Right"),
+    ("queue", tr_("Wiedergabeliste rechts ein-/ausblenden"), "Ctrl+L"),
+    ("lyrics", tr_("Songtext"), "Ctrl+T"),
+    ("info", tr_("Infos zum Interpreten"), "Ctrl+I"),
+    ("equalizer", tr_("Equalizer"), "Ctrl+E"),
+    ("mini", tr_("Mini-Player"), "Ctrl+M"),
+    ("vis", tr_("Nächste Visualisierung"), "Ctrl+Shift+V"),
+    ("ontop", tr_("Immer im Vordergrund"), "Ctrl+Alt+T"),
+    ("update", tr_("Bibliothek aktualisieren"), "F5"),
+    ("undo", tr_("Tag-Änderung rückgängig machen"), "Ctrl+Z"),
+    ("settings", tr_("Einstellungen"), ""),
+]
+# fest vergeben: Vollbild beenden, Auswahl löschen, Tags bearbeiten, Listen bedienen, Kopieren & Co. in Textfeldern
+RESERVED_KEYS = ("Esc", "Del", "F2", "Tab", "Shift+Tab", "Return", "Enter", "Up", "Down", "Left", "Right", "Home", "End",
+                 "PgUp", "PgDown", "Backspace", "Ctrl+A", "Ctrl+C", "Ctrl+V", "Ctrl+X", "Alt+F4")
+
+
+def shortcut_seq(settings, key):
+    """Eingestelltes Kürzel (Schreibweise von Qt, z. B. „Ctrl+L“); leer = keins."""
+    v = settings.value(f"keys/{key}", None)
+    return next(d for k, _n, d in SHORTCUTS if k == key) if v is None else str(v)
+
+
+def shortcut_text(seq):
+    """Kürzel zum Anzeigen, auf Deutsch mit „Strg“, „Umschalt“ und „Bild ab“."""
+    if LANG == "de":
+        for a, b in (("Ctrl", "Strg"), ("Shift", "Umschalt"), ("PgDown", "Bild ab"), ("PgUp", "Bild auf"),
+                     ("Space", "Leertaste"), ("Ins", "Einfg")):
+            seq = re.sub(rf"(?<![A-Za-z]){a}(?![A-Za-z])", b, seq)
+    for a, b in (("Right", "→"), ("Left", "←"), ("Up", "↑"), ("Down", "↓")):
+        seq = re.sub(rf"(?<![A-Za-z]){a}$", b, seq)
+    return seq
+
+
+class ShortcutsDialog(QDialog):
+    """Tastenkürzel ansehen und ändern. Jede Änderung gilt sofort."""
+
+    def __init__(self, win, parent=None):
+        super().__init__(parent or win)
+        self.win = win
+        self.setWindowTitle(tr_("Tastenkürzel")); self.resize(520, 620)
+        v = QVBoxLayout(self); v.setContentsMargins(16, 16, 16, 12); v.setSpacing(10)
+        h = QLabel(tr_("Eintrag anklicken und unten das neue Kürzel drücken. Es gilt sofort."))
+        h.setObjectName("hint"); h.setWordWrap(True); v.addWidget(h)
+        self.tree = QTreeWidget(); self.tree.setHeaderLabels([tr_("Aktion"), tr_("Kürzel")])
+        self.tree.setRootIsDecorated(False); self.tree.setUniformRowHeights(True)
+        self.tree.header().setStretchLastSection(True); self.tree.setColumnWidth(0, 320)
+        for key, name, _d in SHORTCUTS:
+            it = QTreeWidgetItem([name, ""]); it.setData(0, Qt.UserRole, key)
+            it.setSizeHint(0, QSize(0, 24)); self.tree.addTopLevelItem(it)
+        v.addWidget(self.tree, 1)
+        row = QHBoxLayout()
+        self.edit = QKeySequenceEdit()
+        if hasattr(self.edit, "setMaximumSequenceLength"):
+            self.edit.setMaximumSequenceLength(1)
+        self.b_none = QPushButton(tr_("Kein Kürzel")); self.b_def = QPushButton(tr_("Standard"))
+        row.addWidget(self.edit, 1); row.addWidget(self.b_none); row.addWidget(self.b_def)
+        v.addLayout(row)
+        self.msg = QLabel(""); self.msg.setObjectName("hint"); self.msg.setWordWrap(True); v.addWidget(self.msg)
+        bb = QDialogButtonBox()
+        reset = bb.addButton(tr_("Alle zurücksetzen"), QDialogButtonBox.ResetRole)
+        close = bb.addButton(tr_("Schließen"), QDialogButtonBox.RejectRole)
+        for b in (reset, close, self.b_none, self.b_def):
+            b.setAutoDefault(False)                       # Enter im Eingabefeld soll keinen Button auslösen
+        v.addWidget(bb)
+        bb.rejected.connect(self.reject); reset.clicked.connect(self._reset_all)
+        self.tree.currentItemChanged.connect(lambda *_: self._show_current())
+        self.tree.itemClicked.connect(lambda *_: self.edit.setFocus())
+        self.edit.editingFinished.connect(self._typed)
+        self.b_none.clicked.connect(lambda: self._set(""))
+        self.b_def.clicked.connect(lambda: self._set(None))
+        self._fill()
+        self.tree.setCurrentItem(self.tree.topLevelItem(0))
+
+    def _fill(self):
+        for i in range(self.tree.topLevelItemCount()):
+            it = self.tree.topLevelItem(i); key = it.data(0, Qt.UserRole)
+            seq = shortcut_seq(self.win.settings, key)
+            it.setText(1, shortcut_text(seq) or "–")
+            f = it.font(1); f.setBold(seq != SHORTCUTS[i][2]); it.setFont(1, f)     # geänderte fett
+
+    def _show_current(self):
+        it = self.tree.currentItem()
+        if it is None:
+            return
+        self.msg.setText("")
+        self.edit.blockSignals(True)
+        seq = shortcut_seq(self.win.settings, it.data(0, Qt.UserRole))
+        self.edit.setKeySequence(QKeySequence(seq))
+        inner = self.edit.findChild(QLineEdit)
+        if inner is not None:
+            inner.setText(shortcut_text(seq))             # Qt zeigt hier sonst „Ctrl“ statt „Strg“
+        self.edit.blockSignals(False)
+
+    def _typed(self):
+        seq = self.edit.keySequence()
+        self._set(QKeySequence(seq[0]).toString(QKeySequence.PortableText) if seq.count() else "")
+
+    def _set(self, seq):
+        """seq: neues Kürzel, „“ = keins, None = Standard. Schon vergebene Kürzel gehen auf die neue Aktion über."""
+        it = self.tree.currentItem()
+        if it is None:
+            return
+        key = it.data(0, Qt.UserRole); st = self.win.settings
+        new = next(d for k, _n, d in SHORTCUTS if k == key) if seq is None else seq
+        if new == shortcut_seq(st, key):
+            self._show_current()
+            return
+        if new in RESERVED_KEYS:
+            self._show_current()
+            self.msg.setText(tr_("„{0}“ ist fest vergeben. Bitte ein anderes Kürzel wählen.").format(shortcut_text(new)))
+            return
+        note = ""
+        other = next(((k, n) for k, n, _d in SHORTCUTS if new and k != key and shortcut_seq(st, k) == new), None)
+        if other:
+            if QMessageBox.question(self, tr_("Tastenkürzel"),
+                                    tr_("„{0}“ gehört schon zu „{1}“. Trotzdem hier verwenden?\n\n„{1}“ hat dann kein "
+                                        "Kürzel mehr.").format(shortcut_text(new), other[1])) != QMessageBox.Yes:
+                self._show_current()
+                return
+            st.setValue(f"keys/{other[0]}", "")
+            note = tr_("„{0}“ hat jetzt kein Kürzel mehr.").format(other[1])
+        if seq is None:
+            st.remove(f"keys/{key}")
+        else:
+            st.setValue(f"keys/{key}", new)
+        self.win.apply_shortcuts()
+        self._fill(); self._show_current(); self.msg.setText(note)
+
+    def _reset_all(self):
+        if QMessageBox.question(self, tr_("Tastenkürzel"),
+                                tr_("Alle Tastenkürzel auf die Vorgabe zurücksetzen?")) != QMessageBox.Yes:
+            return
+        self.win.settings.remove("keys")
+        self.win.apply_shortcuts()
+        self._fill(); self._show_current()
+
+
+class UpdateRow(QWidget):
+    """„Nach Updates suchen“ samt Ergebnis, Fortschritt und „Jetzt aktualisieren“ – für Einstellungen und „Über“.
+    Zeigt denselben Stand wie die Leiste oben im Hauptfenster, die hinter den Einstellungen leicht übersehen wird."""
+
+    def __init__(self, win, label):
+        super().__init__()
+        self.win = win
+        v = QVBoxLayout(self); v.setContentsMargins(0, 0, 0, 0); v.setSpacing(6)
+        row = QHBoxLayout(); row.setSpacing(10)
+        self.find = QPushButton(label)
+        self.lbl = QLabel(""); self.lbl.setObjectName("hint"); self.lbl.setWordWrap(True)
+        self.find.clicked.connect(lambda: win.check_updates(manual=True, report=self.lbl.setText))
+        row.addWidget(self.find); row.addWidget(self.lbl, 1)
+        v.addLayout(row)
+        self.box = QWidget(); r2 = QHBoxLayout(self.box); r2.setContentsMargins(0, 0, 0, 0); r2.setSpacing(10)
+        self.go = QPushButton(); self.go.clicked.connect(win._update_action)
+        self.news = QPushButton(tr_("Was ist neu?")); self.news.setObjectName("ghost")
+        self.news.clicked.connect(lambda: win._update_info and WhatsNewDialog(self.window(), win._update_info).exec())
+        self.prog = QProgressBar(); self.prog.setFixedSize(180, 6); self.prog.setTextVisible(False)
+        r2.addWidget(self.go); r2.addWidget(self.news); r2.addWidget(self.prog); r2.addStretch()
+        v.addWidget(self.box)
+        win.updateChanged.connect(self.sync)
+        self.sync()
+
+    def sync(self):
+        w = self.win
+        found = w._update_info is not None
+        self.box.setVisible(found)
+        if not found:
+            return
+        self.lbl.setText(w.update_lbl.text())
+        self.go.setText(w.update_go.text()); self.go.setEnabled(w.update_go.isEnabled())
+        self.go.setVisible(not w.update_go.isHidden())
+        self.prog.setVisible(not w.update_prog.isHidden())
+        self.prog.setRange(w.update_prog.minimum(), w.update_prog.maximum()); self.prog.setValue(w.update_prog.value())
+
+
 class AboutPage(QWidget):
     """Über NeoNote: Version, Credits, verwendete Bausteine mit Versionen und Lizenzen, Datenordner."""
 
@@ -9829,11 +10020,7 @@ class AboutPage(QWidget):
         sl = QLabel(tr_("Einstellungen: {0}").format(sp)); sl.setObjectName("hint"); sl.setWordWrap(True)
         sl.setTextFormat(Qt.PlainText); sl.setTextInteractionFlags(Qt.TextSelectableByMouse)
         lay.addWidget(sl)
-        urow = QHBoxLayout(); urow.setSpacing(10)
-        ub = QPushButton(tr_("Nach Updates suchen"))
-        self.ulbl = QLabel(""); self.ulbl.setObjectName("hint"); self.ulbl.setWordWrap(True)
-        ub.clicked.connect(lambda: win.check_updates(manual=True, report=self.ulbl.setText))
-        urow.addWidget(ub); urow.addWidget(self.ulbl, 1); lay.addLayout(urow)
+        self.urow = UpdateRow(win, tr_("Nach Updates suchen")); lay.addWidget(self.urow)
         self.beta = QCheckBox(tr_("Auch Testversionen (Beta) anbieten"))
         self.beta.setChecked(win.settings.value("update/beta", False, type=bool))
         self.beta.setToolTip(tr_("Testversionen enthalten die neuesten Funktionen und Korrekturen, bevor sie offiziell "
@@ -11363,13 +11550,40 @@ class WaveView(QWidget):
         p.setPen(QPen(T.acc(0.9), 1)); p.drawLine(QPointF(r.left(), mid), QPointF(r.right(), mid))
 
 
+UI_SCALES = (80, 90, 100, 110, 125, 150)
+UI_FACTOR = 1.0            # eigene Größe der Oberfläche (Einstellungen ▸ Darstellung), setzt main()
+
+
+def apply_ui_scale(settings):
+    """Größe der ganzen Oberfläche – zusätzlich zur Skalierung des Systems. Muss vor QApplication stehen. Ergebnis:
+    der vorherige Wert der Umgebungsvariable; er kommt danach zurück, sonst würden auch Programme vergrößert, die
+    NeoNote startet (Dateimanager, Browser). Im sicheren Modus immer 100 %."""
+    global UI_FACTOR
+    old = os.environ.get("QT_SCALE_FACTOR")
+    try:
+        pct = settings.value("ui/scale", 100, type=int)
+    except Exception:
+        pct = 100
+    if SAFE_MODE or pct not in UI_SCALES:
+        pct = 100
+    UI_FACTOR = pct / 100
+    if pct != 100:
+        try:
+            base = float(old or 1)
+        except ValueError:
+            base = 1.0
+        os.environ["QT_SCALE_FACTOR"] = f"{base * UI_FACTOR:g}"
+    return old
+
+
 class Splash(QWidget):
     """Ladebildschirm beim Start: Logo, Name, Version, Fortschrittsbalken und was gerade passiert."""
 
     def __init__(self):
         super().__init__(None, Qt.SplashScreen | Qt.FramelessWindowHint | Qt.WindowStaysOnTopHint)
         self.setAttribute(Qt.WA_TranslucentBackground)
-        self.setFixedSize(460, 270)
+        self.k = 1 / UI_FACTOR          # immer gleich groß – sonst springt es beim Übergang vom Startbild des Starters
+        self.setFixedSize(round(460 * self.k), round(270 * self.k))
         self.pct, self.shown_pct, self.text = 0, 0.0, tr_("Starte …")
         self.icon = app_icon().pixmap(84, 84)
         fam = splash_font_family()
@@ -11403,8 +11617,9 @@ class Splash(QWidget):
 
     def paintEvent(self, _e):
         t = Theme(DEFAULT_THEME)                   # immer NeoNote-Blau – wie das Startbild des Starters davor
-        p = QPainter(self); p.setRenderHint(QPainter.Antialiasing)
-        r = QRectF(self.rect()).adjusted(1, 1, -1, -1)
+        p = QPainter(self); p.setRenderHints(QPainter.Antialiasing | QPainter.SmoothPixmapTransform)
+        p.scale(self.k, self.k)
+        r = QRectF(0, 0, 460, 270).adjusted(1, 1, -1, -1)
         bg = mix(t.bg, QColor("#000000"), 0.15) if t.dark else QColor(t.bg)
         bg.setAlphaF(0.97)
         p.setPen(QPen(t.ov(0.12), 1)); p.setBrush(bg)
@@ -11416,12 +11631,12 @@ class Splash(QWidget):
         p.drawPixmap(int(r.center().x() - 42), 36, self.icon)
         f = QFont(self.font()); f.setPointSizeF(19); f.setWeight(QFont.DemiBold)
         p.setFont(f); p.setPen(t.fg)
-        p.drawText(QRectF(0, 128, self.width(), 34), Qt.AlignCenter, APP_NAME)
+        p.drawText(QRectF(0, 128, 460, 34), Qt.AlignCenter, APP_NAME)
         f2 = QFont(self.font()); f2.setPointSizeF(9.5)
         p.setFont(f2); p.setPen(t.dim)
-        p.drawText(QRectF(0, 160, self.width(), 20), Qt.AlignCenter, tr_("Media Player  ·  Version {0}").format(version_label()))
+        p.drawText(QRectF(0, 160, 460, 20), Qt.AlignCenter, tr_("Media Player  ·  Version {0}").format(version_label()))
         # Fortschrittsbalken
-        bar = QRectF(48, 206, self.width() - 96, 4)
+        bar = QRectF(48, 206, 460 - 96, 4)
         p.setBrush(t.ov(0.10)); p.drawRoundedRect(bar, 2, 2)
         done = QRectF(bar.left(), bar.top(), bar.width() * min(100, self.shown_pct) / 100, bar.height())
         if done.width() > 0:
@@ -11429,7 +11644,7 @@ class Splash(QWidget):
             p.setBrush(t.acc(0.25)); p.drawRoundedRect(gl, 4, 4)
             p.setBrush(t.accent); p.drawRoundedRect(done, 2, 2)
         p.setFont(f2); p.setPen(t.dim)
-        p.drawText(QRectF(48, 220, self.width() - 96, 22), Qt.AlignLeft | Qt.AlignVCenter, self.text)
+        p.drawText(QRectF(48, 220, 460 - 96, 22), Qt.AlignLeft | Qt.AlignVCenter, self.text)
         p.drawText(QRectF(48, 220, self.width() - 96, 22), Qt.AlignRight | Qt.AlignVCenter, f"{int(round(self.shown_pct))} %")
 
 
@@ -15287,7 +15502,29 @@ class ThemePage(QWidget):
         self.anim.setChecked(win.settings.value("ui/animations", True, type=bool))
         self.anim.toggled.connect(lambda v: win.settings.setValue("ui/animations", v))
         form.addRow("", self.anim)
-        # Sprache (wirkt nach einem Neustart)
+        # Größe der Oberfläche und Sprache (wirken nach einem Neustart). Im Flatpak endet mit NeoNote auch dessen
+        # Umgebung – ein Neustart von selbst geht dort nicht, deshalb nur der Hinweis.
+        self.scale = QComboBox()
+        for pct in UI_SCALES:
+            self.scale.addItem(tr_("{0} % (Standard)").format(pct) if pct == 100 else f"{pct} %", pct)
+        self.scale.setCurrentIndex(max(0, self.scale.findData(win.settings.value("ui/scale", 100, type=int))))
+        self.scale.setToolTip(tr_("Schrift, Symbole, Abstände und Cover gemeinsam – zusätzlich zur Skalierung des Systems."))
+        srow = QHBoxLayout(); srow.addWidget(self.scale, 1)
+        self.scale_restart = QPushButton(tr_("Jetzt neu starten")); self.scale_restart.hide()
+        self.scale_restart.clicked.connect(win.restart_app)
+        srow.addWidget(self.scale_restart)
+        self.scale_hint = QLabel(""); self.scale_hint.setObjectName("hint"); self.scale_hint.setWordWrap(True)
+
+        def scale_changed(_i=None):
+            if _i is not None:
+                win.settings.setValue("ui/scale", self.scale.currentData())
+            changed = self.scale.currentData() != round(UI_FACTOR * 100) and not SAFE_MODE
+            self.scale_restart.setVisible(changed and not FLATPAK_ID)
+            self.scale_hint.setText(tr_("Die neue Größe gilt nach einem Neustart von NeoNote.") if changed else "")
+        self.scale.currentIndexChanged.connect(scale_changed)
+        scale_changed()
+        form.addRow(tr_("Größe der Oberfläche"), srow)
+        form.addRow("", self.scale_hint)
         self.lang = QComboBox()
         for code, name in LANGUAGES:
             self.lang.addItem(tr_(name) if code == "auto" else name, code)
@@ -15300,7 +15537,7 @@ class ThemePage(QWidget):
 
         def lang_changed(_i):
             win.settings.setValue("ui/lang", self.lang.currentData())
-            self.lang_restart.show()
+            self.lang_restart.setVisible(not FLATPAK_ID)
             self.lang_hint.setText(tr_("Die neue Sprache gilt nach einem Neustart von NeoNote."))
         self.lang.currentIndexChanged.connect(lang_changed)
         form.addRow(tr_("Sprache"), lrow)
@@ -16277,6 +16514,9 @@ class SettingsDialog(QDialog):
         self.s_splash.setChecked(win.settings.value("ui/splash", True, type=bool))
         sv.addWidget(self.s_splash)
         sv.addSpacing(8)
+        sv.addWidget(QLabel(tr_("<b>Tastenkürzel</b>")))
+        kb = QPushButton(tr_("Tastenkürzel ändern…")); kb.clicked.connect(lambda: win.open_shortcuts(self))
+        kr = QHBoxLayout(); kr.addWidget(kb); kr.addStretch(); sv.addLayout(kr)
         sv.addWidget(QLabel(tr_("<b>Updates</b>")))
         ug = QGridLayout(); ug.setHorizontalSpacing(12); ug.setVerticalSpacing(6)
         ug.addWidget(QLabel(tr_("Nach neuen Versionen suchen")), 0, 0)
@@ -16303,11 +16543,7 @@ class SettingsDialog(QDialog):
         # sofort speichern, damit „Jetzt nach Updates suchen“ den Kanal schon berücksichtigt
         self.s_ubeta.toggled.connect(lambda v: win.settings.setValue("update/beta", v))
         sv.addWidget(self.s_ubeta)
-        urow = QHBoxLayout()
-        ubtn = QPushButton(tr_("Jetzt nach Updates suchen"))
-        ulbl = QLabel(""); ulbl.setObjectName("hint"); ulbl.setWordWrap(True)
-        ubtn.clicked.connect(lambda: win.check_updates(manual=True, report=ulbl.setText))
-        urow.addWidget(ubtn); urow.addWidget(ulbl, 1); sv.addLayout(urow)
+        self.s_urow = UpdateRow(win, tr_("Jetzt nach Updates suchen")); sv.addWidget(self.s_urow)
         uh = QLabel(tr_("NeoNote fragt dafür nur die Release-Seite des Projekts auf GitHub ab – es werden keine Daten übertragen.")
                     if IS_WIN or not installed_by_package() else
                     tr_("Aus dem AUR installiert: Aktualisiert wird mit „yay -Syu“. Testversionen (Beta) lädt NeoNote "
@@ -17351,6 +17587,8 @@ VIEW_NAMES = {"artists": tr_("Interpret"), "albums": tr_("Album"), "genres": tr_
 
 
 class MainWindow(QMainWindow):
+    updateChanged = Signal()                     # Stand des Updates (Leiste oben, Einstellungen, „Über“)
+
     @property
     def lib(self):
         """Bibliothek der aktuellen Ansicht: eigene Musik oder Jellyfin."""
@@ -19624,7 +19862,8 @@ class MainWindow(QMainWindow):
             if self.cur and self.cur["t"]["path"] in changes:
                 self._show_now_playing(self.cur["t"])
             if done_msg and not failed:
-                self.flash(done_msg)
+                k = shortcut_text(shortcut_seq(self.settings, "undo")) or "☰"
+                self.flash(done_msg.replace("Strg+Z", k).replace("Ctrl+Z", k))
         self.run_job(work, done)
 
     def undo_tag_change(self):
@@ -20155,6 +20394,7 @@ class MainWindow(QMainWindow):
         m.addAction(tr_("Equalizer…\tStrg+E"), self.open_equalizer)
         m.addAction(tr_("Einstellungen…"), self.open_settings)
         m.addAction(tr_("Darstellung…"), lambda: self.open_settings(SettingsDialog.TAB_LOOK))
+        m.addAction(tr_("Tastenkürzel…"), lambda: self.open_shortcuts())
         about_sep = m.addSeparator()
         m.addAction(tr_("Protokoll anzeigen…"), self.show_log)
         m.addAction(tr_("Fehler melden…"), lambda: CrashReportDialog(self, bug_report_text(), False, manual=True).exec())
@@ -20394,17 +20634,54 @@ class MainWindow(QMainWindow):
         self.queue_visible = self.settings.value("layout/queue", True, type=bool)
         self.btn_queue.setChecked(self.queue_visible); self.top_queue.setChecked(self.queue_visible)
         self._update_right_panel()
-        for seq, slot in (("Ctrl+L", lambda: self.set_queue_visible(not self.queue_visible)),
-                          ("F11", self.toggle_fullscreen), ("Ctrl+O", self.open_dialog), ("Ctrl+M", self.show_mini), ("Ctrl+E", self.open_equalizer), ("Ctrl+T", self.toggle_lyrics), ("Ctrl+I", self.toggle_info), ("Ctrl+Shift+V", self.cycle_vis_style), ("Ctrl+Alt+T", lambda: self.set_on_top(not self.on_top, notify=True)),
-                          ("Ctrl+P", self.toggle_play), ("Ctrl+Right", self.next_track),
-                          ("Ctrl+Left", self.prev_track), ("Ctrl+F", self.search.setFocus),
-                          ("Alt+Left", self.go_back), ("Alt+Right", self.go_forward),
-                          (Qt.Key_MediaPlay, self.toggle_play), (Qt.Key_MediaTogglePlayPause, self.toggle_play),
+        for seq, slot in ((Qt.Key_MediaPlay, self.toggle_play), (Qt.Key_MediaTogglePlayPause, self.toggle_play),
                           (Qt.Key_MediaNext, self.next_track), (Qt.Key_MediaPrevious, self.prev_track),
-                          (Qt.Key_MediaStop, self.stop),
-                          ("Ctrl+PgDown", lambda: self.step_chapter(1)), ("Ctrl+PgUp", lambda: self.step_chapter(-1)),
-                          ("F5", self.update_library), ("Ctrl+Z", self.undo_tag_change)):
+                          (Qt.Key_MediaStop, self.stop)):
             QShortcut(QKeySequence(seq), self, slot)
+        self._shortcuts = {}
+        self.apply_shortcuts()
+
+    def _shortcut_slots(self):
+        return {"play": self.toggle_play, "stop": self.stop, "next": self.next_track, "prev": self.prev_track,
+                "louder": lambda: self.vol.setValue(min(100, self.vol.value() + 5)),
+                "quieter": lambda: self.vol.setValue(max(0, self.vol.value() - 5)), "mute": self.toggle_mute,
+                "shuffle": self.btn_shuffle.click, "repeat": self.cycle_repeat,
+                "chapter_next": lambda: self.step_chapter(1), "chapter_prev": lambda: self.step_chapter(-1),
+                "fullscreen": self.toggle_fullscreen, "search": self.search.setFocus, "open": self.open_dialog,
+                "back": self.go_back, "forward": self.go_forward,
+                "queue": lambda: self.set_queue_visible(not self.queue_visible), "lyrics": self.toggle_lyrics,
+                "info": self.toggle_info, "equalizer": self.open_equalizer, "mini": self.show_mini,
+                "vis": self.cycle_vis_style, "ontop": lambda: self.set_on_top(not self.on_top, notify=True),
+                "update": self.update_library, "undo": self.undo_tag_change, "settings": lambda: self.open_settings()}
+
+    def apply_shortcuts(self):
+        """Kürzel aus den Einstellungen setzen und in Tooltips und Menüs zeigen."""
+        slots = self._shortcut_slots()
+        for key, _name, _d in SHORTCUTS:
+            seq = QKeySequence(shortcut_seq(self.settings, key))
+            sc = self._shortcuts.get(key)
+            if sc is None:
+                sc = self._shortcuts[key] = QShortcut(self)
+                sc.activated.connect(slots[key])
+            sc.setKey(seq); sc.setEnabled(not seq.isEmpty())
+        if not hasattr(self, "_key_hints"):
+            # Stellen, an denen das Kürzel im Text steht: „… (Strg+L)“ in Tooltips, „…\tStrg+O“ in Menüs
+            by_text = {d: k for k, _n, d in SHORTCUTS if d}
+            self._key_hints = []
+            for w in self.findChildren(QToolButton):
+                m = re.fullmatch(r"(.*?)\s*\(((?:Strg|Ctrl)\+[^()]+)\)", w.toolTip())
+                if m and m.group(2).replace("Strg", "Ctrl") in by_text:
+                    self._key_hints.append((w.setToolTip, m.group(1), by_text[m.group(2).replace("Strg", "Ctrl")], " ({0})"))
+            for a in self.findChildren(QAction):
+                t, sep, k = a.text().partition("\t")
+                if sep and k.replace("Strg", "Ctrl") in by_text:
+                    self._key_hints.append((a.setText, t, by_text[k.replace("Strg", "Ctrl")], "\t{0}"))
+        for put, text, key, form in self._key_hints:
+            k = shortcut_text(shortcut_seq(self.settings, key))
+            put(text + (form.format(k) if k else ""))
+
+    def open_shortcuts(self, parent=None):
+        ShortcutsDialog(self, parent if isinstance(parent, QWidget) else None).exec()
 
     def set_cmdbar_visible(self, on):
         d = dict(self.theme_dict); d["cmdbar"] = bool(on)
@@ -23821,6 +24098,7 @@ class MainWindow(QMainWindow):
             if can_install and not manual and self.settings.value("update/mode", "notify") == "auto":
                 self._download_update(install_now=False)
         self.update_bar.setVisible(self._update_bar_wanted())
+        self.updateChanged.emit()
 
     def _update_action(self):
         info = self._update_info
@@ -23831,6 +24109,7 @@ class MainWindow(QMainWindow):
             return
         if self._update_file and Path(self._update_file).exists():
             self._install_update(restart=True)
+            self.updateChanged.emit()
         else:
             self._download_update(install_now=True)
 
@@ -23846,10 +24125,12 @@ class MainWindow(QMainWindow):
         self._update_dl = th
         self.update_lbl.setText(tr_("Lade NeoNote {0} herunter …").format(self._update_info["version"]))
         self.update_prog.setRange(0, 0); self.update_prog.show(); self.update_go.setEnabled(False)
+        self.updateChanged.emit()
 
         def prog(got, total):
             if total:
                 self.update_prog.setRange(0, total); self.update_prog.setValue(got)
+                self.updateChanged.emit()
 
         def done(path):
             self._update_file = path
@@ -23858,10 +24139,12 @@ class MainWindow(QMainWindow):
                 self._install_update(restart=True)
             else:
                 self._update_ready()
+            self.updateChanged.emit()
 
         def bad(e):
             self.update_prog.hide(); self.update_go.setEnabled(True)
             self.update_lbl.setText(tr_("Das Update konnte nicht geladen werden: {0}").format(e))
+            self.updateChanged.emit()
 
         th.progress.connect(prog); th.done.connect(done); th.failed.connect(bad)
         th.start()
@@ -23921,6 +24204,7 @@ class MainWindow(QMainWindow):
 
     def restart_app(self):
         """Neustart (z. B. nach dem mpv-Download): neue Instanz wartet, bis diese beendet ist."""
+        self.settings.sync()             # die neue Instanz liest Sprache und Größe sofort beim Start
         if getattr(sys, "frozen", False):
             QProcess.startDetached(sys.executable, ["--restart"])
         else:
@@ -25525,7 +25809,12 @@ def main():
     if FLATPAK_ID and sys.argv:       # X11-Fensterklasse = App-ID, damit die Taskleiste Fenster und Starter zusammenführt
         sys.argv[0] = FLATPAK_ID
     _start_mark("Module geladen")
+    old_scale = apply_ui_scale(s)
     app = QApplication(sys.argv)
+    if old_scale is None:
+        os.environ.pop("QT_SCALE_FACTOR", None)
+    else:
+        os.environ["QT_SCALE_FACTOR"] = old_scale
     _start_mark("QApplication erstellt")
     if "--restart" in sys.argv:       # warten, bis die alte Instanz ihren Server freigegeben hat
         for _ in range(50):
@@ -25533,6 +25822,8 @@ def main():
             if not probe.waitForConnected(100):
                 break
             probe.disconnectFromServer(); time.sleep(0.1)
+        wait_for_previous_instance()  # … und bis sie Sitzung und Einstellungen fertig gespeichert hat
+        s.sync()
     files = [arg_to_path(a) for a in sys.argv[1:] if not a.startswith("-")]
     # Läuft NeoNote schon? Dann Dateien dorthin schicken und beenden.
     sock = QLocalSocket()
@@ -25557,6 +25848,13 @@ def main():
         sock.disconnectFromServer()
         return
     setup_crash_log()                 # erst hier: eine zweite Instanz darf das Protokoll der ersten nicht anfassen
+    pct = round(UI_FACTOR * 100)
+    if pct != 100:
+        crash_note(f"Größe der Oberfläche: {pct} %")
+    if not SAFE_MODE and pct != s.value("ui/scale_used", 100, type=int):
+        # gemerkte Fenstergrößen gelten für die alte Größe – sonst ragte das Fenster über den Bildschirm hinaus
+        s.remove("window/geo_lib"); s.remove("window/geo_np")
+        s.setValue("ui/scale_used", pct)
     if SAFE_MODE:
         crash_note(f"Sicherer Modus ({SAFE_MODE}): ohne Hardware-Video, Weichzeichner, Mediensteuerung")
     # Endet NeoNote in den ersten 45 Sekunden ohne sauberes Beenden, startet es beim nächsten Mal sicher

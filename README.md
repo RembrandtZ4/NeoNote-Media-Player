@@ -346,6 +346,8 @@ If text looks blurry with fractional scaling (e.g. 125 %), turn blur off. The pl
 | Equalizer | `Ctrl+E` |
 | Show/hide the playlist on the right | `Ctrl+L` |
 
+You can change all of these except the fixed keys (`Esc`, `Del`, `F2`) under ☰ ▸ Keyboard shortcuts…
+
 Like in WMP12, the tiles show the cover on the left – as a fanned-out stack for several albums – and the count, playing time and average rating on the right. In the artist and genre views, letter headings separate the entries. Like WMP12, a leading “The” is ignored, so “The Hooters” is listed under H. The album view is grouped by artist.
 
 Available columns: No., Title, Length, Rating, Contributing artist, Album artist, Album title, Composer, Year, Genre, Size, Play count, Type, Bit rate, Disc, File path.
