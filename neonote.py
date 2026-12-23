@@ -8586,6 +8586,16 @@ class ReviewOverlay(QWidget):
         self._paint_card(p, self.cards[self.i], w, h)
         p.restore()
         self._paint_chrome(p, w, h)
+        r = self.win.corner_radius()
+        if r and self.window().testAttribute(Qt.WA_TranslucentBackground):
+            # runde Fensterecken: der Rückblick deckt alles ab, also die Ecken wieder durchsichtig machen
+            frame = QRectF(self.rect())
+            corners = QPainterPath(); corners.addRect(frame.adjusted(-1, -1, 1, 1)); corners.addRoundedRect(frame, r, r)
+            p.setCompositionMode(QPainter.CompositionMode_DestinationOut)
+            p.fillPath(corners, QColor(0, 0, 0))
+            p.setCompositionMode(QPainter.CompositionMode_SourceOver)
+            p.setPen(QPen(T.ov(0.14), 1)); p.setBrush(Qt.NoBrush)
+            p.drawRoundedRect(frame.adjusted(0.5, 0.5, -0.5, -0.5), r, r)
 
     def _bg_frame(self, key):
         """Hintergrund einer Karte fertig zusammengesetzt (Cover weich, Farbschein, abgedunkelt) in Fenstergröße –
@@ -11773,6 +11783,12 @@ class RootWidget(QWidget):
         if not r:                                           # eckig (Windows, maximiert): schnelle Füllung
             p.fillRect(self.rect(), bg)
             return
+        if (r * self.devicePixelRatioF()) % 1:              # krumme Skalierung (z. B. 125 %): die Teilstücke träfen
+            p.setRenderHint(QPainter.Antialiasing)          # auf halbe Pixel und hinterließen feine Linien – am Stück
+            p.setPen(Qt.NoPen); p.setBrush(bg); p.drawRoundedRect(QRectF(self.rect()), r, r)
+            p.setPen(QPen(T.ov(0.14), 1)); p.setBrush(Qt.NoBrush)
+            p.drawRoundedRect(QRectF(self.rect()).adjusted(0.5, 0.5, -0.5, -0.5), r, r)
+            return
         # Großteil ohne Kantenglättung füllen (schnell), nur die vier Ecken geglättet zeichnen
         W, H = self.width(), self.height()
         p.fillRect(QRect(r, 0, W - 2 * r, H), bg)
@@ -13055,10 +13071,8 @@ class VideoView(QWidget, LyricsPainter):
                         ih = int(area.height() * 0.40)
                         self._ly_area = QRect(area.left(), area.top() + ih + 24, area.width(), area.height() - ih - 24)
                         area = QRect(area.left(), area.top(), area.width(), ih)
-                        self._paint_lyrics(p, self._ly_area, False)
                     else:                                       # zu wenig Höhe: der Songtext hat Vorrang
                         self._ly_area = area
-                        self._paint_lyrics(p, self._ly_area, False)
                         area = None
             elif both:                                          # schmales Fenster, beides an: nur der Songtext
                 area = None
@@ -13080,14 +13094,17 @@ class VideoView(QWidget, LyricsPainter):
         if self.win.lyrics_visible() and not self.ended and not show_info:
             if r.width() >= 620:
                 r, self._ly_area = split(r)
-                self._paint_lyrics(p, self._ly_area, False)
             else:                                       # schmales Fenster: nur der Text
                 self._ly_area = QRect(r.left() + 24, r.top() + 40, r.width() - 48, r.height() - 70)
                 self._paint_lyrics(p, self._ly_area, True)
                 return
         if self.win.vis_style != "off" and getattr(self, "_vis_vals", None) and not self.ended:
             self._paint_vis(p, r, t)
+            if self._ly_area is not None:                # erst danach: sonst läge die Visualisierung über dem Text
+                self._paint_lyrics(p, self._ly_area, False)
             return
+        if self._ly_area is not None:
+            self._paint_lyrics(p, self._ly_area, False)
         small = r.height() < 300                     # kompaktes „Wird gespielt“-Fenster: nur das Cover, wie im WMP12
         if small:
             S = int(max(40, min(r.height() * 0.86, r.width() * 0.8)))
@@ -13372,7 +13389,13 @@ class VideoView(QWidget, LyricsPainter):
         lo, mid_, hi = (sum(vals[:n // 4]) / (n // 4), sum(vals[n // 4:n * 2 // 3]) / (n * 2 // 3 - n // 4),
                         sum(vals[n * 2 // 3:]) / (n - n * 2 // 3))
         beat = getattr(self, "_vis_beat", 0.0)
-        W, H = max(64, r.width() // 4), max(48, r.height() // 4)
+        # Songtext/Infos daneben: ein Stück hinter den Text weiterlaufen und dort weich ausblenden (keine harte Kante)
+        full, area = QRect(self.rect()), QRect(r)
+        ext = int(r.width() * 0.35)
+        fade_r, fade_l = r.right() < full.right() - 1, r.left() > full.left()
+        area.adjust(-min(ext, r.left() - full.left()) if fade_l else 0, 0,
+                    min(ext, full.right() - r.right()) if fade_r else 0, 0)
+        W, H = max(64, area.width() // 4), max(48, area.height() // 4)
         img = getattr(self, "_aur_img", None)
         if img is None or img.width() != W or img.height() != H:
             img = self._aur_img = QImage(W, H, QImage.Format_ARGB32_Premultiplied)
@@ -13399,10 +13422,19 @@ class VideoView(QWidget, LyricsPainter):
             c3 = QColor(col); c3.setAlpha(0)
             g.setColorAt(0, c0); g.setColorAt(0.14, c1); g.setColorAt(0.42, c2); g.setColorAt(0.8, c3)
             q.setPen(Qt.NoPen); q.setBrush(g); q.drawPath(path)
+        if fade_l or fade_r:
+            m = QLinearGradient(0, 0, W, 0)
+            m.setColorAt(0, QColor(0, 0, 0, 0 if fade_l else 255)); m.setColorAt(1, QColor(0, 0, 0, 0 if fade_r else 255))
+            if fade_l:
+                m.setColorAt(0.25, QColor(0, 0, 0, 90)); m.setColorAt(0.55, QColor(0, 0, 0, 255))
+            if fade_r:
+                m.setColorAt(0.45, QColor(0, 0, 0, 255)); m.setColorAt(0.75, QColor(0, 0, 0, 90))
+            q.setCompositionMode(QPainter.CompositionMode_DestinationIn)
+            q.fillRect(img.rect(), m)
         q.end()
         p.save()
         p.setRenderHint(QPainter.SmoothPixmapTransform)
-        p.drawImage(QRectF(r), img, QRectF(img.rect()))
+        p.drawImage(QRectF(area), img, QRectF(img.rect()))
         p.restore()
         self._paint_vis_title(p, r, t, int(r.top() + r.height() * 0.70))
 
@@ -13505,6 +13537,13 @@ class VideoView(QWidget, LyricsPainter):
             tg = QLinearGradient(0, full.top(), 0, r.top() + 30)
             tg.setColorAt(0, QColor(0, 0, 0, 140)); tg.setColorAt(1, QColor(0, 0, 0, 0))
             p.fillRect(QRectF(full.left(), full.top(), full.width(), r.top() + 30 - full.top()), tg)
+        if r.width() < full.width() - 1:                    # Songtext/Infos daneben: dahinter weich abdunkeln
+            right = r.right() < full.right() - 1            # Text rechts?
+            a, b = (r.right() - r.width() * 0.35, r.right() + 10) if right else (r.left() + r.width() * 0.35, r.left() - 10)
+            sg = QLinearGradient(a, 0, b, 0)
+            sg.setColorAt(0, QColor(0, 0, 0, 0)); sg.setColorAt(1, QColor(0, 0, 0, 185))
+            p.fillRect(QRectF(a, full.top(), full.right() + 1 - a, full.height()) if right else
+                       QRectF(full.left(), full.top(), a - full.left(), full.height()), sg)
         self._paint_vis_title(p, r, t, int(r.bottom() - max(90, r.height() * 0.16)))
 
     def _paint_vis(self, p, r, t):

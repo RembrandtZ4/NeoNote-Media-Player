@@ -10,6 +10,10 @@
 - **Custom keyboard shortcuts:** ☰ ▸ Keyboard shortcuts… lists all shortcuts and lets you change, remove or reset them. New actions you can assign: stop, volume up and down, mute, shuffle, repeat and settings. Tooltips and menus show your own shortcuts.
 
 ### Bug fixes
+- **Lyrics with the light tunnel, liquid and kaleidoscope:** these visualizations covered the lyrics completely. The text now sits on top, on a softly darkened background.
+- **Aurora with lyrics or artist info:** the veils now fade out softly instead of ending in a hard edge.
+- **Window corners at fractional scaling such as 125 %:** fine lines in the rounded corners are gone (Linux).
+- **Year in review:** rounded corners like the rest of the window (Linux).
 - **“What's new” window:** sections titled “New in 1.x” are now recognized, so no new features are left out.
 - **Restarting from the settings:** the new instance now waits until the old one has saved everything.
 

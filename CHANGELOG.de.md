@@ -10,6 +10,10 @@
 - **Eigene Tastenkürzel:** ☰ ▸ Tastenkürzel… zeigt alle Kürzel und lässt dich sie ändern, entfernen oder zurücksetzen. Neu belegbar sind Stopp, Lauter, Leiser, Stumm, Zufall, Wiederholen und Einstellungen. Tooltips und Menüs zeigen deine eigenen Kürzel.
 
 ### Behobene Fehler
+- **Songtext bei Lichttunnel, Flüssigkeit und Kaleidoskop:** Diese Visualisierungen haben den Songtext komplett verdeckt. Er liegt jetzt darüber, auf weich abgedunkeltem Hintergrund.
+- **Aurora mit Songtext oder Infos:** Die Schleier laufen jetzt weich aus, statt mit einer harten Kante zu enden.
+- **Fensterecken bei krummer Skalierung wie 125 %:** Die feinen Linien in den runden Ecken sind weg (Linux).
+- **Jahresrückblick:** runde Ecken wie beim restlichen Fenster (Linux).
 - **Fenster „Was ist neu?“:** Abschnitte mit der Überschrift „Neu in 1.x“ werden jetzt erkannt, sodass keine Neuerung fehlt.
 - **Neustart aus den Einstellungen:** Die neue Instanz wartet jetzt, bis die alte alles gespeichert hat.
 
