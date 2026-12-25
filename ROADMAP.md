@@ -74,6 +74,7 @@ Planned ideas for upcoming versions. The focus is on **Linux** (KDE Plasma). The
 - [ ] **Flathub** listing
 - [ ] **AUR package** – install with `yay -S neonote`
 - [ ] **winget** – install on Windows with `winget install NeoNote`, without the SmartScreen warning; new versions are added automatically
+- [ ] **Microsoft Store** (under review) – install and update NeoNote straight from the Store, without a SmartScreen warning
 
 ## Later
 - [ ] **Online videos and music via yt-dlp**
@@ -179,6 +180,7 @@ Geplante Ideen für kommende Versionen. Der Schwerpunkt liegt auf **Linux** (KDE
 - [ ] **Aufnahme in Flathub**
 - [ ] **AUR-Paket** – Installation mit `yay -S neonote`
 - [ ] **winget** – Installation unter Windows mit `winget install NeoNote`, ohne SmartScreen-Warnung; neue Versionen werden automatisch eingetragen
+- [ ] **Microsoft Store** (in Prüfung) – NeoNote direkt aus dem Store installieren und aktualisieren, ohne SmartScreen-Warnung
 
 ## Später
 - [ ] **Online-Videos und -Musik über yt-dlp**
