@@ -69,6 +69,7 @@ Planned ideas for upcoming versions. The focus is on **Linux** (KDE Plasma). The
 - [ ] **Settings inside the player** – a page in the main window instead of a separate one, with tabs at the top, one card per setting and switches instead of check boxes
 - [ ] **“Sound” tab** – equalizer, equal loudness (ReplayGain), output device and speed in one place
 - [ ] **Collapsible navigation** – optionally only a narrow bar with icons on the left
+- [ ] **Mini player variants** – besides today's slim bar: a large cover with lyrics next to it, in the colors of the cover, or just the cover
 
 ## Easier to install (independent of the version)
 - [ ] **Flathub** listing
@@ -92,7 +93,6 @@ Planned ideas for upcoming versions. The focus is on **Linux** (KDE Plasma). The
 - [ ] **Compact or roomy view** – row height and spacing in lists
 - [ ] **Save and share themes** – keep your own color combinations as presets and pass them on as a file
 - [ ] **Adjustable corner rounding** – windows and controls from square to strongly rounded
-- [ ] **Mini player variants** – cover only, slim bar, or with lyrics
 - [ ] **Media streaming (server)** – share the library in the home network so TVs and receivers can browse and play it, like WMP12
 - [ ] **Sync** music to phone, USB stick or MP3 player – optionally automatic by playlist
 - [ ] **Convert files** – e.g. FLAC to MP3/Opus for phone or car, whole albums at once
@@ -175,6 +175,7 @@ Geplante Ideen für kommende Versionen. Der Schwerpunkt liegt auf **Linux** (KDE
 - [ ] **Einstellungen im Player** – als Seite im Hauptfenster statt in einem eigenen Fenster, mit Reitern oben, einer Karte je Einstellung und Schaltern statt Häkchen
 - [ ] **Reiter „Klang“** – Equalizer, gleiche Lautstärke (ReplayGain), Ausgabegerät und Geschwindigkeit an einem Ort
 - [ ] **Einklappbare Navigation** – auf Wunsch links nur eine schmale Leiste mit Symbolen
+- [ ] **Mini-Player-Varianten** – neben der heutigen schmalen Leiste: großes Cover mit Songtext daneben in den Farben des Covers, oder nur das Cover
 
 ## Einfacher installieren (unabhängig von der Version)
 - [ ] **Aufnahme in Flathub**
@@ -198,7 +199,6 @@ Geplante Ideen für kommende Versionen. Der Schwerpunkt liegt auf **Linux** (KDE
 - [ ] **Kompakte oder großzügige Ansicht** – Zeilenhöhe und Abstände in den Listen
 - [ ] **Designs speichern und teilen** – eigene Farb-Kombinationen als Vorlage sichern und als Datei weitergeben
 - [ ] **Eckenrundung einstellbar** – Fenster und Bedienelemente von eckig bis stark gerundet
-- [ ] **Mini-Player-Varianten** – nur Cover, schmale Leiste oder mit Songtext
 - [ ] **Medienstreaming (Server)** – die Bibliothek im Heimnetz freigeben, damit Fernseher und Receiver darin stöbern und abspielen können, wie beim WMP12
 - [ ] **Synchronisieren** – Musik auf Handy, USB-Stick oder MP3-Player kopieren, auf Wunsch automatisch nach Wiedergabeliste
 - [ ] **Dateien umwandeln** – z. B. FLAC in MP3/Opus fürs Handy oder Auto, ganze Alben auf einmal
