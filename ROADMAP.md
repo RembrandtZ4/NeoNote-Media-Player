@@ -65,6 +65,11 @@ Planned ideas for upcoming versions. The focus is on **Linux** (KDE Plasma). The
 - [x] **Interface size** – scale all of NeoNote evenly (text, icons, spacing), 80–150 %
 - [x] **Custom keyboard shortcuts** – every action with its own key, including new ones for volume, mute, shuffle and repeat
 
+## After that (1.5)
+- [ ] **Settings inside the player** – a page in the main window instead of a separate one, with tabs at the top, one card per setting and switches instead of check boxes
+- [ ] **“Sound” tab** – equalizer, equal loudness (ReplayGain), output device and speed in one place
+- [ ] **Collapsible navigation** – optionally only a narrow bar with icons on the left
+
 ## Easier to install (independent of the version)
 - [ ] **Flathub** listing
 - [ ] **AUR package** – install with `yay -S neonote`
@@ -164,6 +169,11 @@ Geplante Ideen für kommende Versionen. Der Schwerpunkt liegt auf **Linux** (KDE
 - [x] **Direkt aus den Einstellungen aktualisieren** – Button „Jetzt aktualisieren“ neben „Nach Updates suchen“, mit Fortschritt
 - [x] **Größe der Oberfläche** – ganz NeoNote gleichmäßig skalieren (Schrift, Symbole, Abstände), 80–150 %
 - [x] **Eigene Tastenkürzel** – jede Aktion mit eigener Taste, neu auch Lautstärke, Stumm, Zufall und Wiederholen
+
+## Danach (1.5)
+- [ ] **Einstellungen im Player** – als Seite im Hauptfenster statt in einem eigenen Fenster, mit Reitern oben, einer Karte je Einstellung und Schaltern statt Häkchen
+- [ ] **Reiter „Klang“** – Equalizer, gleiche Lautstärke (ReplayGain), Ausgabegerät und Geschwindigkeit an einem Ort
+- [ ] **Einklappbare Navigation** – auf Wunsch links nur eine schmale Leiste mit Symbolen
 
 ## Einfacher installieren (unabhängig von der Version)
 - [ ] **Aufnahme in Flathub**
