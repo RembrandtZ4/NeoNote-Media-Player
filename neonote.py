@@ -1026,6 +1026,60 @@ def album_counts(tracks):
     return out
 
 
+WMP_ART = re.compile(r"albumart_\{([0-9a-f-]{36})\}_(large|small)$", re.I)
+
+
+def wmp_ids(path):
+    """Albumkennungen, die der Windows Media Player in die Datei geschrieben hat (GUIDs in Kleinbuchstaben)."""
+    import uuid
+    out = []
+    try:
+        tags = getattr(mutagen.File(path), "tags", None)
+        if not tags:
+            return out
+        for name in ("WM/WMCollectionID", "WM/WMCollectionGroupID"):       # zuerst die genaue Ausgabe, dann die Gruppe
+            if hasattr(tags, "getall"):                                      # ID3: private Felder
+                raw = [f.data for f in tags.getall("PRIV") if f.owner.rstrip("\0") == name]
+            else:                                                            # WMA
+                raw = [getattr(v, "value", v) for v in (tags.get(name) or [])]
+            for r in raw:
+                if isinstance(r, bytes) and len(r) >= 16:
+                    g = str(uuid.UUID(bytes_le=r[:16]))
+                    if g.strip("0-") and g not in out:
+                        out.append(g)
+    except Exception:
+        pass
+    return out
+
+
+def wmp_images(folder):
+    """Bilder „AlbumArt_{Kennung}_Large.jpg“ im Ordner: Kennung → Datei (die große Fassung hat Vorrang)."""
+    out = {}
+    try:
+        for e in sorted(os.scandir(folder), key=lambda e: e.name.lower(), reverse=True):
+            stem, ext = os.path.splitext(e.name)
+            m = WMP_ART.match(stem) if ext.lower() in IMG_EXT else None
+            if m and (m.group(2).lower() == "large" or m.group(1).lower() not in out):
+                out[m.group(1).lower()] = e.path
+    except OSError:
+        pass
+    return out
+
+
+def wmp_cover(path, images=None):
+    """Das Bild, das der Windows Media Player genau für das Album dieser Datei abgelegt hat – sonst None."""
+    if images is None:
+        images = wmp_images(os.path.dirname(str(path)))
+    if images:
+        for g in wmp_ids(path):
+            if g in images:
+                try:
+                    return Path(images[g]).read_bytes()
+                except OSError:
+                    pass
+    return None
+
+
 def folder_cover(path, album="", counts=None):
     """Bild aus dem Ordner. Liegen dort mehrere Alben durcheinander, zählt „cover.jpg“ nur für das Album, zu dem fast
     alle Titel gehören; die übrigen bekommen nur ein Bild, das nach ihnen benannt ist – sonst wäre es ein fremdes."""
@@ -1042,6 +1096,8 @@ def folder_cover(path, album="", counts=None):
                 return p.read_bytes()
     if here and sum(n for a, n in here.items() if a != name) > 0.2 * sum(here.values()):
         return None
+    if len({m.group(1).lower() for p in imgs if (m := WMP_ART.match(p.stem))}) > 1:
+        imgs = [p for p in imgs if not WMP_ART.match(p.stem)]       # Bilder zu mehreren Alben: nicht raten
     for n in FOLDER_COVER_NAMES:
         for p in imgs:
             if p.stem.lower() == n or p.stem.lower().startswith(n + "_"):
@@ -1050,7 +1106,7 @@ def folder_cover(path, album="", counts=None):
 
 
 def save_cover(path, key, album="", counts=None, folder=True):
-    data = embedded_cover(path) or (folder_cover(path, album, counts) if folder else None)
+    data = embedded_cover(path) or wmp_cover(path) or (folder_cover(path, album, counts) if folder else None)
     if not data:
         return False
     img = QImage()
@@ -2553,8 +2609,11 @@ def _clean_component(x, limit=120):
 
 def organize_name(t, pattern):
     """Relativer Zielpfad (ohne Endung) für einen Titel nach Muster, Teile durch „/“ getrennt."""
+    title = t.get("title", "") or Path(t["path"]).stem
+    if title == Path(t["path"]).stem:                     # kein Titel-Tag, nur der Dateiname: Ballast wie „(seite.com)“ weg
+        title = clean_title(title, t.get("artist", ""))
     vals = {"artist": disp(t.get("artist", "")), "albumartist": disp(t.get("albumartist") or t.get("artist", "")),
-            "album": disp(t.get("album", "")), "title": t.get("title", "") or Path(t["path"]).stem,
+            "album": disp(t.get("album", "")), "title": title,
             "genre": disp(t.get("genre", "")), "year": str(t.get("year") or ""),
             "track": f"{int(t.get('track') or 0):02d}" if t.get("track") else "",
             "disc": str(int(t.get("disc") or 1))}
@@ -2876,6 +2935,161 @@ def pick_artist(name, albums=()):
         if votes:
             return max(pool, key=lambda a: len(votes.get(a["id"], ())))       # bei Gleichstand der erste Treffer
     return pool[0] if pool else None
+
+
+# Ländernamen (Unicode CLDR): MusicBrainz liefert sie nur auf Englisch. Spalten: en|de|es|fr|it|nl|pl|pt|ru|tr
+_COUNTRIES = """
+United States|Vereinigte Staaten|Estados Unidos|États-Unis|Stati Uniti|Verenigde Staten|Stany Zjednoczone|Estados Unidos|Соединенные Штаты|Amerika Birleşik Devletleri
+United Kingdom|Vereinigtes Königreich|Reino Unido|Royaume-Uni|Regno Unito|Verenigd Koninkrijk|Wielka Brytania|Reino Unido|Великобритания|Birleşik Krallık
+Germany|Deutschland|Alemania|Allemagne|Germania|Duitsland|Niemcy|Alemanha|Германия|Almanya
+France|Frankreich|Francia|France|Francia|Frankrijk|Francja|França|Франция|Fransa
+Spain|Spanien|España|Espagne|Spagna|Spanje|Hiszpania|Espanha|Испания|İspanya
+Italy|Italien|Italia|Italie|Italia|Italië|Włochy|Itália|Италия|İtalya
+Netherlands|Niederlande|Países Bajos|Pays-Bas|Paesi Bassi|Nederland|Holandia|Países Baixos|Нидерланды|Hollanda
+Belgium|Belgien|Bélgica|Belgique|Belgio|België|Belgia|Bélgica|Бельгия|Belçika
+Austria|Österreich|Austria|Autriche|Austria|Oostenrijk|Austria|Áustria|Австрия|Avusturya
+Switzerland|Schweiz|Suiza|Suisse|Svizzera|Zwitserland|Szwajcaria|Suíça|Швейцария|İsviçre
+Sweden|Schweden|Suecia|Suède|Svezia|Zweden|Szwecja|Suécia|Швеция|İsveç
+Norway|Norwegen|Noruega|Norvège|Norvegia|Noorwegen|Norwegia|Noruega|Норвегия|Norveç
+Denmark|Dänemark|Dinamarca|Danemark|Danimarca|Denemarken|Dania|Dinamarca|Дания|Danimarka
+Finland|Finnland|Finlandia|Finlande|Finlandia|Finland|Finlandia|Finlândia|Финляндия|Finlandiya
+Iceland|Island|Islandia|Islande|Islanda|IJsland|Islandia|Islândia|Исландия|İzlanda
+Ireland|Irland|Irlanda|Irlande|Irlanda|Ierland|Irlandia|Irlanda|Ирландия|İrlanda
+Portugal|Portugal|Portugal|Portugal|Portogallo|Portugal|Portugalia|Portugal|Португалия|Portekiz
+Poland|Polen|Polonia|Pologne|Polonia|Polen|Polska|Polônia|Польша|Polonya
+Czechia|Tschechien|Chequia|Tchéquie|Cechia|Tsjechië|Czechy|Tchéquia|Чехия|Çekya
+Slovakia|Slowakei|Eslovaquia|Slovaquie|Slovacchia|Slowakije|Słowacja|Eslováquia|Словакия|Slovakya
+Hungary|Ungarn|Hungría|Hongrie|Ungheria|Hongarije|Węgry|Hungria|Венгрия|Macaristan
+Romania|Rumänien|Rumanía|Roumanie|Romania|Roemenië|Rumunia|Romênia|Румыния|Romanya
+Bulgaria|Bulgarien|Bulgaria|Bulgarie|Bulgaria|Bulgarije|Bułgaria|Bulgária|Болгария|Bulgaristan
+Greece|Griechenland|Grecia|Grèce|Grecia|Griekenland|Grecja|Grécia|Греция|Yunanistan
+Türkiye|Türkei|Turquía|Turquie|Turchia|Turkije|Turcja|Turquia|Турция|Türkiye
+Russia|Russland|Rusia|Russie|Russia|Rusland|Rosja|Rússia|Россия|Rusya
+Ukraine|Ukraine|Ucrania|Ukraine|Ucraina|Oekraïne|Ukraina|Ucrânia|Украина|Ukrayna
+Belarus|Belarus|Bielorrusia|Biélorussie|Bielorussia|Belarus|Białoruś|Bielorrússia|Беларусь|Belarus
+Estonia|Estland|Estonia|Estonie|Estonia|Estland|Estonia|Estônia|Эстония|Estonya
+Latvia|Lettland|Letonia|Lettonie|Lettonia|Letland|Łotwa|Letônia|Латвия|Letonya
+Lithuania|Litauen|Lituania|Lituanie|Lituania|Litouwen|Litwa|Lituânia|Литва|Litvanya
+Serbia|Serbien|Serbia|Serbie|Serbia|Servië|Serbia|Sérvia|Сербия|Sırbistan
+Croatia|Kroatien|Croacia|Croatie|Croazia|Kroatië|Chorwacja|Croácia|Хорватия|Hırvatistan
+Slovenia|Slowenien|Eslovenia|Slovénie|Slovenia|Slovenië|Słowenia|Eslovênia|Словения|Slovenya
+Bosnia and Herzegovina|Bosnien und Herzegowina|Bosnia y Herzegovina|Bosnie-Herzégovine|Bosnia ed Erzegovina|Bosnië en Herzegovina|Bośnia i Hercegowina|Bósnia e Herzegovina|Босния и Герцеговина|Bosna-Hersek
+North Macedonia|Nordmazedonien|Macedonia del Norte|Macédoine du Nord|Macedonia del Nord|Noord-Macedonië|Macedonia Północna|Macedônia do Norte|Северная Македония|Kuzey Makedonya
+Albania|Albanien|Albania|Albanie|Albania|Albanië|Albania|Albânia|Албания|Arnavutluk
+Montenegro|Montenegro|Montenegro|Monténégro|Montenegro|Montenegro|Czarnogóra|Montenegro|Черногория|Karadağ
+Moldova|Republik Moldau|Moldavia|Moldavie|Moldavia|Moldavië|Mołdawia|Moldávia|Молдова|Moldova
+Luxembourg|Luxemburg|Luxemburgo|Luxembourg|Lussemburgo|Luxemburg|Luksemburg|Luxemburgo|Люксембург|Lüksemburg
+Malta|Malta|Malta|Malte|Malta|Malta|Malta|Malta|Мальта|Malta
+Cyprus|Zypern|Chipre|Chypre|Cipro|Cyprus|Cypr|Chipre|Кипр|Kıbrıs
+Georgia|Georgien|Georgia|Géorgie|Georgia|Georgië|Gruzja|Geórgia|Грузия|Gürcistan
+Armenia|Armenien|Armenia|Arménie|Armenia|Armenië|Armenia|Armênia|Армения|Ermenistan
+Azerbaijan|Aserbaidschan|Azerbaiyán|Azerbaïdjan|Azerbaigian|Azerbeidzjan|Azerbejdżan|Azerbaijão|Азербайджан|Azerbaycan
+Kazakhstan|Kasachstan|Kazajistán|Kazakhstan|Kazakistan|Kazachstan|Kazachstan|Cazaquistão|Казахстан|Kazakistan
+Uzbekistan|Usbekistan|Uzbekistán|Ouzbékistan|Uzbekistan|Oezbekistan|Uzbekistan|Uzbequistão|Узбекистан|Özbekistan
+Canada|Kanada|Canadá|Canada|Canada|Canada|Kanada|Canadá|Канада|Kanada
+Mexico|Mexiko|México|Mexique|Messico|Mexico|Meksyk|México|Мексика|Meksika
+Brazil|Brasilien|Brasil|Brésil|Brasile|Brazilië|Brazylia|Brasil|Бразилия|Brezilya
+Argentina|Argentinien|Argentina|Argentine|Argentina|Argentinië|Argentyna|Argentina|Аргентина|Arjantin
+Chile|Chile|Chile|Chili|Cile|Chili|Chile|Chile|Чили|Şili
+Colombia|Kolumbien|Colombia|Colombie|Colombia|Colombia|Kolumbia|Colômbia|Колумбия|Kolombiya
+Peru|Peru|Perú|Pérou|Perù|Peru|Peru|Peru|Перу|Peru
+Venezuela|Venezuela|Venezuela|Venezuela|Venezuela|Venezuela|Wenezuela|Venezuela|Венесуэла|Venezuela
+Uruguay|Uruguay|Uruguay|Uruguay|Uruguay|Uruguay|Urugwaj|Uruguai|Уругвай|Uruguay
+Paraguay|Paraguay|Paraguay|Paraguay|Paraguay|Paraguay|Paragwaj|Paraguai|Парагвай|Paraguay
+Bolivia|Bolivien|Bolivia|Bolivie|Bolivia|Bolivia|Boliwia|Bolívia|Боливия|Bolivya
+Ecuador|Ecuador|Ecuador|Équateur|Ecuador|Ecuador|Ekwador|Equador|Эквадор|Ekvador
+Cuba|Kuba|Cuba|Cuba|Cuba|Cuba|Kuba|Cuba|Куба|Küba
+Dominican Republic|Dominikanische Republik|República Dominicana|République dominicaine|Repubblica Dominicana|Dominicaanse Republiek|Dominikana|República Dominicana|Доминиканская Республика|Dominik Cumhuriyeti
+Puerto Rico|Puerto Rico|Puerto Rico|Porto Rico|Portorico|Puerto Rico|Portoryko|Porto Rico|Пуэрто-Рико|Porto Riko
+Jamaica|Jamaika|Jamaica|Jamaïque|Giamaica|Jamaica|Jamajka|Jamaica|Ямайка|Jamaika
+Trinidad and Tobago|Trinidad und Tobago|Trinidad y Tobago|Trinité-et-Tobago|Trinidad e Tobago|Trinidad en Tobago|Trynidad i Tobago|Trinidad e Tobago|Тринидад и Тобаго|Trinidad ve Tobago
+Haiti|Haiti|Haití|Haïti|Haiti|Haïti|Haiti|Haiti|Гаити|Haiti
+Barbados|Barbados|Barbados|Barbade|Barbados|Barbados|Barbados|Barbados|Барбадос|Barbados
+Bahamas|Bahamas|Bahamas|Bahamas|Bahamas|Bahama’s|Bahamy|Bahamas|Багамы|Bahamalar
+Panama|Panama|Panamá|Panama|Panama|Panama|Panama|Panamá|Панама|Panama
+Costa Rica|Costa Rica|Costa Rica|Costa Rica|Costa Rica|Costa Rica|Kostaryka|Costa Rica|Коста-Рика|Kosta Rika
+Guatemala|Guatemala|Guatemala|Guatemala|Guatemala|Guatemala|Gwatemala|Guatemala|Гватемала|Guatemala
+Honduras|Honduras|Honduras|Honduras|Honduras|Honduras|Honduras|Honduras|Гондурас|Honduras
+Nicaragua|Nicaragua|Nicaragua|Nicaragua|Nicaragua|Nicaragua|Nikaragua|Nicarágua|Никарагуа|Nikaragua
+El Salvador|El Salvador|El Salvador|Salvador|El Salvador|El Salvador|Salwador|El Salvador|Сальвадор|El Salvador
+Australia|Australien|Australia|Australie|Australia|Australië|Australia|Austrália|Австралия|Avustralya
+New Zealand|Neuseeland|Nueva Zelanda|Nouvelle-Zélande|Nuova Zelanda|Nieuw-Zeeland|Nowa Zelandia|Nova Zelândia|Новая Зеландия|Yeni Zelanda
+Japan|Japan|Japón|Japon|Giappone|Japan|Japonia|Japão|Япония|Japonya
+South Korea|Südkorea|Corea del Sur|Corée du Sud|Corea del Sud|Zuid-Korea|Korea Południowa|Coreia do Sul|Республика Корея|Güney Kore
+China|China|China|Chine|Cina|China|Chiny|China|Китай|Çin
+Taiwan|Taiwan|Taiwán|Taïwan|Taiwan|Taiwan|Tajwan|Taiwan|Тайвань|Tayvan
+Hong Kong|Sonderverwaltungsregion Hongkong|RAE de Hong Kong (China)|R.A.S. chinoise de Hong Kong|RAS di Hong Kong|Hongkong SAR van China|SRA Hongkong (Chiny)|Hong Kong, RAE da China|Гонконг (САР)|Çin Hong Kong ÖİB
+Singapore|Singapur|Singapur|Singapour|Singapore|Singapore|Singapur|Singapura|Сингапур|Singapur
+Malaysia|Malaysia|Malasia|Malaisie|Malaysia|Maleisië|Malezja|Malásia|Малайзия|Malezya
+Thailand|Thailand|Tailandia|Thaïlande|Thailandia|Thailand|Tajlandia|Tailândia|Таиланд|Tayland
+Vietnam|Vietnam|Vietnam|Viêt Nam|Vietnam|Vietnam|Wietnam|Vietnã|Вьетнам|Vietnam
+Philippines|Philippinen|Filipinas|Philippines|Filippine|Filipijnen|Filipiny|Filipinas|Филиппины|Filipinler
+Indonesia|Indonesien|Indonesia|Indonésie|Indonesia|Indonesië|Indonezja|Indonésia|Индонезия|Endonezya
+India|Indien|India|Inde|India|India|Indie|Índia|Индия|Hindistan
+Pakistan|Pakistan|Pakistán|Pakistan|Pakistan|Pakistan|Pakistan|Paquistão|Пакистан|Pakistan
+Bangladesh|Bangladesch|Bangladés|Bangladesh|Bangladesh|Bangladesh|Bangladesz|Bangladesh|Бангладеш|Bangladeş
+Sri Lanka|Sri Lanka|Sri Lanka|Sri Lanka|Sri Lanka|Sri Lanka|Sri Lanka|Sri Lanka|Шри-Ланка|Sri Lanka
+Nepal|Nepal|Nepal|Népal|Nepal|Nepal|Nepal|Nepal|Непал|Nepal
+Mongolia|Mongolei|Mongolia|Mongolie|Mongolia|Mongolië|Mongolia|Mongólia|Монголия|Moğolistan
+Israel|Israel|Israel|Israël|Israele|Israël|Izrael|Israel|Израиль|İsrail
+Palestine|Palästinensische Autonomiegebiete|Territorios Palestinos|Territoires palestiniens|Territori Palestinesi|Palestijnse gebieden|Terytoria Palestyńskie|Territórios palestinos|Палестинские территории|Filistin Bölgeleri
+Lebanon|Libanon|Líbano|Liban|Libano|Libanon|Liban|Líbano|Ливан|Lübnan
+Syria|Syrien|Siria|Syrie|Siria|Syrië|Syria|Síria|Сирия|Suriye
+Jordan|Jordanien|Jordania|Jordanie|Giordania|Jordanië|Jordania|Jordânia|Иордания|Ürdün
+Iraq|Irak|Irak|Irak|Iraq|Irak|Irak|Iraque|Ирак|Irak
+Iran|Iran|Irán|Iran|Iran|Iran|Iran|Irã|Иран|İran
+Saudi Arabia|Saudi-Arabien|Arabia Saudí|Arabie saoudite|Arabia Saudita|Saoedi-Arabië|Arabia Saudyjska|Arábia Saudita|Саудовская Аравия|Suudi Arabistan
+United Arab Emirates|Vereinigte Arabische Emirate|Emiratos Árabes Unidos|Émirats arabes unis|Emirati Arabi Uniti|Verenigde Arabische Emiraten|Zjednoczone Emiraty Arabskie|Emirados Árabes Unidos|ОАЭ|Birleşik Arap Emirlikleri
+Kuwait|Kuwait|Kuwait|Koweït|Kuwait|Koeweit|Kuwejt|Kuwait|Кувейт|Kuveyt
+Qatar|Katar|Catar|Qatar|Qatar|Qatar|Katar|Catar|Катар|Katar
+Egypt|Ägypten|Egipto|Égypte|Egitto|Egypte|Egipt|Egito|Египет|Mısır
+Morocco|Marokko|Marruecos|Maroc|Marocco|Marokko|Maroko|Marrocos|Марокко|Fas
+Algeria|Algerien|Argelia|Algérie|Algeria|Algerije|Algieria|Argélia|Алжир|Cezayir
+Tunisia|Tunesien|Túnez|Tunisie|Tunisia|Tunesië|Tunezja|Tunísia|Тунис|Tunus
+Libya|Libyen|Libia|Libye|Libia|Libië|Libia|Líbia|Ливия|Libya
+Sudan|Sudan|Sudán|Soudan|Sudan|Soedan|Sudan|Sudão|Судан|Sudan
+Nigeria|Nigeria|Nigeria|Nigeria|Nigeria|Nigeria|Nigeria|Nigéria|Нигерия|Nijerya
+Ghana|Ghana|Ghana|Ghana|Ghana|Ghana|Ghana|Gana|Гана|Gana
+Senegal|Senegal|Senegal|Sénégal|Senegal|Senegal|Senegal|Senegal|Сенегал|Senegal
+Mali|Mali|Mali|Mali|Mali|Mali|Mali|Mali|Мали|Mali
+Côte d'Ivoire|Côte d’Ivoire|Côte d’Ivoire|Côte d’Ivoire|Costa d’Avorio|Ivoorkust|Côte d’Ivoire|Costa do Marfim|Кот-д’Ивуар|Côte d’Ivoire
+Cameroon|Kamerun|Camerún|Cameroun|Camerun|Kameroen|Kamerun|Camarões|Камерун|Kamerun
+Democratic Republic of the Congo|Kongo-Kinshasa|República Democrática del Congo|Congo-Kinshasa|Congo - Kinshasa|Congo-Kinshasa|Demokratyczna Republika Konga|Congo - Kinshasa|Конго - Киншаса|Kongo - Kinşasa
+Congo|Kongo-Brazzaville|Congo|Congo-Brazzaville|Congo-Brazzaville|Congo-Brazzaville|Kongo|República do Congo|Конго - Браззавиль|Kongo - Brazavil
+Kenya|Kenia|Kenia|Kenya|Kenya|Kenia|Kenia|Quênia|Кения|Kenya
+Tanzania|Tansania|Tanzania|Tanzanie|Tanzania|Tanzania|Tanzania|Tanzânia|Танзания|Tanzanya
+Uganda|Uganda|Uganda|Ouganda|Uganda|Oeganda|Uganda|Uganda|Уганда|Uganda
+Ethiopia|Äthiopien|Etiopía|Éthiopie|Etiopia|Ethiopië|Etiopia|Etiópia|Эфиопия|Etiyopya
+Somalia|Somalia|Somalia|Somalie|Somalia|Somalië|Somalia|Somália|Сомали|Somali
+Rwanda|Ruanda|Ruanda|Rwanda|Ruanda|Rwanda|Rwanda|Ruanda|Руанда|Ruanda
+Zimbabwe|Simbabwe|Zimbabue|Zimbabwe|Zimbabwe|Zimbabwe|Zimbabwe|Zimbábue|Зимбабве|Zimbabve
+Zambia|Sambia|Zambia|Zambie|Zambia|Zambia|Zambia|Zâmbia|Замбия|Zambiya
+South Africa|Südafrika|Sudáfrica|Afrique du Sud|Sudafrica|Zuid-Afrika|Republika Południowej Afryki|África do Sul|Южно-Африканская Республика|Güney Afrika
+Namibia|Namibia|Namibia|Namibie|Namibia|Namibië|Namibia|Namíbia|Намибия|Namibya
+Botswana|Botsuana|Botsuana|Botswana|Botswana|Botswana|Botswana|Botsuana|Ботсвана|Botsvana
+Mozambique|Mosambik|Mozambique|Mozambique|Mozambico|Mozambique|Mozambik|Moçambique|Мозамбик|Mozambik
+Angola|Angola|Angola|Angola|Angola|Angola|Angola|Angola|Ангола|Angola
+Cape Verde|Cabo Verde|Cabo Verde|Cap-Vert|Capo Verde|Kaapverdië|Republika Zielonego Przylądka|Cabo Verde|Кабо-Верде|Cabo Verde
+Madagascar|Madagaskar|Madagascar|Madagascar|Madagascar|Madagaskar|Madagaskar|Madagascar|Мадагаскар|Madagaskar
+Réunion|Réunion|Reunión|La Réunion|Riunione|Réunion|Reunion|Reunião|Реюньон|Reunion
+Guadeloupe|Guadeloupe|Guadalupe|Guadeloupe|Guadalupa|Guadeloupe|Gwadelupa|Guadalupe|Гваделупа|Guadeloupe
+Martinique|Martinique|Martinica|Martinique|Martinica|Martinique|Martynika|Martinica|Мартиника|Martinik
+North Korea|Nordkorea|Corea del Norte|Corée du Nord|Corea del Nord|Noord-Korea|Korea Północna|Coreia do Norte|КНДР|Kuzey Kore
+Afghanistan|Afghanistan|Afganistán|Afghanistan|Afghanistan|Afghanistan|Afganistan|Afeganistão|Афганистан|Afganistan
+"""
+
+
+def country_name(name):
+    """Englischer Ländername von MusicBrainz → Sprache der Oberfläche. Städte und Unbekanntes bleiben, wie sie sind."""
+    langs = ["en", "de", "es", "fr", "it", "nl", "pl", "pt", "ru", "tr"]
+    if not name or LANG not in langs or LANG == "en":
+        return name
+    key = {"Turkey": "Türkiye", "Czech Republic": "Czechia", "Congo-Brazzaville": "Congo"}.get(name, name).replace("’", "'")
+    for row in _COUNTRIES.strip().splitlines():
+        cols = row.split("|")
+        if cols[0] == key:
+            return cols[langs.index(LANG)]
+    return name
 
 
 def fetch_artist_info(name, lang="de", albums=()):
@@ -10681,7 +10895,7 @@ class Scanner(QThread):
                         if save_cover(p, k, folder=False):
                             have.add(k)
                         else:
-                            no_pic.setdefault(k, t)
+                            no_pic.setdefault(k, t)      # die Kennung kann auch nur in einem anderen Titel stehen
                 tracks.append(t)
             if i % 20 == 0:
                 self.progress.emit(i, len(files))
@@ -11131,6 +11345,7 @@ class CoverUpgrade(QThread):
 
     def __init__(self, pairs, parent=None, counts=None):
         super().__init__(parent)
+        self.files = {}                               # Album-Schlüssel → alle Titel (nur für WmpCoverRepair)
         self.pairs, self.counts = pairs, counts      # [(Album-Schlüssel, Pfad eines Titels, Album)]
 
     @classmethod
@@ -11149,7 +11364,7 @@ class CoverUpgrade(QThread):
                 sz = QImageReader(str(cp)).size()
                 if not sz.isValid() or max(sz.width(), sz.height()) > 400:
                     continue                                  # schon groß genug
-                data = embedded_cover(path) or folder_cover(path, album, self.counts)
+                data = embedded_cover(path) or wmp_cover(path) or folder_cover(path, album, self.counts)
                 if not data:
                     continue
                 img = QImage()
@@ -11164,6 +11379,85 @@ class CoverUpgrade(QThread):
             except Exception:
                 continue
             self.msleep(2)                                    # die Platte nicht dauerhaft blockieren
+        try:
+            (COVER_DIR / self.MARK).write_text("ok")
+        except OSError:
+            pass
+        self.done.emit(n)
+
+
+class WmpCoverRepair(CoverUpgrade):
+    """Einmalig: Bis 1.4 bekamen in Ordnern mit vielen Alben alle ohne eigenes Bild dasselbe „AlbumArt_{…}.jpg“.
+    Solche Cover hier durch das richtige ersetzen oder – wenn es keins gibt – entfernen. Angefasst wird nur, was
+    nachweislich einem dieser Bilder entspricht; selbst gewählte, eingebettete und online geladene Cover bleiben."""
+    MARK = "wmp-covers.done"
+
+    @staticmethod
+    def _sig(src):
+        img = src if isinstance(src, QImage) else QImage(str(src))
+        if img.isNull():
+            return None
+        img = img.scaled(16, 16, Qt.IgnoreAspectRatio, Qt.SmoothTransformation).convertToFormat(QImage.Format_RGB888)
+        return b"".join(bytes(img.constScanLine(y))[:48] for y in range(16))
+
+    @staticmethod
+    def _same(a, b):
+        return a is not None and b is not None and sum(abs(x - y) for x, y in zip(a, b)) / len(a) < 5
+
+    def _source(self, key, path, images):
+        """Titel des Albums, dessen Kennung zu einem Bild passt – sie steht nicht immer in allen Dateien."""
+        folder = os.path.dirname(path)
+        for p in [path] + [x for x in self.files.get(key, []) if x != path and os.path.dirname(x) == folder][:6]:
+            if any(g in images for g in wmp_ids(p)):
+                return p
+        return None
+
+    def run(self):
+        n, by_dir = 0, defaultdict(list)
+        for key, path, album in self.pairs:
+            by_dir[os.path.dirname(path)].append((key, path, album))
+        for folder, items in by_dir.items():
+            if self.isInterruptionRequested():
+                return
+            images = wmp_images(folder)
+            if len(images) < 2:
+                continue
+            sigs = {g: self._sig(f) for g, f in images.items()}
+            used = []                                            # (Schlüssel, Pfad, Kennung des Bildes, das gespeichert ist)
+            for key, path, _album in items:
+                if self.isInterruptionRequested():
+                    return
+                cp = cover_path(key)
+                try:
+                    if not cp.exists():                      # bisher ohne Cover: jetzt gibt es vielleicht das richtige
+                        src = self._source(key, path, images)
+                        if src and save_cover(src, key):
+                            n += 1
+                        continue
+                    if max(QImageReader(str(cp)).size().toTuple()) > 400 or embedded_cover(path):
+                        continue
+                    mine = self._sig(cp)
+                    has = {g for g, x in sigs.items() if self._same(mine, x)}
+                    if has:
+                        used.append((key, path, frozenset(has)))
+                except Exception:
+                    continue
+                self.msleep(2)
+            shared = Counter(h for _k, _p, h in used)
+            for key, path, has in used:
+                src = self._source(key, path, images)
+                right = next((g for g in wmp_ids(src) if g in images), None) if src else None
+                try:
+                    if right in has:
+                        continue
+                    if right:
+                        if save_cover(src, key):
+                            n += 1
+                    elif shared[has] >= 3:                        # drei und mehr Alben mit demselben fremden Bild
+                        cover_path(key).unlink()
+                        n += 1
+                except Exception:
+                    continue
         try:
             (COVER_DIR / self.MARK).write_text("ok")
         except OSError:
@@ -12842,7 +13136,7 @@ class ArtistInfoView(QTextBrowser):
                 span += "–" + info["end"]
             elif span:
                 span = (tr_("seit {0}") if info.get("type") == "Group" else tr_("geb. {0}")).format(span)
-            meta = [x for x in (kind, span, info.get("area", "")) if x]
+            meta = [x for x in (kind, span, country_name(info.get("area", ""))) if x]
             if meta:
                 out.append(f'<p class="dim">{e(" · ".join(meta))}</p>')
             if info.get("genres"):
@@ -17697,7 +17991,19 @@ class BatchReportDialog(QDialog):
         bb = QDialogButtonBox(QDialogButtonBox.Close)
         bb.rejected.connect(self.close); bb.accepted.connect(self.close)
         bb.button(QDialogButtonBox.Close).setText(tr_("Schließen"))
+        keys = {str(r["key"]).split("~", 1)[0] for r in report if r["kind"] in ("ok", "nothing")}
+        self.paths = {t["path"] for t in win.local_lib.tracks if str(t.get("cover") or "").split("~", 1)[0] in keys}
+        if self.paths:                                    # gefundene Alben gleich aufräumen (mit Vorschau)
+            br = bb.addButton(tr_("Dateien umbenennen und einsortieren…"), QDialogButtonBox.ActionRole)
+            br.setAutoDefault(False); br.clicked.connect(self._rename)
         v.addWidget(bb)
+
+    def _rename(self):
+        """Dateien der gefundenen Alben umbenennen – die Titel frisch holen, die Suche hat ihre Angaben geändert."""
+        win = self.win
+        tracks = [t for t in win.local_lib.tracks if t["path"] in self.paths]
+        self.close()
+        QTimer.singleShot(0, lambda: win.organize_dialog(tracks))
 
     def _open(self, it, _c):
         a = self.win.local_lib.albums.get(it.data(0, Qt.UserRole))
@@ -22637,20 +22943,28 @@ class MainWindow(QMainWindow):
         p.restore()
 
     def _upgrade_covers(self):
-        """Alte, kleine Cover (≤ 400 px) einmalig in höherer Auflösung neu einlesen – im Hintergrund."""
-        if not CoverUpgrade.needed() or getattr(self, "_cover_up", None) is not None:
+        """Einmalig im Hintergrund: vertauschte Cover vom Windows Media Player richten (bis 1.4), danach alte, kleine
+        Cover (≤ 400 px) in höherer Auflösung neu einlesen."""
+        job = next((c for c in (WmpCoverRepair, CoverUpgrade) if c.needed()), None)
+        if job is None or getattr(self, "_cover_up", None) is not None:
             return
-        pairs, seen = [], set()
+        pairs, seen, files = [], set(), defaultdict(list)
         for t in self.local_lib.tracks:
             k = str(t.get("cover") or "").split("~", 1)[0]
+            if t.get("path"):
+                files[k].append(t["path"])
             if k and k not in seen and t.get("path") and not k.startswith("jf-"):
                 seen.add(k); pairs.append((k, t["path"], t.get("album", "")))
         if not pairs:
             return
-        self._cover_up = CoverUpgrade(pairs, self, album_counts(self.local_lib.tracks))
+        self._cover_up = job(pairs, self, album_counts(self.local_lib.tracks))
+        self._cover_up.files = files
 
         def finished(n):
-            crash_note(f"Cover in höherer Auflösung neu eingelesen: {n}")
+            crash_note(f"Vertauschte Cover gerichtet: {n}" if job is WmpCoverRepair else
+                       f"Cover in höherer Auflösung neu eingelesen: {n}")
+            self._cover_up.wait(); self._cover_up = None
+            QTimer.singleShot(1000, self._upgrade_covers)      # falls noch die zweite Aufgabe ansteht
             if n:
                 self.covers.clear()
                 self.update_backdrop(force=True)

@@ -2,10 +2,16 @@
 
 🇬🇧 **English** | 🇩🇪 [Deutsch](CHANGELOG.de.md)
 
-## 1.4.2 (in progress)
+## 1.5 (in progress)
+
+### New features
+- **Covers from Windows Media Player:** its `AlbumArt_{…}.jpg` pictures are matched by the album ID in the music files. Even in folders with many albums, every track gets the right cover. Covers mixed up by earlier versions are corrected once in the background.
+- **Rename after searching several albums:** the result window now offers to rename and organize the files right away, with a preview.
 
 ### Bug fixes
 - **MP4 videos without tags** no longer show “Unknown artist”.
+- **Renaming files without a title tag** also removes additions such as “(site.com)”.
+- **Countries in the artist info** appear in the interface language.
 
 ## 1.4.1 – 2026-12-28
 

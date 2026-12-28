@@ -2,10 +2,16 @@
 
 🇬🇧 [English](CHANGELOG.md) | 🇩🇪 **Deutsch**
 
-## 1.4.2 (in Arbeit)
+## 1.5 (in Arbeit)
+
+### Neue Funktionen
+- **Cover vom Windows Media Player:** Dessen Bilder `AlbumArt_{…}.jpg` werden über die Albumkennung in den Musikdateien zugeordnet. Auch in Ordnern mit vielen Alben bekommt jeder Titel das richtige Cover. Von früheren Versionen vertauschte Cover werden einmal im Hintergrund gerichtet.
+- **Umbenennen nach der Suche über mehrere Alben:** Das Ergebnisfenster bietet jetzt an, die Dateien gleich umzubenennen und einzusortieren, mit Vorschau.
 
 ### Behobene Fehler
 - **MP4-Videos ohne Angaben** zeigen nicht mehr „Unbekannter Interpret“.
+- **Umbenennen von Dateien ohne Titel-Tag** entfernt jetzt auch Zusätze wie „(seite.com)“.
+- **Länder in den Infos zum Interpreten** erscheinen in der Sprache der Oberfläche.
 
 ## 1.4.1 – 28.12.2026
 
