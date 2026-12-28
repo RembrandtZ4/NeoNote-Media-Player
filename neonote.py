@@ -1321,6 +1321,9 @@ class GlassDialogs(QObject):
         if t == QEvent.ToolTip and obj.isWidgetType():
             # Kurzinfos getrennt schaltbar: über Knöpfen (Standard an) und über Titeln/Alben in Listen (Standard aus)
             in_list = isinstance(obj, QAbstractItemView) or isinstance(obj.parent(), QAbstractItemView)
+            nav = getattr(self.win, "nav", None)
+            if nav is not None and self.win.nav_rail and obj in (nav, nav.viewport()):
+                in_list = False                     # eingeklappte Navigation: Symbole ohne Text zählen als Buttons
             key, default = ("ui/tips_lists", False) if in_list else ("ui/tips_buttons", True)
             if not self.win.settings.value(key, default, type=bool):
                 return True                         # abgeschaltet (Einstellungen ▸ Darstellung)
