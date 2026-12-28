@@ -10,6 +10,7 @@
 - **Custom keyboard shortcuts:** ☰ ▸ Keyboard shortcuts… lists all shortcuts and lets you change, remove or reset them. New actions you can assign: stop, volume up and down, mute, shuffle, repeat and settings. Tooltips and menus show your own shortcuts.
 
 ### Bug fixes
+- Artist info no longer waits for minutes when MusicBrainz is overloaded: NeoNote gives up sooner and shows the Wikipedia article in the meantime
 - **Check library, duplicates:** tracks with the same name on different CDs of one album (e.g. “Intro” on CD 1 and CD 2) are no longer reported as duplicates. The check boxes in the lists no longer touch each other.
 - **Small windows:** the path at the top is shortened to “… › Album” instead of being cut off, the internet radio buttons move below each other, and messages in “Now playing” wrap.
 - **Long names** in headings, the playlist header, dialog titles and at the bottom left now end in “…” instead of being cut off.

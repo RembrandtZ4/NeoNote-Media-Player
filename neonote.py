@@ -1747,21 +1747,21 @@ def http_get(url, timeout=20):
         return r.read()
 
 
-def mb_get(path, **params):
+def mb_get(path, _tries=4, _timeout=20, **params):
     """Anfrage an MusicBrainz – höchstens eine pro Sekunde, wie von MusicBrainz verlangt."""
     params["fmt"] = "json"
     url = MB_URL + path + "?" + urllib.parse.urlencode(params)
-    for attempt in range(4):
+    for attempt in range(_tries):
         with _mb_lock:
             wait = 1.1 - (time.monotonic() - _mb_last[0])
             if wait > 0:
                 time.sleep(wait)
             _mb_last[0] = time.monotonic()
         try:
-            return json.loads(http_get(url))
+            return json.loads(http_get(url, _timeout))
         except urllib.error.HTTPError as e:
             if e.code in (503, 429):
-                if attempt < 3:
+                if attempt < _tries - 1:
                     time.sleep(2 + attempt * 2)
                     continue
                 break                                          # → „gerade ausgelastet“
@@ -2774,14 +2774,79 @@ def cached_artist_info(name, lang="de"):
     return c if isinstance(c, dict) else None
 
 
+_MUSIC_WORDS = re.compile(r"band\b|musik|sänger|rapper|\bdjs?\b|komponist|orchester|\bchor\b|\bduo\b|\btrio\b|gruppe|gitarrist|pianist|"
+                          r"music|singer|songwriter|composer|orchestra|choir|group|guitarist|drummer|producer|produzent", re.I)
+
+
+_WORK_WORDS = re.compile(r"album|\bfilm|spielfilm|\blied\b|\bsong\b|\bsingle\b|\bep\b|diskograf|discograph|serie\b|series|tour\b", re.I)
+
+
+def _wiki_is_artist(pg, name):
+    """Geht der Artikel um genau diesen Musiker oder diese Band – und nicht um ein gleichnamiges Album oder einen Film?"""
+    m = re.fullmatch(r"(.*?)(?:\s*\(([^)]*)\))?", pg.get("title", ""))
+    title, extra = m.group(1), m.group(2) or ""
+    text = (pg.get("extract") or "").strip()
+    if _norm(title) != _norm(name) or not text or _WORK_WORDS.search(extra):
+        return False
+    about = pg.get("description") or ""
+    if not about:                                            # ohne Kurzbeschreibung: der Teil nach „ist/war/is/was“
+        m = re.search(r"\b(?:ist|sind|war|waren|is|are|was|were)\b(.{0,160})", text, re.S)
+        about = m.group(1) if m else ""
+        about = about[:60] if _WORK_WORDS.search(about[:60]) else about
+        return bool(_MUSIC_WORDS.search(about)) and not _WORK_WORDS.search(about[:60])
+    return bool(_MUSIC_WORDS.search(about)) and not _WORK_WORDS.search(about)
+
+
+def wiki_artist_info(name, lang="de"):
+    """Ersatz, wenn MusicBrainz ausfällt: den Artikel direkt bei Wikipedia suchen. None statt eines falschen Artikels."""
+    for wl in dict.fromkeys((lang, "en")):
+        for search in (f"{name} Band", name):
+            q = urllib.parse.urlencode({
+                "action": "query", "format": "json", "formatversion": 2, "generator": "search", "gsrsearch": search,
+                "gsrlimit": 8, "prop": "extracts|description|pageimages|info", "exintro": 1, "explaintext": 1,
+                "exlimit": 8, "piprop": "thumbnail", "pithumbsize": 320, "inprop": "url"})
+            res = json.loads(http_get(f"https://{wl}.wikipedia.org/w/api.php?{q}", 10))
+            pages = (res.get("query") or {}).get("pages") or []
+            for pg in sorted(pages, key=lambda x: x.get("index", 99)):
+                if _wiki_is_artist(pg, name):
+                    return {"name": pg["title"].split(" (")[0], "bio": pg["extract"].strip().split("\n")[0][:900],
+                            "bio_lang": wl, "bio_url": pg.get("fullurl", ""),
+                            "img_url": (pg.get("thumbnail") or {}).get("source", ""), "similar": [], "wiki_only": True}
+    return None
+
+
 def fetch_artist_info(name, lang="de"):
     key = hashlib.sha1(f"{_norm(name)}|{lang}".encode()).hexdigest()[:20]
     cf = ARTIST_DIR / f"{key}.json"
     c = read_json_file(cf) if cf.exists() else None
-    if isinstance(c, dict) and time.time() - c.get("ts", 0) < 30 * 86400:
+    # „nichts gefunden“ nur einen Tag merken: ist MusicBrainz überlastet, kommt manchmal eine leere Antwort
+    if isinstance(c, dict) and time.time() - c.get("ts", 0) < (1 if c.get("none") else 30) * 86400:
         return c
+    try:
+        return _fetch_artist_info(name, lang, key, cf)
+    except OnlineError:
+        if isinstance(c, dict) and not c.get("none"):
+            return c                                            # lieber ältere Infos als keine
+        try:
+            info = wiki_artist_info(name, lang)
+        except Exception:
+            info = None
+        if info is None:
+            raise
+        if info["img_url"]:
+            try:
+                ARTIST_DIR.mkdir(parents=True, exist_ok=True)
+                ip = ARTIST_DIR / f"{key}.img"
+                ip.write_bytes(http_get(info["img_url"], 10))
+                info["image"] = str(ip)
+            except Exception:
+                pass
+        return info                                             # nicht merken: beim nächsten Mal wieder vollständig
+
+
+def _fetch_artist_info(name, lang, key, cf):
     info = {"name": name, "ts": int(time.time())}
-    res = mb_get("artist", query=f"artist:{_phrase(name)}", limit=5) or {}
+    res = mb_get("artist", 2, 10, query=f"artist:{_phrase(name)}", limit=5) or {}
     cands = res.get("artists") or []
     best = next((a for a in cands if _norm(a.get("name", "")) == _norm(name)), None) or \
         next((a for a in cands if int(a.get("score", 0)) >= 95), None)
@@ -2790,7 +2855,7 @@ def fetch_artist_info(name, lang="de"):
     else:
         mbid = best["id"]
         info.update(mbid=mbid, name=best.get("name", name))
-        d = mb_get(f"artist/{mbid}", inc="url-rels+genres") or {}
+        d = mb_get(f"artist/{mbid}", 2, 10, inc="url-rels+genres") or {}
         ls = d.get("life-span") or {}
         info.update(type=d.get("type") or "", begin=(ls.get("begin") or "")[:4], end=(ls.get("end") or "")[:4],
                     area=(d.get("area") or {}).get("name", ""), disambiguation=d.get("disambiguation", ""),
@@ -12596,7 +12661,7 @@ class ArtistInfoView(QTextBrowser):
                f".dim{{color:{dim.name()};}} h2{{margin:0 0 4px 0;}} h3{{margin:14px 0 4px 0;}}</style>")
         if state == "loading" or info is None:
             msg = {"loading": tr_("Infos zum Interpreten werden geladen …"),
-                   "error": tr_("Keine Verbindung – Infos zum Interpreten konnten nicht geladen werden."),
+                   "error": tr_("Infos zum Interpreten sind gerade nicht erreichbar. Beim nächsten Titel versucht NeoNote es wieder."),
                    "stream": tr_("Bei Radiosendern gibt es keine Infos zum Interpreten.")}.get(state, "")
             self.setHtml(css + f'<p class="dim">{e(msg)}</p>')
             return
@@ -12639,7 +12704,9 @@ class ArtistInfoView(QTextBrowser):
                                  else f'<span class="dim">{e(name)}</span>')
                 out.append(" · ".join(parts) + "</p>")
                 out.append(f'<p class="dim"><small>{e(tr_("Verlinkt: in deiner Sammlung vorhanden."))}</small></p>')
-            out.append(f'<p class="dim"><small>{e(tr_("Quellen: MusicBrainz, Wikipedia (CC BY-SA), ListenBrainz"))}</small></p>')
+            src = (tr_("Quelle: Wikipedia (CC BY-SA). MusicBrainz ist gerade ausgelastet, weitere Infos folgen später.")
+                   if info.get("wiki_only") else tr_("Quellen: MusicBrainz, Wikipedia (CC BY-SA), ListenBrainz"))
+            out.append(f'<p class="dim"><small>{e(src)}</small></p>')
         self.setHtml("".join(out))
 
 

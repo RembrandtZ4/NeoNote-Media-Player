@@ -1230,5 +1230,7 @@
  "{0} % (Standard)": "{0} % (varsayılan)",
  "„{0}“ gehört schon zu „{1}“. Trotzdem hier verwenden?\n\n„{1}“ hat dann kein Kürzel mehr.": "“{0}” zaten “{1}” için kullanılıyor. Yine de burada kullanılsın mı?\n\n“{1}” kısayolsuz kalır.",
  "„{0}“ hat jetzt kein Kürzel mehr.": "“{0}” için artık kısayol yok.",
- "„{0}“ ist fest vergeben. Bitte ein anderes Kürzel wählen.": "“{0}” ayrılmış. Lütfen başka bir kısayol seç."
+ "„{0}“ ist fest vergeben. Bitte ein anderes Kürzel wählen.": "“{0}” ayrılmış. Lütfen başka bir kısayol seç.",
+ "Quelle: Wikipedia (CC BY-SA). MusicBrainz ist gerade ausgelastet, weitere Infos folgen später.": "Kaynak: Vikipedi (CC BY-SA). MusicBrainz şu anda yoğun, diğer bilgiler daha sonra gelecek.",
+ "Infos zum Interpreten sind gerade nicht erreichbar. Beim nächsten Titel versucht NeoNote es wieder.": "Sanatçı bilgilerine şu anda ulaşılamıyor. NeoNote sonraki parçada yeniden deneyecek."
 }

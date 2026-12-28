@@ -1230,5 +1230,7 @@
  "{0} % (Standard)": "{0} % (по умолчанию)",
  "„{0}“ gehört schon zu „{1}“. Trotzdem hier verwenden?\n\n„{1}“ hat dann kein Kürzel mehr.": "«{0}» уже назначено для «{1}». Всё равно использовать здесь?\n\nУ «{1}» тогда не будет сочетания.",
  "„{0}“ hat jetzt kein Kürzel mehr.": "У «{0}» больше нет сочетания.",
- "„{0}“ ist fest vergeben. Bitte ein anderes Kürzel wählen.": "«{0}» зарезервировано. Выбери другое сочетание."
+ "„{0}“ ist fest vergeben. Bitte ein anderes Kürzel wählen.": "«{0}» зарезервировано. Выбери другое сочетание.",
+ "Quelle: Wikipedia (CC BY-SA). MusicBrainz ist gerade ausgelastet, weitere Infos folgen später.": "Источник: Википедия (CC BY-SA). MusicBrainz сейчас перегружен, остальные сведения появятся позже.",
+ "Infos zum Interpreten sind gerade nicht erreichbar. Beim nächsten Titel versucht NeoNote es wieder.": "Сведения об исполнителе сейчас недоступны. NeoNote попробует снова на следующем треке."
 }

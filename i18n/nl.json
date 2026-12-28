@@ -1230,5 +1230,7 @@
  "{0} % (Standard)": "{0} % (standaard)",
  "„{0}“ gehört schon zu „{1}“. Trotzdem hier verwenden?\n\n„{1}“ hat dann kein Kürzel mehr.": "“{0}” hoort al bij “{1}”. Toch hier gebruiken?\n\n“{1}” heeft dan geen sneltoets meer.",
  "„{0}“ hat jetzt kein Kürzel mehr.": "“{0}” heeft nu geen sneltoets meer.",
- "„{0}“ ist fest vergeben. Bitte ein anderes Kürzel wählen.": "“{0}” is gereserveerd. Kies een andere sneltoets."
+ "„{0}“ ist fest vergeben. Bitte ein anderes Kürzel wählen.": "“{0}” is gereserveerd. Kies een andere sneltoets.",
+ "Quelle: Wikipedia (CC BY-SA). MusicBrainz ist gerade ausgelastet, weitere Infos folgen später.": "Bron: Wikipedia (CC BY-SA). MusicBrainz is nu overbelast, meer info volgt later.",
+ "Infos zum Interpreten sind gerade nicht erreichbar. Beim nächsten Titel versucht NeoNote es wieder.": "Artiestinfo is nu niet beschikbaar. NeoNote probeert het bij het volgende nummer opnieuw."
 }

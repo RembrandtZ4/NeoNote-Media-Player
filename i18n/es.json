@@ -1230,5 +1230,7 @@
  "{0} % (Standard)": "{0} % (predeterminado)",
  "„{0}“ gehört schon zu „{1}“. Trotzdem hier verwenden?\n\n„{1}“ hat dann kein Kürzel mehr.": "«{0}» ya pertenece a «{1}». ¿Usarlo aquí de todos modos?\n\n«{1}» se quedará sin atajo.",
  "„{0}“ hat jetzt kein Kürzel mehr.": "«{0}» ya no tiene atajo.",
- "„{0}“ ist fest vergeben. Bitte ein anderes Kürzel wählen.": "«{0}» está reservado. Elige otro atajo."
+ "„{0}“ ist fest vergeben. Bitte ein anderes Kürzel wählen.": "«{0}» está reservado. Elige otro atajo.",
+ "Quelle: Wikipedia (CC BY-SA). MusicBrainz ist gerade ausgelastet, weitere Infos folgen später.": "Fuente: Wikipedia (CC BY-SA). MusicBrainz está saturado ahora mismo; más información llegará más tarde.",
+ "Infos zum Interpreten sind gerade nicht erreichbar. Beim nächsten Titel versucht NeoNote es wieder.": "La información del artista no está disponible ahora. NeoNote lo intentará de nuevo con la siguiente pista."
 }

@@ -1230,5 +1230,7 @@
  "{0} % (Standard)": "{0} % (par défaut)",
  "„{0}“ gehört schon zu „{1}“. Trotzdem hier verwenden?\n\n„{1}“ hat dann kein Kürzel mehr.": "« {0} » est déjà attribué à « {1} ». L'utiliser quand même ici ?\n\n« {1} » n'aura alors plus de raccourci.",
  "„{0}“ hat jetzt kein Kürzel mehr.": "« {0} » n'a plus de raccourci.",
- "„{0}“ ist fest vergeben. Bitte ein anderes Kürzel wählen.": "« {0} » est réservé. Choisis un autre raccourci."
+ "„{0}“ ist fest vergeben. Bitte ein anderes Kürzel wählen.": "« {0} » est réservé. Choisis un autre raccourci.",
+ "Quelle: Wikipedia (CC BY-SA). MusicBrainz ist gerade ausgelastet, weitere Infos folgen später.": "Source : Wikipédia (CC BY-SA). MusicBrainz est surchargé en ce moment, d'autres infos suivront plus tard.",
+ "Infos zum Interpreten sind gerade nicht erreichbar. Beim nächsten Titel versucht NeoNote es wieder.": "Les infos sur l'artiste sont indisponibles pour le moment. NeoNote réessaiera au prochain titre."
 }
