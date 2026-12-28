@@ -7,6 +7,8 @@ English · Deutsch unten
 | **Windows 10/11** | `NeoNote-Setup-1.4.1.exe` – run it and click through the installer. NeoNote 1.1.8 and newer offer this update by itself. |
 | **Linux (all distributions)** | `NeoNote-1.4.1-x86_64.flatpak` – open it with a double-click (Discover, GNOME Software) or run `flatpak install --user NeoNote-1.4.1-x86_64.flatpak`. If you installed NeoNote 1.3.4 or newer as a Flatpak, it updates itself (Discover, GNOME Software or `flatpak update`). |
 | **Linux (Arch, CachyOS, Manjaro …)** | `neonote-1.4.1-linux-arch.zip` – unpack it and run `./install.sh` in the folder. NeoNote 1.3.2 and newer installed from the Arch zip offer this update by itself. |
+| **Debian 13, Ubuntu 26.04 or newer** | `neonote_1.4.1_all.deb` – run `sudo apt install ./neonote_1.4.1_all.deb` in the download folder. |
+| **Fedora 43 or newer** | `neonote-1.4.1-1.noarch.rpm` – run `sudo dnf install ./neonote-1.4.1-1.noarch.rpm` in the download folder. |
 
 > The Flatpak is attached a few minutes after the release is published (it is built automatically). On first launch Windows may show “Windows protected your PC” because the installer isn't signed. Click “More info ▸ Run anyway” to continue.
 >
@@ -22,6 +24,7 @@ Found a bug? ☰ ▸ “Report a bug…” – by email (no account needed) or o
 </details>
 
 ### New features
+- **.deb and .rpm packages** for Debian, Ubuntu and Fedora. Installed this way, NeoNote downloads new versions itself and installs them on request.
 - **Update right from the settings:** when a new version is found, “Update now” and “What's new?” appear right below “Check for updates” (Settings ▸ System and About), with progress. Until now they were only in the bar at the top of the main window.
 - **Interface size:** Settings ▸ Appearance ▸ Interface size scales all of NeoNote evenly, from 80 to 150 %, on top of the system's scaling. It applies after a restart. Safe mode always starts at 100 %.
 - **Custom keyboard shortcuts:** ☰ ▸ Keyboard shortcuts… lists all shortcuts and lets you change, remove or reset them. New actions you can assign: stop, volume up and down, mute, shuffle, repeat and settings. Tooltips and menus show your own shortcuts.
@@ -52,6 +55,8 @@ Found a bug? ☰ ▸ “Report a bug…” – by email (no account needed) or o
 | **Windows 10/11** | `NeoNote-Setup-1.4.1.exe` – ausführen und durch den Installer klicken. NeoNote ab 1.1.8 bietet dieses Update selbst an. |
 | **Linux (alle Distributionen)** | `NeoNote-1.4.1-x86_64.flatpak` – per Doppelklick öffnen (Discover, GNOME Software) oder `flatpak install --user NeoNote-1.4.1-x86_64.flatpak` ausführen. Wer NeoNote ab 1.3.4 als Flatpak installiert hat, bekommt das Update von selbst (Discover, GNOME Software oder `flatpak update`). |
 | **Linux (Arch, CachyOS, Manjaro …)** | `neonote-1.4.1-linux-arch.zip` – entpacken und im Ordner `./install.sh` ausführen. NeoNote ab 1.3.2 aus dem Arch-Zip bietet dieses Update selbst an. |
+| **Debian 13, Ubuntu ab 26.04** | `neonote_1.4.1_all.deb` – im Download-Ordner `sudo apt install ./neonote_1.4.1_all.deb` ausführen. |
+| **Fedora ab 43** | `neonote-1.4.1-1.noarch.rpm` – im Download-Ordner `sudo dnf install ./neonote-1.4.1-1.noarch.rpm` ausführen. |
 
 > Das Flatpak wird ein paar Minuten nach der Veröffentlichung angehängt (es wird automatisch gebaut). Beim ersten Start zeigt Windows eventuell „Der Computer wurde durch Windows geschützt“, weil der Installer nicht signiert ist. Auf „Weitere Informationen ▸ Trotzdem ausführen“ klicken.
 >
@@ -67,6 +72,7 @@ Einen Fehler gefunden? ☰ ▸ „Fehler melden…“ – per E-Mail (ohne Konto
 </details>
 
 ### Neue Funktionen
+- **.deb- und .rpm-Paket** für Debian, Ubuntu und Fedora. So installiert, lädt NeoNote neue Versionen selbst und installiert sie auf Wunsch.
 - **Direkt aus den Einstellungen aktualisieren:** Ist eine neue Version da, erscheinen „Jetzt aktualisieren“ und „Was ist neu?“ direkt unter „Nach Updates suchen“ (Einstellungen ▸ System und „Über“), mit Fortschritt. Bisher gab es sie nur in der Leiste oben im Hauptfenster.
 - **Größe der Oberfläche:** Einstellungen ▸ Darstellung ▸ Größe der Oberfläche skaliert ganz NeoNote gleichmäßig von 80 bis 150 %, zusätzlich zur Skalierung des Systems. Gilt nach einem Neustart. Der sichere Modus startet immer mit 100 %.
 - **Eigene Tastenkürzel:** ☰ ▸ Tastenkürzel… zeigt alle Kürzel und lässt dich sie ändern, entfernen oder zurücksetzen. Neu belegbar sind Stopp, Lauter, Leiser, Stumm, Zufall, Wiederholen und Einstellungen. Tooltips und Menüs zeigen deine eigenen Kürzel.
