@@ -4,15 +4,13 @@
 
 ## 1.4.2 (in Arbeit)
 
-### Neue Funktionen
-- **.deb- und .rpm-Paket** für Debian 13, Ubuntu ab 24.10 und Fedora ab 43. So installiert, lädt NeoNote neue Versionen selbst und installiert sie auf Wunsch.
-
 ### Behobene Fehler
 - **MP4-Videos ohne Angaben** zeigen nicht mehr „Unbekannter Interpret“.
 
 ## 1.4.1 – 28.12.2026
 
 ### Verbesserungen
+- **.deb- und .rpm-Paket** für Debian 13, Ubuntu ab 26.04 und Fedora ab 43. So installiert, lädt NeoNote neue Versionen selbst und installiert sie auf Wunsch.
 - **Direkt aus den Einstellungen aktualisieren:** Ist eine neue Version da, erscheinen „Jetzt aktualisieren“ und „Was ist neu?“ direkt unter „Nach Updates suchen“ (Einstellungen ▸ System und „Über“), mit Fortschritt. Bisher gab es sie nur in der Leiste oben im Hauptfenster.
 - **Größe der Oberfläche:** Einstellungen ▸ Darstellung ▸ Größe der Oberfläche skaliert ganz NeoNote gleichmäßig von 80 bis 150 %, zusätzlich zur Skalierung des Systems. Gilt nach einem Neustart. Der sichere Modus startet immer mit 100 %.
 - **Eigene Tastenkürzel:** ☰ ▸ Tastenkürzel… zeigt alle Kürzel und lässt dich sie ändern, entfernen oder zurücksetzen. Neu belegbar sind Stopp, Lauter, Leiser, Stumm, Zufall, Wiederholen und Einstellungen. Tooltips und Menüs zeigen deine eigenen Kürzel.

@@ -1,5 +1,5 @@
 #!/bin/bash
-# Baut neonote_<Version>_all.deb (Debian 13, Ubuntu ab 24.10).  Aufruf: linux/build-deb.sh <Quellordner> <Version> <Zielordner>
+# Baut neonote_<Version>_all.deb (Debian 13, Ubuntu ab 26.04).  Aufruf: linux/build-deb.sh <Quellordner> <Version> <Zielordner>
 set -e
 S=$1 V=$2 O=$3; R=$(mktemp -d)/neonote_${V}_all; mkdir -p $R/DEBIAN; chmod 755 $R $R/DEBIAN
 i(){ install -Dm$1 "$2" "$R$3"; }

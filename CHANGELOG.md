@@ -4,15 +4,13 @@
 
 ## 1.4.2 (in progress)
 
-### New features
-- **.deb and .rpm packages** for Debian 13, Ubuntu 24.10 or newer and Fedora 43 or newer. NeoNote installed this way downloads new versions itself and installs them on request.
-
 ### Bug fixes
 - **MP4 videos without tags** no longer show “Unknown artist”.
 
 ## 1.4.1 – 2026-12-28
 
 ### Improvements
+- **.deb and .rpm packages** for Debian 13, Ubuntu 26.04 or newer and Fedora 43 or newer. Installed this way, NeoNote downloads new versions itself and installs them on request.
 - **Update right from the settings:** when a new version is found, “Update now” and “What's new?” appear right below “Check for updates” (Settings ▸ System and About), with progress. Until now they were only in the bar at the top of the main window.
 - **Interface size:** Settings ▸ Appearance ▸ Interface size scales all of NeoNote evenly, from 80 to 150 %, on top of the system's scaling. It applies after a restart. Safe mode always starts at 100 %.
 - **Custom keyboard shortcuts:** ☰ ▸ Keyboard shortcuts… lists all shortcuts and lets you change, remove or reset them. New actions you can assign: stop, volume up and down, mute, shuffle, repeat and settings. Tooltips and menus show your own shortcuts.

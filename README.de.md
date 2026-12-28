@@ -46,6 +46,8 @@ Die fertigen Dateien gibt es auf der **[Release-Seite](https://github.com/Rembra
 - **Windows 10/11:** `NeoNote-Setup-<Version>.exe`
 - **Linux (alle Distributionen):** `NeoNote-<Version>-x86_64.flatpak`
 - **Linux (Arch, CachyOS, Manjaro …):** `neonote-<Version>-linux-arch.zip`
+- **Debian 13, Ubuntu ab 26.04:** `neonote_<Version>_all.deb`
+- **Fedora ab 43:** `neonote-<Version>-1.noarch.rpm`
 
 ## Funktionen
 
@@ -106,6 +108,17 @@ Das Skript baut aus dem beiliegenden `PKGBUILD` ein normales pacman-Paket und in
 Als Standardprogramm für Musik oder Videos legst du NeoNote so fest: Rechtsklick auf eine Datei ▸ Eigenschaften ▸ Dateityp-Optionen, oder Systemeinstellungen ▸ Standard-Anwendungen ▸ Dateizuordnungen.
 
 Ohne Installation zum Ausprobieren: `python3 neonote.py` (die Pakete oben müssen dann vorhanden sein).
+
+## Installation unter Debian, Ubuntu und Fedora (.deb / .rpm)
+
+Für Debian 13, Ubuntu ab 26.04 und Fedora ab 43. Die passende Datei von der Release-Seite herunterladen und im Download-Ordner installieren – fehlende Pakete kommen automatisch mit:
+
+```bash
+sudo apt install ./neonote_<Version>_all.deb             # Debian, Ubuntu
+sudo dnf install ./neonote-<Version>-1.noarch.rpm        # Fedora
+```
+
+Neue Versionen lädt NeoNote selbst: **Einstellungen ▸ System ▸ Updates**. Ältere Systeme wie Ubuntu 24.04 oder Linux Mint 22 haben kein PySide6 in ihren Paketquellen – dort das Flatpak nehmen. Entfernen: `sudo apt remove neonote` bzw. `sudo dnf remove neonote`.
 
 ## Installation unter anderen Linux-Distributionen (Flatpak)
 

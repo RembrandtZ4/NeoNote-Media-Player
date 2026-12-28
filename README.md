@@ -46,6 +46,8 @@ Get the ready-to-use files from the **[releases page](https://github.com/Rembran
 - **Windows 10/11:** `NeoNote-Setup-<version>.exe`
 - **Linux (all distributions):** `NeoNote-<version>-x86_64.flatpak`
 - **Linux (Arch, CachyOS, Manjaro …):** `neonote-<version>-linux-arch.zip`
+- **Debian 13, Ubuntu 26.04 or newer:** `neonote_<version>_all.deb`
+- **Fedora 43 or newer:** `neonote-<version>-1.noarch.rpm`
 
 ## Features
 
@@ -106,6 +108,17 @@ The script builds a regular pacman package from the included `PKGBUILD` and inst
 To make NeoNote the default player for music or videos: right-click a file ▸ Properties ▸ File type options, or System Settings ▸ Default Applications ▸ File Associations.
 
 To try it without installing: `python3 neonote.py` (the packages above must be installed).
+
+## Installation on Debian, Ubuntu and Fedora (.deb / .rpm)
+
+For Debian 13, Ubuntu 26.04 or newer and Fedora 43 or newer. Download the matching file from the releases page and install it in the download folder – missing packages are installed automatically:
+
+```bash
+sudo apt install ./neonote_<version>_all.deb             # Debian, Ubuntu
+sudo dnf install ./neonote-<version>-1.noarch.rpm        # Fedora
+```
+
+NeoNote downloads new versions itself: **Settings ▸ System ▸ Updates**. Older systems such as Ubuntu 24.04 or Linux Mint 22 don't have PySide6 in their repositories – use the Flatpak there. To remove it: `sudo apt remove neonote` or `sudo dnf remove neonote`.
 
 ## Installation on other Linux distributions (Flatpak)
 
