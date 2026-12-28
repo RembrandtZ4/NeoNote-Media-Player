@@ -384,6 +384,8 @@ def disp(text):
 def artist_album(t):
     """„Interpret – Album“ für Anzeigen; Unbekanntes fällt weg (z. B. bei Videos), solange etwas anderes da ist."""
     parts = [disp(t[k]) for k in ("artist", "album") if t.get(k) and t[k] not in UNKNOWN]
+    if not parts and Path(str(t.get("path") or "")).suffix.lower() in VIDEO_EXT:      # auch .mp4 ohne Angaben
+        return disp("Videos")
     return " – ".join(parts) or disp(t.get("artist") or "")
 
 
