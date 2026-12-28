@@ -5,7 +5,7 @@
 ## 1.4.2 (in Arbeit)
 
 ### Neue Funktionen
-- **.deb-Paket** für Debian 13 und Ubuntu ab 24.10. So installiert, lädt NeoNote neue Versionen selbst und installiert sie auf Wunsch.
+- **.deb- und .rpm-Paket** für Debian 13, Ubuntu ab 24.10 und Fedora ab 43. So installiert, lädt NeoNote neue Versionen selbst und installiert sie auf Wunsch.
 
 ### Behobene Fehler
 - **MP4-Videos ohne Angaben** zeigen nicht mehr „Unbekannter Interpret“.

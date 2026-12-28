@@ -1233,5 +1233,5 @@
  "„{0}“ ist fest vergeben. Bitte ein anderes Kürzel wählen.": "“{0}” ayrılmış. Lütfen başka bir kısayol seç.",
  "Quelle: Wikipedia (CC BY-SA). MusicBrainz ist gerade ausgelastet, weitere Infos folgen später.": "Kaynak: Vikipedi (CC BY-SA). MusicBrainz şu anda yoğun, diğer bilgiler daha sonra gelecek.",
  "Infos zum Interpreten sind gerade nicht erreichbar. Beim nächsten Titel versucht NeoNote es wieder.": "Sanatçı bilgilerine şu anda ulaşılamıyor. NeoNote sonraki parçada yeniden deneyecek.",
- "Debian-Paket: NeoNote lädt neue Versionen selbst und installiert sie in einem Terminalfenster (dort wird nach deinem Passwort gefragt).": "Debian paketi: NeoNote yeni sürümleri kendisi indirir ve bir terminal penceresinde kurar (orada parolan sorulur)."
+ "{0}-Paket: NeoNote lädt neue Versionen selbst und installiert sie in einem Terminalfenster (dort wird nach deinem Passwort gefragt).": "{0} paketi: NeoNote yeni sürümleri kendisi indirir ve bir terminal penceresinde kurar (orada parolan sorulur)."
 }

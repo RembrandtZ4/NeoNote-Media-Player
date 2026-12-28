@@ -1,0 +1,63 @@
+# Baut .deb und .rpm und installiert sie in echten Systemen (Debian, Ubuntu, Fedora) – prüft Start, Musik und Video.
+# Veröffentlicht nichts. Läuft, wenn sich im Zweig „dev“ etwas an den Paketen ändert, oder von Hand.
+name: Pakete prüfen
+on:
+  push:
+    branches: [dev]
+    paths: ['linux/**', '.github/workflows/packages.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update && sudo apt-get install -y rpm ffmpeg
+      - name: Pakete bauen
+        run: |
+          V=$(grep -oP '^APP_VERSION = "\K[^"]+' neonote.py); mkdir out
+          bash linux/build-deb.sh . "$V" out
+          bash linux/build-rpm.sh . "$V" out
+      - name: Testdateien erzeugen
+        run: |
+          mkdir -p out/media/music out/media/video; cd out/media
+          A="-f lavfi -i sine=frequency=440:duration=20"; V="-f lavfi -i testsrc2=size=640x360:rate=25:duration=20"
+          M="-metadata artist=Test -metadata album=Test -metadata title"
+          ffmpeg -v error $A $M=mp3 music/test.mp3; ffmpeg -v error $A $M=flac music/test.flac
+          ffmpeg -v error $A $M=opus -c:a libopus music/test.opus; ffmpeg -v error $A $M=aac music/test.m4a
+          ffmpeg -v error $V $A -c:v libvpx-vp9 -deadline realtime -c:a libopus video/vp9.webm
+          ffmpeg -v error $V $A -c:v libx264 -pix_fmt yuv420p video/h264.mp4
+      - uses: actions/upload-artifact@v4
+        with: { name: packages, path: out }
+  test:
+    needs: build
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        image: ['debian:13', 'ubuntu:26.04', 'fedora:43', 'fedora:44']
+    container: ${{ matrix.image }}
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { name: packages, path: out }
+      - name: Installieren
+        run: |
+          if command -v dnf >/dev/null; then
+            dnf install -y ./out/neonote-*.rpm xorg-x11-server-Xvfb xauth mesa-dri-drivers dbus-daemon desktop-file-utils
+          else
+            apt-get update; DEBIAN_FRONTEND=noninteractive apt-get install -y ./out/neonote_*.deb xvfb xauth dbus desktop-file-utils
+          fi
+          desktop-file-validate /usr/share/applications/neonote.desktop || true
+      - uses: actions/checkout@v4
+        with: { path: src }
+      - name: Starten und prüfen
+        run: |
+          export HOME=/tmp/home LANG=C.UTF-8 XDG_RUNTIME_DIR=/tmp/run; mkdir -p $HOME /tmp/run; chmod 700 /tmp/run
+          timeout 240 xvfb-run -a -s "-screen 0 1280x800x24" dbus-run-session -- python3 src/linux/test-package.py "$PWD/out/media" 2>&1 | grep -v "ALSA\|pw.conf\|jack\|Jack\|Cannot connect to server" | tee /tmp/log.txt
+          grep -q "^Alles in Ordnung" /tmp/log.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: shots-${{ strategy.job-index }}
+          path: /tmp/shot-*.png

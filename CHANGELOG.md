@@ -5,7 +5,7 @@
 ## 1.4.2 (in progress)
 
 ### New features
-- **.deb package** for Debian 13 and Ubuntu 24.10 or newer. NeoNote installed this way downloads new versions itself and installs them on request.
+- **.deb and .rpm packages** for Debian 13, Ubuntu 24.10 or newer and Fedora 43 or newer. NeoNote installed this way downloads new versions itself and installs them on request.
 
 ### Bug fixes
 - **MP4 videos without tags** no longer show “Unknown artist”.
