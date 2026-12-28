@@ -14545,12 +14545,13 @@ class NavDelegate(QStyledItemDelegate):
     """Navigationsleiste: Symbole, Abschnitte, Punkte, Trennlinien, abgerundete Markierung."""
 
     HEIGHTS = {"sep": 13, "header": 32, "child": 28, "item": 32}
+    RAIL = 24                                          # Symbolgröße in der eingeklappten Leiste
 
     def __init__(self, win, parent=None):
         super().__init__(parent)
         self.win = win
         self._icons = {}
-        self.grow = 1.0 if win.nav_rail else 0.0      # 0 = breite Ansicht (16 px), 1 = eingeklappt (20 px)
+        self.grow = 1.0 if win.nav_rail else 0.0      # 0 = breite Ansicht (16 px), 1 = eingeklappt (RAIL px)
 
     def icon(self, name, color, size=16):
         key = (name, color.name(QColor.HexArgb), size)
@@ -14561,17 +14562,17 @@ class NavDelegate(QStyledItemDelegate):
     def draw_icon(self, p, center, name, color):
         """Symbol um seinen Mittelpunkt; während der Animation stufenlos zwischen beiden Größen."""
         if self.grow in (0.0, 1.0):
-            size = 20 if self.grow else 16
+            size = self.RAIL if self.grow else 16
             p.drawPixmap(int(center.x() - size / 2), int(center.y() - size / 2), self.icon(name, color, size))
             return
-        size = 16 + 4 * self.grow
+        size = 16 + (self.RAIL - 16) * self.grow
         p.setRenderHint(QPainter.SmoothPixmapTransform)
-        pm = self.icon(name, color, 20)
+        pm = self.icon(name, color, self.RAIL)
         p.drawPixmap(QRectF(center.x() - size / 2, center.y() - size / 2, size, size), pm, QRectF(pm.rect()))
 
     def sizeHint(self, opt, idx):
         kind = idx.data(NAV_KIND) or "item"
-        h = 36 if self.win.nav_rail and kind != "sep" else self.HEIGHTS.get(kind, 32)
+        h = self.win.nav_rail_row if self.win.nav_rail and kind != "sep" else self.HEIGHTS.get(kind, 32)
         return QSize(opt.rect.width(), h)
 
     def paint(self, p, opt, idx):
@@ -19588,7 +19589,8 @@ class MainWindow(QMainWindow):
             self.nav.setCurrentItem(self.nav_items[nk])
         self._nav_rail_rows()
 
-    NAV_RAIL_W = 52
+    NAV_RAIL_W = 60
+    nav_rail_row = 42                                  # Zeilenhöhe eingeklappt; in niedrigen Fenstern weniger
 
     def _nav_limits(self):
         self.nav.setMinimumWidth(self.NAV_RAIL_W if self.nav_rail else 150)
@@ -19616,6 +19618,16 @@ class MainWindow(QMainWindow):
         if self.nav.currentItem() is not None and not self.nav.currentItem().isHidden():
             self.nav.scrollToItem(self.nav.currentItem())
         self._split_timer.start()
+
+    def _nav_row_height(self):
+        """Eingeklappt gibt es keinen Scrollbalken: Zeilen so hoch, dass möglichst alle Symbole hineinpassen."""
+        kinds = [self.nav.topLevelItem(i).data(0, NAV_KIND) for i in range(self.nav.topLevelItemCount())]
+        seps = kinds.count("sep")
+        n = max(1, len(kinds) - seps)
+        h = max(30, min(42, (self.nav.viewport().height() - seps * NavDelegate.HEIGHTS["sep"]) // n))
+        if h != self.nav_rail_row:
+            self.nav_rail_row = h
+            self.nav.doItemsLayout()
 
     def _nav_animate(self, on):
         """Symbole wachsen beim Einklappen und schrumpfen beim Ausklappen. Nur die Leiste selbst wird dabei neu
@@ -19649,6 +19661,8 @@ class MainWindow(QMainWindow):
     def _nav_rail_rows(self):
         """Eingeklappt: Unterpunkte ausblenden (sie kommen als Menü) und Namen als Kurzinfo zeigen."""
         rail = self.nav_rail
+        if rail:
+            self._nav_row_height()
         for i in range(self.nav.topLevelItemCount()):
             top = self.nav.topLevelItem(i)
             top.setToolTip(0, top.text(0) if rail else "")
@@ -20247,6 +20261,10 @@ class MainWindow(QMainWindow):
         if getattr(self, "nav", None) is not None and obj is self.nav.viewport() and ev.type() in (
                 QEvent.DragEnter, QEvent.DragMove, QEvent.Drop, QEvent.DragLeave):
             return self._nav_drag_event(ev)
+        if getattr(self, "nav", None) is not None and obj is self.nav.viewport() and ev.type() == QEvent.Resize:
+            if self.nav_rail:
+                QTimer.singleShot(0, self._nav_row_height)
+            return False
         if getattr(self, "nav", None) is not None and obj is self.nav.viewport() and ev.type() == QEvent.MouseButtonPress:
             it = self.nav.itemAt(ev.position().toPoint())
             if it is not None and it.data(0, Qt.UserRole) == "playlists" and not self.nav_rail and \
