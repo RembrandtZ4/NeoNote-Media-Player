@@ -8045,18 +8045,16 @@ class CheckWorker(QThread):
             if len(tl) < 2 or not nt:
                 continue
             tl = sorted(tl, key=lambda t: t.get("length") or 0)
-            cluster = [tl[0]]
-            for t in tl[1:]:
-                if any(other_disc(t, c) for c in cluster):
-                    continue                              # „Intro“ auf CD 1 und CD 2 desselben Albums: gehört so
-                if abs((t.get("length") or 0) - (cluster[-1].get("length") or 0)) <= 3:
-                    cluster.append(t)
+            clusters = []
+            for t in tl:                                  # „Intro“ auf CD 1 und CD 2 desselben Albums: gehört so
+                for c in clusters:
+                    if (abs((t.get("length") or 0) - (c[-1].get("length") or 0)) <= 3
+                            and not any(other_disc(t, x) for x in c)):
+                        c.append(t)
+                        break
                 else:
-                    if len(cluster) > 1:
-                        res["dups"].append(cluster)
-                    cluster = [t]
-            if len(cluster) > 1:
-                res["dups"].append(cluster)
+                    clusters.append([t])
+            res["dups"] += [c for c in clusters if len(c) > 1]
         for c in res["dups"]:
             c.sort(key=lambda t: quality_score(t, self.stats), reverse=True)
         res["dups"].sort(key=lambda c: (sort_name(c[0]["artist"]), c[0]["title"].lower()))
