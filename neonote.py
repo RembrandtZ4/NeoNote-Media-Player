@@ -14550,15 +14550,29 @@ class NavDelegate(QStyledItemDelegate):
         super().__init__(parent)
         self.win = win
         self._icons = {}
+        self.grow = 1.0 if win.nav_rail else 0.0      # 0 = breite Ansicht (16 px), 1 = eingeklappt (20 px)
 
-    def icon(self, name, color):
-        key = (name, color.name(QColor.HexArgb))
+    def icon(self, name, color, size=16):
+        key = (name, color.name(QColor.HexArgb), size)
         if key not in self._icons:
-            self._icons[key] = make_icon(name, 16, color).pixmap(16, 16)
+            self._icons[key] = make_icon(name, size, color).pixmap(size, size)
         return self._icons[key]
 
+    def draw_icon(self, p, center, name, color):
+        """Symbol um seinen Mittelpunkt; während der Animation stufenlos zwischen beiden Größen."""
+        if self.grow in (0.0, 1.0):
+            size = 20 if self.grow else 16
+            p.drawPixmap(int(center.x() - size / 2), int(center.y() - size / 2), self.icon(name, color, size))
+            return
+        size = 16 + 4 * self.grow
+        p.setRenderHint(QPainter.SmoothPixmapTransform)
+        pm = self.icon(name, color, 20)
+        p.drawPixmap(QRectF(center.x() - size / 2, center.y() - size / 2, size, size), pm, QRectF(pm.rect()))
+
     def sizeHint(self, opt, idx):
-        return QSize(opt.rect.width(), self.HEIGHTS.get(idx.data(NAV_KIND) or "item", 32))
+        kind = idx.data(NAV_KIND) or "item"
+        h = 36 if self.win.nav_rail and kind != "sep" else self.HEIGHTS.get(kind, 32)
+        return QSize(opt.rect.width(), h)
 
     def paint(self, p, opt, idx):
         kind = idx.data(NAV_KIND) or "item"
@@ -14590,8 +14604,8 @@ class NavDelegate(QStyledItemDelegate):
         elif hov:
             p.setPen(Qt.NoPen); p.setBrush(T.ov(0.05)); p.drawRoundedRect(box, 6, 6)
         if rail:
-            c = r.center()
-            p.drawPixmap(c.x() - 8 + r.width() % 2, c.y() - 8, self.icon(idx.data(NAV_ICON) or "list", T.accent if sel else T.ov(0.80)))
+            self.draw_icon(p, QPointF(r.left() + r.width() / 2, r.top() + r.height() / 2), idx.data(NAV_ICON) or "list",
+                           T.accent if sel else T.ov(0.80))
             p.restore()
             return
         text = idx.data(Qt.DisplayRole) or ""
@@ -14615,8 +14629,9 @@ class NavDelegate(QStyledItemDelegate):
             x += 20
         elif icon:
             col = T.accent if sel else (T.ov(0.70) if kind == "header" else T.ov(0.80))
-            p.drawPixmap(x, r.center().y() - 8, self.icon(icon, col))
+            self.draw_icon(p, QPointF(x + 8, r.center().y()), icon, col)
             x += 26
+        p.setOpacity(1.0 - self.grow)                       # Text blendet beim Ausklappen ein
         right = r.right() - 14
         count = idx.data(NAV_COUNT)
         if count:
@@ -19573,7 +19588,7 @@ class MainWindow(QMainWindow):
             self.nav.setCurrentItem(self.nav_items[nk])
         self._nav_rail_rows()
 
-    NAV_RAIL_W = 48
+    NAV_RAIL_W = 52
 
     def _nav_limits(self):
         self.nav.setMinimumWidth(self.NAV_RAIL_W if self.nav_rail else 150)
@@ -19590,6 +19605,7 @@ class MainWindow(QMainWindow):
             self.settings.setValue("layout/nav_width", sizes[0])
         self.nav_rail = on
         self.settings.setValue("nav/rail", on)
+        self._nav_animate(on)
         self.nav.setUpdatesEnabled(False)
         self._nav_limits()
         self._nav_fit()
@@ -19600,6 +19616,26 @@ class MainWindow(QMainWindow):
         if self.nav.currentItem() is not None and not self.nav.currentItem().isHidden():
             self.nav.scrollToItem(self.nav.currentItem())
         self._split_timer.start()
+
+    def _nav_animate(self, on):
+        """Symbole wachsen beim Einklappen und schrumpfen beim Ausklappen. Nur die Leiste selbst wird dabei neu
+        gezeichnet, die Bibliothek daneben nicht – das bleibt auch mit großen Sammlungen flüssig."""
+        d, old = self.nav.itemDelegate(), getattr(self, "_nav_anim", None)
+        if old is not None:
+            old.stop()
+        end = 1.0 if on else 0.0
+        if self.np_mode or not self.isVisible() or not self.settings.value("ui/animations", True, type=bool):
+            d.grow = end
+            return
+        an = QVariantAnimation(self); an.setDuration(200); an.setEasingCurve(QEasingCurve.OutCubic)
+        an.setStartValue(float(d.grow)); an.setEndValue(end)
+
+        def step(v):
+            d.grow = float(v)
+            self.nav.viewport().update()
+        an.valueChanged.connect(step)
+        self._nav_anim = an
+        an.start()
 
     def _nav_fit(self):
         """Breite der Navigation setzen; Platz geht an die Bibliothek bzw. kommt von dort."""
@@ -21227,9 +21263,9 @@ class MainWindow(QMainWindow):
         nh = self.nav.header()                        # Spalte immer genau so breit wie die Leiste, auch eingeklappt
         nh.setMinimumSectionSize(20); nh.setStretchLastSection(False); nh.setSectionResizeMode(0, QHeaderView.Stretch)
         self.nav.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
+        self.nav_rail = self.settings.value("nav/rail", False, type=bool)      # True: nur die Symbole (eingeklappt)
         self.nav.setItemDelegate(NavDelegate(self, self.nav))
         self.nav_items = {}
-        self.nav_rail = self.settings.value("nav/rail", False, type=bool)      # True: nur die Symbole (eingeklappt)
         self.build_nav()
         self.nav.viewport().installEventFilter(self)
         self.nav.viewport().setAcceptDrops(True)
