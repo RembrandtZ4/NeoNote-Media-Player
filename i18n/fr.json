@@ -1270,5 +1270,15 @@
  "Songtext ausblenden": "Masquer les paroles",
  "Lautstärke {0} %": "Volume {0} %",
  "Im Mini-Player wechselst du die Ansicht auch per Rechtsklick. Die Ansichten mit großem Cover lassen sich am Rand größer und kleiner ziehen.": "Dans le mini-lecteur, un clic droit permet aussi de changer de vue. Les vues avec grande pochette se redimensionnent en tirant sur les bords.",
- "ohne Zeitangaben, Stelle geschätzt": "sans horodatage, position estimée"
+ "ohne Zeitangaben, Stelle geschätzt": "sans horodatage, position estimée",
+ "Speichern…": "Enregistrer…",
+ "Als eigene Voreinstellung speichern": "Enregistrer comme préréglage personnel",
+ "Eigene Voreinstellung umbenennen oder löschen": "Renommer ou supprimer le préréglage",
+ "{0} Bänder": "{0} bandes",
+ "Gilt für Musik und Internetradio, nicht für Videos. Ein Doppelklick setzt einen Regler auf 0. Positive Werte werden automatisch vor Übersteuerung geschützt.": "S'applique à la musique et à la radio Internet, pas aux vidéos. Un double-clic remet un curseur à 0. Les valeurs positives sont protégées automatiquement contre la saturation.",
+ "Voreinstellung speichern": "Enregistrer le préréglage",
+ "Voreinstellung umbenennen": "Renommer le préréglage",
+ "Voreinstellung „{0}“ löschen?": "Supprimer le préréglage « {0} » ?",
+ "„{0}“ gibt es schon. Ersetzen?": "« {0} » existe déjà. Remplacer ?",
+ "„{0}“ ist eine eingebaute Voreinstellung. Bitte wähle einen anderen Namen.": "« {0} » est un préréglage intégré. Choisis un autre nom."
 }

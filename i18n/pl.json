@@ -1270,5 +1270,15 @@
  "Songtext ausblenden": "Ukryj tekst",
  "Lautstärke {0} %": "Głośność {0} %",
  "Im Mini-Player wechselst du die Ansicht auch per Rechtsklick. Die Ansichten mit großem Cover lassen sich am Rand größer und kleiner ziehen.": "W miniodtwarzaczu widok zmienisz też prawym przyciskiem myszy. Widoki z dużą okładką można powiększać i zmniejszać, przeciągając krawędź.",
- "ohne Zeitangaben, Stelle geschätzt": "bez znaczników czasu, pozycja szacowana"
+ "ohne Zeitangaben, Stelle geschätzt": "bez znaczników czasu, pozycja szacowana",
+ "Speichern…": "Zapisz…",
+ "Als eigene Voreinstellung speichern": "Zapisz jako własne ustawienie",
+ "Eigene Voreinstellung umbenennen oder löschen": "Zmień nazwę lub usuń własne ustawienie",
+ "{0} Bänder": "{0} pasm",
+ "Gilt für Musik und Internetradio, nicht für Videos. Ein Doppelklick setzt einen Regler auf 0. Positive Werte werden automatisch vor Übersteuerung geschützt.": "Dotyczy muzyki i radia internetowego, nie wideo. Dwukrotne kliknięcie ustawia suwak na 0. Wartości dodatnie są automatycznie chronione przed przesterowaniem.",
+ "Voreinstellung speichern": "Zapisz ustawienie",
+ "Voreinstellung umbenennen": "Zmień nazwę ustawienia",
+ "Voreinstellung „{0}“ löschen?": "Usunąć ustawienie „{0}”?",
+ "„{0}“ gibt es schon. Ersetzen?": "„{0}” już istnieje. Zastąpić?",
+ "„{0}“ ist eine eingebaute Voreinstellung. Bitte wähle einen anderen Namen.": "„{0}” to wbudowane ustawienie. Wybierz inną nazwę."
 }

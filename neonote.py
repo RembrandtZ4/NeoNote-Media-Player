@@ -3893,13 +3893,118 @@ def mpv_available():
     return ok
 
 
+EQ_BANDS31 = [20, 25, 31.5, 40, 50, 63, 80, 100, 125, 160, 200, 250, 315, 400, 500, 630, 800, 1000, 1250, 1600, 2000, 2500,
+              3150, 4000, 5000, 6300, 8000, 10000, 12500, 16000, 20000]
+_EQ_INV = {}                                                # Bandzahl → (Wirkung je Band, Umkehrung davon)
+
+
+def eq_bands(n):
+    return EQ_BANDS31 if n == 31 else EQ_BANDS
+
+
+def eq_width(n):
+    return 1.0 / 3 if n == 31 else 1.0                      # Breite eines Bandes in Oktaven
+
+
+def eq_response(freqs, bands, gains, width, fs=44100.0):
+    """Gesamtwirkung der Filter in dB an den Frequenzen freqs – dieselbe Formel wie FFmpegs „equalizer“."""
+    co = []
+    for f0, g in zip(bands, gains):
+        if abs(g) < 0.02:
+            continue
+        a = 10 ** (g / 40.0); w0 = 2 * math.pi * f0 / fs; sn, cs = math.sin(w0), math.cos(w0)
+        al = sn * math.sinh(math.log(2) / 2 * width * w0 / sn)
+        co.append((1 + al * a, -2 * cs, 1 - al * a, 1 + al / a, 1 - al / a))
+    out = []
+    for f in freqs:
+        w = 2 * math.pi * f / fs; c1, s1, c2, s2 = math.cos(w), math.sin(w), math.cos(2 * w), math.sin(2 * w)
+        t = 1.0
+        for b0, b1, b2, a0, a2 in co:
+            nr, ni = b0 + b1 * c1 + b2 * c2, b1 * s1 + b2 * s2
+            dr, di = a0 + b1 * c1 + a2 * c2, b1 * s1 + a2 * s2
+            t *= (nr * nr + ni * ni) / max(1e-12, dr * dr + di * di)
+        out.append(10 * math.log10(max(1e-12, t)))
+    return out
+
+
+def _eq_inverse(n):
+    if n not in _EQ_INV:
+        bands, ref = eq_bands(n), 4.0
+        cols = [eq_response(bands, [b], [ref], eq_width(n)) for b in bands]
+        m = [[cols[j][i] / ref for j in range(n)] + [1.0 if i == k else 0.0 for k in range(n)] for i in range(n)]
+        for i in range(n):                                  # Gauß-Jordan
+            pv = max(range(i, n), key=lambda r: abs(m[r][i])); m[i], m[pv] = m[pv], m[i]
+            d = m[i][i]; m[i] = [x / d for x in m[i]]
+            for r in range(n):
+                if r != i and m[r][i]:
+                    q = m[r][i]; m[r] = [x - q * y for x, y in zip(m[r], m[i])]
+        _EQ_INV[n] = [row[n:] for row in m]
+    return _EQ_INV[n]
+
+
+def eq_solve(gains):
+    """Benachbarte Bänder überlappen sich und verstärken sich gegenseitig. Rechnet das heraus: Werte für die Filter, mit
+    denen an jedem Band genau das herauskommt, was der Regler anzeigt."""
+    n = len(gains)
+    if n not in (10, 31) or not any(gains):
+        return [0.0] * n
+    inv, bands, width = _eq_inverse(n), eq_bands(n), eq_width(n)
+    k, err = [0.0] * n, list(gains)
+    for _ in range(4):
+        k = [max(-20.0, min(20.0, x + sum(a * b for a, b in zip(row, err)))) for x, row in zip(k, inv)]
+        err = [g - r for g, r in zip(gains, eq_response(bands, bands, k, width))]
+        if max(abs(x) for x in err) < 0.05:
+            break
+    return k
+
+
+def eq_convert(gains, n):
+    """Einstellung auf eine andere Bandzahl umrechnen (weiche Linie durch die alten Regler, auf 0,5 dB gerundet)."""
+    if len(gains) == n:
+        return list(gains)
+    xs = [math.log(f) for f in eq_bands(len(gains))]
+    d = [(b - a) / (v - u) for a, b, u, v in zip(gains, gains[1:], xs, xs[1:])]
+    sl = [d[0]] + [0.0 if a * b <= 0 else 2 * a * b / (a + b) for a, b in zip(d, d[1:])] + [d[-1]]    # ohne Überschwinger
+    out = []
+    for f in eq_bands(n):
+        x = math.log(f)
+        if x <= xs[0] or x >= xs[-1]:
+            y = gains[0] if x <= xs[0] else gains[-1]
+        else:
+            i = max(0, min(len(d) - 1, bisect.bisect_right(xs, x) - 1)); h = xs[i + 1] - xs[i]; t = (x - xs[i]) / h
+            y = ((1 + 2 * t) * (1 - t) ** 2 * gains[i] + t * (1 - t) ** 2 * h * sl[i]
+                 + t * t * (3 - 2 * t) * gains[i + 1] + t * t * (t - 1) * h * sl[i + 1])
+        out.append(max(-12.0, min(12.0, round(y * 2) / 2)))
+    return out
+
+
+def eq_load(st):
+    """Reglerwerte aus den Einstellungen: 10 oder 31 Zahlen."""
+    try:
+        g = [max(-12.0, min(12.0, float(x))) for x in json.loads(st.value("eq/gains", "[]") or "[]")]
+    except (ValueError, TypeError):
+        g = []
+    return g if len(g) in (10, 31) else [0.0] * 10
+
+
+def eq_custom_load(st):
+    """Eigene Voreinstellungen: Name → {"gains": […], "preamp": n}."""
+    try:
+        d = json.loads(st.value("eq/custom", "{}") or "{}")
+        return {str(k): v for k, v in d.items() if isinstance(v, dict) and len(v.get("gains") or []) in (10, 31)}
+    except (ValueError, TypeError, AttributeError):
+        return {}
+
+
 def eq_filter(enabled, gains, preamp, limiter_level=True):
     if not enabled:
         return ""
     parts = []
     if preamp:
         parts.append(f"volume=volume={preamp}dB")
-    parts += [f"equalizer=f={f}:t=o:w=1:g={g}" for f, g in zip(EQ_BANDS, gains) if g]
+    n = len(gains)
+    parts += [f"equalizer=f={f}:t=o:w={eq_width(n):.4f}:g={g:.2f}" for f, g in zip(eq_bands(n), eq_solve(gains))
+              if abs(g) >= 0.05]
     if parts and (preamp > 0 or any(g > 0 for g in gains)):
         parts.append("alimiter=limit=0.95" + (":level=false" if limiter_level else ""))
     return f"lavfi=[{','.join(parts)}]" if parts else ""
@@ -10673,162 +10778,425 @@ def _mpv_version():
         return tr_("nicht installiert")
 
 
+class EqGraph(QWidget):
+    """Regler und Klangkurve in einem: Die Punkte zieht man senkrecht, die Linie zeigt, was der Equalizer insgesamt macht."""
+    changed = Signal()
+
+    def __init__(self):
+        super().__init__()
+        self.gains, self.active = [0.0] * 10, True
+        self._hot = self._drag = -1
+        self._sel = 0
+        self._curve = None
+        self.setMouseTracking(True)
+        self.setFocusPolicy(Qt.StrongFocus)
+        self.setAccessibleName(tr_("Equalizer"))
+        self.setFixedHeight(212 + 3 * self.fontMetrics().height())
+        self.setMinimumWidth(300)
+
+    def set_gains(self, gains):
+        if len(gains) != len(self.gains):
+            self._hot = self._drag = -1; self._sel = 0
+        self.gains, self._curve = [float(x) for x in gains], None
+        self.update()
+
+    def set_active(self, on):
+        self.active = bool(on); self.update()
+
+    # ── Lage ──────────────────────────────────────────────────────────────
+    def _geo(self):
+        fh = self.fontMetrics().height()
+        return 34, 10, fh + 12, self.height() - fh - 14           # links, rechts, oben (+12 dB), unten (−12 dB)
+
+    def _x(self, i):
+        a, b, _t, _u = self._geo()
+        return a + (self.width() - a - b) / len(self.gains) * (i + 0.5)
+
+    def _y(self, g):
+        _a, _b, t, u = self._geo()
+        return t + (u - t) * (12 - g) / 24
+
+    def _band(self, x):
+        a, b, _t, _u = self._geo()
+        w = self.width() - a - b
+        return int((x - a) / w * len(self.gains)) if a <= x < a + w else -1
+
+    def _set(self, i, g):
+        g = max(-12.0, min(12.0, round(g * 2) / 2))
+        if 0 <= i < len(self.gains) and g != self.gains[i]:
+            self.gains[i] = g; self._curve = None
+            self.update(); self.changed.emit()
+
+    def _points(self):
+        """Kurve im Abstand von zwei Pixeln, gemerkt bis zur nächsten Änderung."""
+        n = len(self.gains); x0, x1 = self._x(0), self._x(n - 1)
+        if self._curve is None or self._curve[0] != (x0, x1):
+            bands = eq_bands(n); xs = [self._x(i) for i in range(n)]; lf = [math.log(f) for f in bands]
+            px, fr, k = [], [], 0
+            x = x0
+            while x < x1 + 1.99:
+                q = min(x, x1)
+                while k < n - 2 and q > xs[k + 1]:
+                    k += 1
+                fr.append(math.exp(lf[k] + (lf[k + 1] - lf[k]) * (q - xs[k]) / (xs[k + 1] - xs[k]))); px.append(q)
+                x += 2.0
+            self._curve = ((x0, x1), px, eq_response(fr, bands, eq_solve(self.gains), eq_width(n)))
+        return self._curve[1], self._curve[2]
+
+    @staticmethod
+    def _num(g):
+        t = f"{g:+.1f}".replace("+0.0", "0").replace("-0.0", "0").replace(".0", "")
+        return t.replace(".", "," if LANG != "en" and LANG != "tr" else ".")
+
+    def paintEvent(self, _e):
+        p = QPainter(self); p.setRenderHint(QPainter.Antialiasing)
+        a, b, top, bot = self._geo(); W, n = self.width(), len(self.gains)
+        fm = self.fontMetrics(); fh = fm.height()
+        f = QFont(self.font()); f.setPointSizeF(max(7.5, f.pointSizeF() - 1.5)); sm = QFontMetrics(f)
+        if not self.isEnabled():
+            p.setOpacity(0.45)
+        p.setFont(f)
+        for d in (12, 6, 0, -6, -12):
+            y = self._y(d)
+            p.setPen(QPen(T.ov(0.17 if d == 0 else 0.075), 1)); p.drawLine(QPointF(a, y), QPointF(W - b, y))
+            p.setPen(T.dim); p.drawText(QRectF(0, y - 10, a - 8, 20), Qt.AlignRight | Qt.AlignVCenter, f"{d:+d}" if d else "0")
+        line = QColor(T.accent) if self.active else QColor(T.dim)
+        p.setPen(QPen(T.ov(0.14), 3 if n == 10 else 2, Qt.SolidLine, Qt.RoundCap))
+        for i in range(n):
+            p.drawLine(QPointF(self._x(i), top), QPointF(self._x(i), bot))
+        px, db = self._points()
+        path = QPainterPath(QPointF(px[0], self._y(max(-12, min(12, db[0])))))
+        for x, d in zip(px[1:], db[1:]):
+            path.lineTo(x, self._y(max(-12, min(12, d))))
+        area = QPainterPath(path); area.lineTo(px[-1], self._y(0)); area.lineTo(px[0], self._y(0)); area.closeSubpath()
+        c = QColor(line); c.setAlphaF(0.17)
+        p.setPen(Qt.NoPen); p.setBrush(c); p.drawPath(area)
+        p.setBrush(Qt.NoBrush); p.setPen(QPen(line, 2.2, Qt.SolidLine, Qt.RoundCap, Qt.RoundJoin)); p.drawPath(path)
+        step = (W - a - b) / n
+        r = 7.0 if n == 10 else max(3.4, min(5.0, step * 0.2))
+        hot = self._drag if self._drag >= 0 else self._hot if self._hot >= 0 else self._sel if self.hasFocus() else -1
+        wide = n == 10 and step >= sm.horizontalAdvance("250 Hz") + 6
+        every = 1
+        while every * step < sm.horizontalAdvance("12,5k") + 5:
+            every += 1
+        for i, (fr, g) in enumerate(zip(eq_bands(n), self.gains)):
+            x, y = self._x(i), self._y(g)
+            if i == hot:
+                c = QColor(line); c.setAlphaF(0.35)
+                p.setPen(Qt.NoPen); p.setBrush(c); p.drawEllipse(QPointF(x, y), r + 5, r + 5)
+            p.setPen(Qt.NoPen if T.dark else QPen(QColor(0, 0, 0, 90), 1))
+            p.setBrush(QColor("#ffffff") if self.active or not T.dark else QColor("#aeb4bf")); p.drawEllipse(QPointF(x, y), r, r)
+            name = (f"{fr / 1000:g}" if fr >= 1000 else f"{fr:g}").replace(".", "," if LANG not in ("en", "tr") else ".")
+            name += (" kHz" if fr >= 1000 else " Hz") if wide or (i == hot and n == 31) else "k" if fr >= 1000 else ""
+            near = hot >= 0 and n == 31 and i != hot and abs(i - hot) * step < sm.horizontalAdvance("12,5 kHz") + 2
+            if i == hot or (i % every == 0 and not near):
+                p.setPen(T.fg if i == hot or n == 10 else T.dim)
+                wd = sm.horizontalAdvance(name) + 4; tx = max(0.0, min(W - wd, x - wd / 2))
+                p.drawText(QRectF(tx, self.height() - fh - 2, wd, fh + 2), Qt.AlignCenter, name)
+            if n == 10 or i == hot:
+                p.setPen(T.fg if g or i == hot else T.dim)
+                p.drawText(QRectF(x - 40, 0, 80, fh + 2), Qt.AlignCenter, self._num(g) + (" dB" if n == 31 else ""))
+
+    # ── Bedienung ─────────────────────────────────────────────────────────
+    def mousePressEvent(self, e):
+        i = self._band(e.position().x())
+        if e.button() != Qt.LeftButton or i < 0:
+            return super().mousePressEvent(e)
+        self._drag = self._sel = i
+        _a, _b, t, u = self._geo()
+        if abs(e.position().y() - self._y(self.gains[i])) > 9:      # neben den Punkt geklickt: dorthin springen
+            self._set(i, 12 - (e.position().y() - t) / (u - t) * 24)
+        self.update()
+
+    def mouseMoveEvent(self, e):
+        if self._drag >= 0:
+            _a, _b, t, u = self._geo()
+            self._set(self._drag, 12 - (e.position().y() - t) / (u - t) * 24)
+            return
+        i = self._band(e.position().x())
+        if i != self._hot:
+            self._hot = i; self.setCursor(Qt.PointingHandCursor) if i >= 0 else self.unsetCursor(); self.update()
+
+    def mouseReleaseEvent(self, e):
+        self._drag = -1; self.update()
+        super().mouseReleaseEvent(e)
+
+    def mouseDoubleClickEvent(self, e):
+        i = self._band(e.position().x())
+        if e.button() == Qt.LeftButton and i >= 0:
+            self._set(i, 0.0)
+
+    def leaveEvent(self, e):
+        self._hot = -1; self.update(); super().leaveEvent(e)
+
+    def wheelEvent(self, e):
+        if self.hasFocus() and self._hot >= 0 and e.angleDelta().y():       # ohne Fokus scrollt die Seite weiter
+            self._sel = self._hot
+            self._set(self._hot, self.gains[self._hot] + (0.5 if e.angleDelta().y() > 0 else -0.5)); e.accept()
+        else:
+            e.ignore()
+
+    def keyPressEvent(self, e):
+        k, i = e.key(), self._sel
+        if k in (Qt.Key_Left, Qt.Key_Right):
+            self._sel = max(0, min(len(self.gains) - 1, i + (1 if k == Qt.Key_Right else -1))); self.update()
+        elif k in (Qt.Key_Up, Qt.Key_Down, Qt.Key_PageUp, Qt.Key_PageDown):
+            self._set(i, self.gains[i] + {Qt.Key_Up: 0.5, Qt.Key_Down: -0.5, Qt.Key_PageUp: 3, Qt.Key_PageDown: -3}[k])
+        elif k in (Qt.Key_0, Qt.Key_Home):
+            self._set(i, 0.0)
+        else:
+            super().keyPressEvent(e)
+
+    def focusInEvent(self, e):
+        self.update(); super().focusInEvent(e)
+
+    def focusOutEvent(self, e):
+        self.update(); super().focusOutEvent(e)
+
+
 class EqPanel(QWidget):
-    """Grafischer Equalizer (10 Bänder) mit Presets, Vorverstärkung und Lautstärkeangleichung – im kleinen Fenster und
-    im Reiter „Klang“ der Einstellungen. Alle offenen Fassungen zeigen denselben Stand."""
+    """Grafischer Equalizer mit 10 oder 31 Bändern, Klangkurve, eigenen Voreinstellungen und Vorverstärkung – im kleinen
+    Fenster und im Reiter „Klang“ der Einstellungen. Alle offenen Fassungen zeigen denselben Stand."""
     OPEN = []
+    bandsChanged = Signal()
 
     def __init__(self, win, page=False):
         super().__init__()
         self.win, self.page = win, page
         st = win.settings
-        self.enabled = st.value("eq/enabled", False, type=bool)
-        try:
-            self.gains = [int(x) for x in json.loads(st.value("eq/gains", "[]") or "[]")] or [0] * 10
-        except ValueError:
-            self.gains = [0] * 10
-        self.preamp = st.value("eq/preamp", 0, type=int)
         lay = QVBoxLayout(self); lay.setContentsMargins(0, 0, 0, 0); lay.setSpacing(12)
-        top = QHBoxLayout()
-        self.c_on = SwitchBox(tr_("Equalizer aktiv")); self.c_on.setChecked(self.enabled)
-        self.c_on.toggled.connect(self._changed)
-        self.preset = QComboBox()
-        for n in list(EQ_PRESETS) + ["Eigene Einstellung"]:
-            self.preset.addItem(tr_(n + "@eq" if n == "Sprache" else n), n)
-        self.preset.setCurrentIndex(max(0, self.preset.findData(st.value("eq/preset", "Neutral"))))
+        self.c_on = SwitchBox(tr_("Equalizer aktiv")); self.c_on.toggled.connect(self._changed)
+        self.preset = QComboBox(); self.preset.setSizeAdjustPolicy(QComboBox.AdjustToMinimumContentsLengthWithIcon)
+        self.preset.setMinimumContentsLength(16)
         self.preset.currentIndexChanged.connect(lambda _i: self._preset(self.preset.currentData()))
         self.preset_lbl = QLabel(tr_("Voreinstellung"))
-        top.addWidget(self.c_on); top.addStretch(); top.addWidget(self.preset_lbl); top.addWidget(self.preset)
+        self.save = QPushButton(tr_("Speichern…")); self.save.setToolTip(tr_("Als eigene Voreinstellung speichern"))
+        self.save.clicked.connect(self._save_preset)
+        self.more = QToolButton(); self.more.setText("…"); self.more.setToolTip(tr_("Eigene Voreinstellung umbenennen oder löschen"))
+        self.more.clicked.connect(self._preset_menu)
+        self.count = QComboBox()
+        for n in (10, 31):
+            self.count.addItem(tr_("{0} Bänder").format(n), n)
+        self.count.currentIndexChanged.connect(lambda _i: self._set_count(self.count.currentData()))
+        self.reset = QPushButton(tr_("Zurücksetzen"))
+        self.reset.clicked.connect(self._reset)
+        for b in (self.save, self.reset):
+            b.setAutoDefault(False)
+        if not page:
+            on = QHBoxLayout(); on.addWidget(self.c_on); on.addStretch(); on.addWidget(self.count); lay.addLayout(on)
+        top = QHBoxLayout(); top.setSpacing(8)
+        for w in (self.preset_lbl, self.preset, self.save, self.more):
+            top.addWidget(w)
+        top.addStretch()
+        if page:
+            top.addWidget(self.count)
+        top.addWidget(self.reset)
         lay.addLayout(top)
-
-        band_box = QWidget(); bands = QHBoxLayout(band_box); bands.setContentsMargins(0, 0, 0, 0); bands.setSpacing(4)
-        self.sliders, self.vals, self.names = [], [], []
-        for i, f in enumerate(EQ_BANDS):
-            col = QVBoxLayout(); col.setSpacing(4)
-            val = QLabel(); val.setAlignment(Qt.AlignCenter); val.setObjectName("hint")
-            sl = QSlider(Qt.Vertical); sl.setRange(-12, 12); sl.setValue(self.gains[i]); sl.setFixedHeight(170); val.setMinimumHeight(self.fontMetrics().height())
-            sl.setTickPosition(QSlider.TicksBothSides); sl.setTickInterval(6); sl.setPageStep(3)
-            sl.valueChanged.connect(self._slider)
-            lab = QLabel(); lab.setAlignment(Qt.AlignCenter); lab.setMinimumSize(20, self.fontMetrics().height() + 2)
-            col.addWidget(val); col.addWidget(sl, 0, Qt.AlignHCenter); col.addWidget(lab)
-            bands.addLayout(col)
-            self.sliders.append(sl); self.vals.append(val); self.names.append(lab)
-        band_box.setFixedHeight(170 + 2 * (self.fontMetrics().height() + 2) + 12)   # wird sonst in schmalen Fenstern gestaucht
-        lay.addWidget(band_box)
+        self.graph = EqGraph(); self.graph.changed.connect(self._slider)
+        lay.addWidget(self.graph)
 
         pre = QHBoxLayout()
-        self.pre = QSlider(Qt.Horizontal); self.pre.setRange(-12, 12); self.pre.setValue(self.preamp)
+        self.pre = QSlider(Qt.Horizontal); self.pre.setRange(-12, 12)
         self.pre_lbl = QLabel(); self.pre_lbl.setFixedWidth(52); self.pre_lbl.setAlignment(Qt.AlignRight | Qt.AlignVCenter)
         self.pre.valueChanged.connect(self._changed)
         pre.addWidget(QLabel(tr_("Vorverstärkung"))); pre.addWidget(self.pre, 1); pre.addWidget(self.pre_lbl)
         lay.addLayout(pre)
-        rg = QHBoxLayout()
-        self.reset = QPushButton(tr_("Zurücksetzen")); self.reset.setAutoDefault(False)
         self.rg_lbl = QLabel(tr_("Lautstärke angleichen (ReplayGain)"))
         self.rg = QComboBox(); self.rg.addItems([tr_("Aus"), tr_("Pro Titel"), tr_("Pro Album")])
-        self.rg.setCurrentIndex(["no", "track", "album"].index(st.value("eq/replaygain", "no"))
-                                if st.value("eq/replaygain", "no") in ("no", "track", "album") else 0)
         self.rg.currentIndexChanged.connect(self._changed)
         self.rg_calc = QPushButton(tr_("Fehlende berechnen")); self.rg_calc.setAutoDefault(False)
         self.rg_calc.setToolTip(tr_("ReplayGain für alle Titel der Bibliothek berechnen, die noch keine Werte haben, "
                                     "und in die Dateien schreiben"))
         self.rg_calc.clicked.connect(lambda: win.start_replaygain(list(win.local_lib.albums.values()), only_missing=True))
         if not page:                             # im Reiter „Klang“ haben ReplayGain und Berechnung eigene Karten
-            rg.addWidget(self.rg_lbl); rg.addWidget(self.rg); rg.addWidget(self.rg_calc)
-        rg.addStretch()
-        reset = self.reset
-        reset.clicked.connect(lambda: self.preset.setCurrentIndex(self.preset.findData("Neutral")))
-        if page:
-            top.insertWidget(0, top.takeAt(2).widget()); top.insertWidget(1, top.takeAt(3).widget()); top.addWidget(reset)
-        else:
-            rg.addWidget(reset)
-        lay.addLayout(rg)
+            rg = QHBoxLayout(); rg.addWidget(self.rg_lbl); rg.addWidget(self.rg); rg.addWidget(self.rg_calc); rg.addStretch()
+            lay.addLayout(rg)
         self.info = QLabel(); self.info.setObjectName("hint"); self.info.setWordWrap(True); self.info.setTextFormat(Qt.RichText)
         lay.addWidget(self.info)
         if not win.player.mp:
-            for w in (self.c_on, self.preset, self.pre, self.rg, self.rg_calc, reset, *self.sliders):
+            for w in (self.c_on, self.preset, self.save, self.more, self.count, self.pre, self.rg, self.rg_calc, self.reset,
+                      self.graph):
                 w.setEnabled(False)
             self.info.setText(tr_("Der Equalizer braucht mpv. Unter Einstellungen → Klang kann NeoNote es herunterladen.")
                               if IS_WIN else
                               tr_("Der Equalizer braucht mpv. Installieren mit <code>sudo pacman -S mpv python-mpv</code> "
                               "und den Player neu starten."))
+        elif page:
+            self.info.setText(tr_("Gilt für Musik und Internetradio, nicht für Videos. Ein Doppelklick setzt einen Regler auf 0. "
+                                  "Positive Werte werden automatisch vor Übersteuerung geschützt."))
         else:
             self.info.setText(tr_("Gilt für Musik und Internetradio, nicht für Videos. ReplayGain wirkt nur bei Dateien "
                               "mit ReplayGain-Angaben. Fehlende berechnet NeoNote mit „Fehlende berechnen“ oder per "
                               "Rechtsklick auf ein Album. Positive Werte werden automatisch vor Übersteuerung geschützt."))
-        self._labels(); self._band_names(True)
+        self.reload()
         EqPanel.OPEN.append(self)
-
-    def _band_names(self, wide):
-        """Frequenzen mit Einheit, in schmalen Fenstern kurz („16k“)."""
-        for f, lab in zip(EQ_BANDS, self.names):
-            k = f >= 1000
-            lab.setText((f"{f // 1000} kHz" if k else f"{f} Hz") if wide else (f"{f // 1000}k" if k else str(f)))
 
     def resizeEvent(self, e):
         super().resizeEvent(e)
-        if self.page:                                       # wird es eng, erklärt sich die Auswahl auch ohne Beschriftung
-            self.preset_lbl.setVisible(self.width() >= self.preset_lbl.sizeHint().width() + self.preset.sizeHint().width()
-                                       + self.reset.sizeHint().width() + 40)
-        self._band_names(self.width() >= 10 * (self.fontMetrics().horizontalAdvance("250 Hz") + 10))
+        need = sum(w.sizeHint().width() + 8 for w in (self.preset, self.save, self.reset) + ((self.count,) if self.page else ()))
+        need += self.more.sizeHint().width() + 8
+        self.preset_lbl.setVisible(self.width() >= need + self.preset_lbl.sizeHint().width() + 8)
+        self.preset.setMinimumWidth(110 if self.width() < need else self.preset.sizeHint().width())
+        self.save.setVisible(self.width() >= need - self.preset.sizeHint().width() + 110)
+
+    def _fill_presets(self, cur):
+        """Eingebaute, eigene und – wenn die Regler zu keiner passen – „Eigene Einstellung“."""
+        self.preset.clear()
+        for n in EQ_PRESETS:
+            self.preset.addItem(tr_(n + "@eq" if n == "Sprache" else n), n)
+        own = eq_custom_load(self.win.settings)
+        if own:
+            self.preset.insertSeparator(self.preset.count())
+            for n in sorted(own, key=str.casefold):
+                self.preset.addItem(n, "own:" + n)
+        self.preset.insertSeparator(self.preset.count())
+        self.preset.addItem(tr_("Eigene Einstellung"), "Eigene Einstellung")
+        i = self.preset.findData(cur)
+        self.preset.setCurrentIndex(i if i >= 0 else self.preset.count() - 1)
+        self.more.setVisible(str(cur).startswith("own:") and i >= 0)
 
     def reload(self):
-        """In einer anderen Fassung (Fenster bzw. Reiter) wurde etwas geändert: denselben Stand zeigen."""
+        """Stand aus den Einstellungen zeigen – am Anfang und wenn in einer anderen Fassung etwas geändert wurde."""
         st = self.win.settings
-        ws = [self.c_on, self.preset, self.pre, self.rg, *self.sliders]
+        ws = (self.c_on, self.preset, self.count, self.pre, self.rg)
         for w in ws:
             w.blockSignals(True)
-        try:
-            gains = json.loads(st.value("eq/gains", "[]") or "[]")
-        except ValueError:
-            gains = []
-        self.c_on.setChecked(st.value("eq/enabled", False, type=bool)); self.c_on._slide(self.c_on.isChecked())
-        for sl, g in zip(self.sliders, gains or [0] * 10):
-            sl.setValue(int(g))
-        self.preset.setCurrentIndex(max(0, self.preset.findData(st.value("eq/preset", "Neutral"))))
+        gains = eq_load(st); on = st.value("eq/enabled", False, type=bool)
+        self.c_on.setChecked(on); self.c_on._slide(on)
+        grew = self.count.currentData() != len(gains)
+        self.count.setCurrentIndex(self.count.findData(len(gains)))
+        self.graph.set_gains(gains); self.graph.set_active(on)
+        self._fill_presets(st.value("eq/preset", "Neutral"))
         self.pre.setValue(st.value("eq/preamp", 0, type=int))
         mode = st.value("eq/replaygain", "no")
         self.rg.setCurrentIndex(["no", "track", "album"].index(mode) if mode in ("no", "track", "album") else 0)
         for w in ws:
             w.blockSignals(False)
         self._labels()
+        if grew:
+            self.bandsChanged.emit()
 
     def _labels(self):
-        for sl, v in zip(self.sliders, self.vals):
-            v.setText(f"{sl.value():+d}" if sl.value() else "0")
         self.pre_lbl.setText(tr_("{0:+d} dB").format(self.pre.value()) if self.pre.value() else tr_("0 dB"))
 
-    def _preset(self, name):
-        if name in EQ_PRESETS:
-            for sl, g in zip(self.sliders, EQ_PRESETS[name]):
-                sl.blockSignals(True); sl.setValue(g); sl.blockSignals(False)
-            if name != "Neutral" and not self.c_on.isChecked():
-                self.c_on.blockSignals(True); self.c_on.setChecked(True); self.c_on.blockSignals(False)
-        self._changed()
-
-    def _slider(self, _v):
-        gains = [sl.value() for sl in self.sliders]
-        match = next((n for n, g in EQ_PRESETS.items() if g == gains), "Eigene Einstellung")
-        self.preset.blockSignals(True); self.preset.setCurrentIndex(self.preset.findData(match)); self.preset.blockSignals(False)
-        if not self.c_on.isChecked():
-            self.c_on.blockSignals(True); self.c_on.setChecked(True); self.c_on.blockSignals(False)
-        self._changed()
-
-    def _changed(self, *_):
+    def _put(self, gains, preset, on=None, preamp=None):
+        """Neuen Stand speichern und überall zeigen."""
         st = self.win.settings
-        st.setValue("eq/enabled", self.c_on.isChecked())
-        st.setValue("eq/gains", json.dumps([sl.value() for sl in self.sliders]))
-        st.setValue("eq/preamp", self.pre.value())
-        st.setValue("eq/preset", self.preset.currentData())
-        st.setValue("eq/replaygain", ["no", "track", "album"][self.rg.currentIndex()])
-        self._labels()
-        self.win.apply_audio_settings()
+        st.setValue("eq/gains", json.dumps([int(g) if g == int(g) else g for g in gains])); st.setValue("eq/preset", preset)
+        if preamp is not None:
+            st.setValue("eq/preamp", int(preamp))
+        if on is not None:
+            st.setValue("eq/enabled", bool(on))
+        self.reload()
+        self._apply()
+
+    def _apply(self):
+        self.win.eq_changed()
         for other in list(EqPanel.OPEN):
             if other is not self:
                 try:
                     other.reload()
                 except RuntimeError:                  # inzwischen geschlossen
                     EqPanel.OPEN.remove(other)
+
+    def _preset(self, name):
+        n = len(self.graph.gains)
+        if name in EQ_PRESETS:
+            self._put(eq_convert(EQ_PRESETS[name], n), name, True if name != "Neutral" else None)
+        elif str(name).startswith("own:"):
+            d = eq_custom_load(self.win.settings).get(name[4:])
+            if d:                                     # eigene kommen mit ihrer Bandzahl und Vorverstärkung zurück
+                self._last_own = name[4:]
+                self._put(d["gains"], name, True, d.get("preamp", 0))
+        else:
+            self._put(self.graph.gains, "Eigene Einstellung")
+
+    def _reset(self):
+        self._put([0.0] * len(self.graph.gains), "Neutral", preamp=0)
+
+    def _set_count(self, n):
+        cur = self.preset.currentData()
+        g = eq_convert(EQ_PRESETS[cur] if cur in EQ_PRESETS else self.graph.gains, n)
+        self._put(g, cur if cur in EQ_PRESETS else "Eigene Einstellung")
+
+    def _slider(self):
+        gains = self.graph.gains; n = len(gains)
+        cur = str(self.preset.currentData())
+        if cur.startswith("own:"):
+            self._last_own = cur[4:]
+        match = next((k for k, g in EQ_PRESETS.items() if eq_convert(g, n) == gains), None)
+        if match is None:
+            match = next(("own:" + k for k, d in eq_custom_load(self.win.settings).items()
+                          if [float(x) for x in d["gains"]] == gains and d.get("preamp", 0) == self.pre.value()), "Eigene Einstellung")
+        self._quiet(match)
+        if not self.c_on.isChecked():
+            self.c_on.blockSignals(True); self.c_on.setChecked(True); self.c_on.blockSignals(False)
+        self._changed()
+
+    def _quiet(self, data):
+        if self.preset.currentData() != data:
+            self.preset.blockSignals(True); self.preset.setCurrentIndex(self.preset.findData(data)); self.preset.blockSignals(False)
+            self.more.setVisible(data.startswith("own:"))
+
+    def _changed(self, *_):
+        st = self.win.settings
+        st.setValue("eq/enabled", self.c_on.isChecked())
+        st.setValue("eq/gains", json.dumps([int(g) if g == int(g) else g for g in self.graph.gains]))
+        st.setValue("eq/preamp", self.pre.value())
+        st.setValue("eq/preset", self.preset.currentData())
+        st.setValue("eq/replaygain", ["no", "track", "album"][self.rg.currentIndex()])
+        self.graph.set_active(self.c_on.isChecked())
+        self._labels()
+        self._apply()
+
+    # ── Eigene Voreinstellungen ───────────────────────────────────────────
+    def _ask_name(self, title, text):
+        name, ok = QInputDialog.getText(self.window(), title, tr_("Name:"), text=text)
+        return " ".join(name.split())[:40] if ok else ""
+
+    def _store(self, own):
+        self.win.settings.setValue("eq/custom", json.dumps(own, ensure_ascii=False))
+
+    def _taken(self, name, own, but=None):
+        """Name schon vergeben? Bei eigenen nachfragen, eingebaute lassen sich nicht überschreiben."""
+        if name.casefold() in {x.casefold() for k in EQ_PRESETS for x in (k, tr_(k + "@eq" if k == "Sprache" else k))}:
+            QMessageBox.information(self.window(), APP_NAME, tr_("„{0}“ ist eine eingebaute Voreinstellung. Bitte wähle einen anderen Namen.").format(name))
+            return True
+        hit = next((k for k in own if k.casefold() == name.casefold() and k != but), None)
+        if hit is None:
+            return False
+        if QMessageBox.question(self.window(), APP_NAME, tr_("„{0}“ gibt es schon. Ersetzen?").format(hit)) != QMessageBox.Yes:
+            return True
+        del own[hit]
+        return False
+
+    def _save_preset(self):
+        cur = str(self.preset.currentData())
+        name = self._ask_name(tr_("Voreinstellung speichern"), cur[4:] if cur.startswith("own:") else getattr(self, "_last_own", ""))
+        own = eq_custom_load(self.win.settings)
+        if not name or self._taken(name, own):
+            return
+        own[name] = {"gains": [int(g) if g == int(g) else g for g in self.graph.gains], "preamp": self.pre.value()}
+        self._store(own); self._last_own = name
+        self._put(self.graph.gains, "own:" + name)
+
+    def _preset_menu(self):
+        cur = str(self.preset.currentData())
+        if not cur.startswith("own:"):
+            return
+        m = QMenu(self)
+        ren, rem = m.addAction(tr_("Umbenennen…")), m.addAction(tr_("Löschen"))
+        act = m.exec(self.more.mapToGlobal(QPoint(0, self.more.height() + 2)))
+        m.deleteLater()
+        own = eq_custom_load(self.win.settings); old = cur[4:]
+        if act is ren:
+            name = self._ask_name(tr_("Voreinstellung umbenennen"), old)
+            if name and name != old and not self._taken(name, own, but=old) and old in own:
+                own[name] = own.pop(old); self._store(own); self._last_own = name
+                self._put(self.graph.gains, "own:" + name)
+        elif act is rem and QMessageBox.question(self.window(), APP_NAME, tr_("Voreinstellung „{0}“ löschen?").format(old)) == QMessageBox.Yes:
+            own.pop(old, None); self._store(own); self._last_own = ""
+            self._put(self.graph.gains, "Eigene Einstellung")      # der Klang bleibt, wie er ist
 
 
 class EqualizerDialog(QDialog):
@@ -10838,12 +11206,37 @@ class EqualizerDialog(QDialog):
         super().__init__(win)
         self.setWindowFlags(self.windowFlags() | Qt.WindowMinimizeButtonHint)
         self.setWindowTitle(tr_("Equalizer"))
-        self.setMinimumWidth(620)
         lay = QVBoxLayout(self); lay.setContentsMargins(18, 16, 18, 14); lay.setSpacing(12)
         self.panel = EqPanel(win); lay.addWidget(self.panel)
+        self.panel.bandsChanged.connect(self._fit); self._fit()
         bb = QDialogButtonBox(QDialogButtonBox.Close); bb.button(QDialogButtonBox.Close).setText(tr_("Schließen"))
         bb.rejected.connect(self.close)
         lay.addWidget(bb)
+
+    def _fit(self):
+        wide = len(self.panel.graph.gains) == 31                # 31 Bänder brauchen mehr Platz
+        self.setMinimumWidth(620)
+        if wide != (self.width() > 800) or not self.isVisible():
+            self.resize(900 if wide else 640, self.height())
+        QTimer.singleShot(0, self, self._fit_height)
+
+    def _fit_height(self):
+        """So hoch wie der Inhalt bei dieser Breite braucht (der Hinweis unten bricht je nach Breite um)."""
+        lay = self.layout()
+        if lay is not None:
+            h = max(lay.heightForWidth(self.width()) if lay.hasHeightForWidth() else 0, lay.minimumSize().height())
+            self.setMinimumHeight(h)
+            if self.height() != h:
+                self.resize(self.width(), h)
+
+    def showEvent(self, e):
+        super().showEvent(e)
+        QTimer.singleShot(0, self, self._fit_height)            # die Titelleiste im Glas-Look kommt erst beim Zeigen dazu
+
+    def resizeEvent(self, e):
+        super().resizeEvent(e)
+        if e.oldSize().width() != e.size().width():
+            QTimer.singleShot(0, self, self._fit_height)
 
 
 # ════════════════════════════════════════════════════════════════════════════
@@ -24420,15 +24813,20 @@ class MainWindow(QMainWindow):
             self.qfoot.setToolTip(tr_("Auto-DJ ist an"))
 
     # ── Lückenlose Wiedergabe ─────────────────────────────────────────────
+    def eq_changed(self):
+        """Equalizer verstellt: beim Ziehen höchstens etwa zehnmal pro Sekunde an mpv geben, zuletzt immer den Endstand."""
+        t = getattr(self, "_eq_timer", None)
+        if t is None:
+            t = self._eq_timer = QTimer(self, singleShot=True, interval=90)
+            t.timeout.connect(self.apply_audio_settings)
+        if not t.isActive():
+            t.start()
+
     def apply_audio_settings(self):
         if not getattr(self, "player", None) or not self.player.mp:
             return
         st = self.settings
-        try:
-            gains = [int(x) for x in json.loads(st.value("eq/gains", "[]") or "[]")] or [0] * 10
-        except ValueError:
-            gains = [0] * 10
-        self.player.set_audio_filter(st.value("eq/enabled", False, type=bool), gains,
+        self.player.set_audio_filter(st.value("eq/enabled", False, type=bool), eq_load(st),
                                      st.value("eq/preamp", 0, type=int), st.value("eq/replaygain", "no"))
         self._prepare_next()
 

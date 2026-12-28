@@ -68,7 +68,7 @@ Planned ideas for upcoming versions. The focus is on **Linux** (KDE Plasma). The
 ## Next (1.5)
 - [x] **Settings inside the player** – a page in the main window instead of a separate one, with tabs at the top, one card per setting and switches instead of check boxes
 - [x] **“Sound” tab** – equalizer, equal loudness (ReplayGain), output device and speed in one place; the small equalizer window stays for quick access
-- [ ] **Better equalizer** – 10 or 31 bands, a curve showing the overall sound, your own presets with names and finer steps
+- [x] **Better equalizer** – 10 or 31 bands, a curve showing the overall sound, your own presets with names and finer steps
 - [x] **Collapsible navigation** – optionally only a narrow bar with icons on the left
 - [x] **Mini player variants** – besides today's slim bar: a large cover with lyrics next to it, in the colors of the cover, or just the cover
 - [x] **Covers from Windows Media Player** – recognize its `AlbumArt_{…}.jpg` pictures by the album ID in the music files, so every track gets the right cover even in folders with many albums
@@ -177,7 +177,7 @@ Geplante Ideen für kommende Versionen. Der Schwerpunkt liegt auf **Linux** (KDE
 ## Als Nächstes (1.5)
 - [x] **Einstellungen im Player** – als Seite im Hauptfenster statt in einem eigenen Fenster, mit Reitern oben, einer Karte je Einstellung und Schaltern statt Häkchen
 - [x] **Reiter „Klang“** – Equalizer, gleiche Lautstärke (ReplayGain), Ausgabegerät und Geschwindigkeit an einem Ort; das kleine Equalizer-Fenster bleibt für den schnellen Zugriff
-- [ ] **Besserer Equalizer** – 10 oder 31 Bänder, eine Kurve mit dem Gesamtklang, eigene Voreinstellungen mit Namen und feinere Schritte
+- [x] **Besserer Equalizer** – 10 oder 31 Bänder, eine Kurve mit dem Gesamtklang, eigene Voreinstellungen mit Namen und feinere Schritte
 - [x] **Einklappbare Navigation** – auf Wunsch links nur eine schmale Leiste mit Symbolen
 - [x] **Mini-Player-Varianten** – neben der heutigen schmalen Leiste: großes Cover mit Songtext daneben in den Farben des Covers, oder nur das Cover
 - [x] **Cover vom Windows Media Player** – dessen Bilder `AlbumArt_{…}.jpg` über die Albumkennung in den Musikdateien zuordnen, damit auch in Ordnern mit vielen Alben jeder Titel das richtige Cover bekommt

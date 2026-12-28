@@ -1270,5 +1270,15 @@
  "Songtext ausblenden": "Hide lyrics",
  "Lautstärke {0} %": "Volume {0} %",
  "Im Mini-Player wechselst du die Ansicht auch per Rechtsklick. Die Ansichten mit großem Cover lassen sich am Rand größer und kleiner ziehen.": "In the mini player you can also switch views with a right-click. The views with a large cover can be resized by dragging their edges.",
- "ohne Zeitangaben, Stelle geschätzt": "no timestamps, position estimated"
+ "ohne Zeitangaben, Stelle geschätzt": "no timestamps, position estimated",
+ "Speichern…": "Save…",
+ "Als eigene Voreinstellung speichern": "Save as your own preset",
+ "Eigene Voreinstellung umbenennen oder löschen": "Rename or delete your preset",
+ "{0} Bänder": "{0} bands",
+ "Gilt für Musik und Internetradio, nicht für Videos. Ein Doppelklick setzt einen Regler auf 0. Positive Werte werden automatisch vor Übersteuerung geschützt.": "Applies to music and internet radio, not to videos. Double-click a slider to set it to 0. Positive values are automatically protected against clipping.",
+ "Voreinstellung speichern": "Save preset",
+ "Voreinstellung umbenennen": "Rename preset",
+ "Voreinstellung „{0}“ löschen?": "Delete the preset “{0}”?",
+ "„{0}“ gibt es schon. Ersetzen?": "“{0}” already exists. Replace it?",
+ "„{0}“ ist eine eingebaute Voreinstellung. Bitte wähle einen anderen Namen.": "“{0}” is a built-in preset. Please choose another name."
 }

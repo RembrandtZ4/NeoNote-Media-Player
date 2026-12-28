@@ -441,7 +441,7 @@
  "Name": "Название",
  "Name (leer = „{0}“):": "Название (пусто = «{0}»):",
  "Name der Wiedergabeliste:": "Название плейлиста:",
- "Name:": "Название:",
+ "Name:": "Имя:",
  "Navigation": "Навигация",
  "NeoNote als Standardplayer festlegen …": "Сделать NeoNote плеером по умолчанию …",
  "NeoNote als Standardplayer für alle Musik- und Videodateien festlegen": "Сделать NeoNote плеером по умолчанию для всех музыкальных и видеофайлов",
@@ -1270,5 +1270,15 @@
  "Songtext ausblenden": "Скрыть текст",
  "Lautstärke {0} %": "Громкость {0} %",
  "Im Mini-Player wechselst du die Ansicht auch per Rechtsklick. Die Ansichten mit großem Cover lassen sich am Rand größer und kleiner ziehen.": "В мини-плеере вид можно переключить и правым щелчком. Размер видов с большой обложкой меняется перетаскиванием края.",
- "ohne Zeitangaben, Stelle geschätzt": "без меток времени, место примерное"
+ "ohne Zeitangaben, Stelle geschätzt": "без меток времени, место примерное",
+ "Speichern…": "Сохранить…",
+ "Als eigene Voreinstellung speichern": "Сохранить как свою предустановку",
+ "Eigene Voreinstellung umbenennen oder löschen": "Переименовать или удалить предустановку",
+ "{0} Bänder": "Полос: {0}",
+ "Gilt für Musik und Internetradio, nicht für Videos. Ein Doppelklick setzt einen Regler auf 0. Positive Werte werden automatisch vor Übersteuerung geschützt.": "Действует для музыки и интернет-радио, но не для видео. Двойной щелчок сбрасывает регулятор на 0. Положительные значения автоматически защищены от перегрузки.",
+ "Voreinstellung speichern": "Сохранить предустановку",
+ "Voreinstellung umbenennen": "Переименовать предустановку",
+ "Voreinstellung „{0}“ löschen?": "Удалить предустановку «{0}»?",
+ "„{0}“ gibt es schon. Ersetzen?": "«{0}» уже есть. Заменить?",
+ "„{0}“ ist eine eingebaute Voreinstellung. Bitte wähle einen anderen Namen.": "«{0}» — встроенная предустановка. Выбери другое имя."
 }
