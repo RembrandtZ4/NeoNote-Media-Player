@@ -5,6 +5,8 @@
 ## 1.5 (in Arbeit)
 
 ### Neue Funktionen
+- **Einstellungen im Player:** Sie öffnen sich jetzt als Seite im Hauptfenster, mit Reitern oben, einer Karte je Einstellung und Schaltern statt Häkchen. Jede Änderung wird sofort gespeichert, der Player bleibt dabei bedienbar. In „Wird gespielt“ öffnen sie sich weiterhin in einem eigenen Fenster.
+- **Neuer Reiter „Klang“:** Equalizer, gleiche Lautstärke (ReplayGain), Übergänge, Ausgabegerät und Geschwindigkeit an einem Ort. Das kleine Equalizer-Fenster bleibt und zeigt immer denselben Stand.
 - **Einklappbare Navigation:** Der Button oben links (oder Strg+B) verkleinert die Navigation auf eine schmale Leiste mit Symbolen, die dabei weich größer werden. Die Namen erscheinen als Kurzinfo, Wiedergabelisten, automatische Listen und Jellyfin öffnen sich als kleines Menü. Die Breite wird gemerkt, Standard bleibt die breite Ansicht.
 - **Cover vom Windows Media Player:** Dessen Bilder `AlbumArt_{…}.jpg` werden über die Albumkennung in den Musikdateien zugeordnet. Auch in Ordnern mit vielen Alben bekommt jeder Titel das richtige Cover. Von früheren Versionen vertauschte Cover werden einmal im Hintergrund gerichtet.
 - **Umbenennen nach der Suche über mehrere Alben:** Das Ergebnisfenster bietet jetzt an, die Dateien gleich umzubenennen und einzusortieren, mit Vorschau.

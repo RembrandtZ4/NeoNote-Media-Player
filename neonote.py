@@ -257,7 +257,7 @@ from PySide6.QtWidgets import (QBoxLayout, QToolTip, QSizePolicy, QPlainTextEdit
                                QApplication, QButtonGroup, QCheckBox,
                                QColorDialog, QComboBox, QDialog,
                                QDialogButtonBox, QFileDialog, QFormLayout,
-                               QFrame, QGridLayout, QHBoxLayout, QHeaderView, QInputDialog, QLabel,
+                               QFrame, QGridLayout, QHBoxLayout, QHeaderView, QInputDialog, QLabel, QLayout,
                                QLineEdit, QListView, QListWidget, QSpinBox,
                                QListWidgetItem, QMainWindow, QMenu,
                                QKeySequenceEdit, QMessageBox, QProgressBar, QPushButton,
@@ -10440,6 +10440,11 @@ class UpdateRow(QWidget):
 class AboutPage(QWidget):
     """Über NeoNote: Version, Credits, verwendete Bausteine mit Versionen und Lizenzen, Datenordner."""
 
+    @staticmethod
+    def _head(text):
+        w = QLabel(text); w.setObjectName("setHead")
+        return w
+
     def __init__(self, win, parent=None):
         super().__init__(parent)
         self.win = win
@@ -10454,7 +10459,7 @@ class AboutPage(QWidget):
         tv.addWidget(t1); tv.addWidget(t2); tv.addSpacing(4); tv.addWidget(t3)
         head.addLayout(tv, 1); lay.addLayout(head)
         lay.addSpacing(4)
-        lay.addWidget(QLabel(tr_("<b>Credits</b>")))
+        lay.addWidget(self._head(tr_("<b>Credits</b>")))
         url = f"https://github.com/{GITHUB_REPO}"
         cr = QLabel(tr_("Idee, Gestaltung und Tests: <b>{0}</b><br>Programmiert gemeinsam mit Claude (Anthropic)<br>"
                         "© {1} {0} · Lizenz: GPL-3.0 · <a href=\"{2}\">{3}</a>").format(
@@ -10464,7 +10469,7 @@ class AboutPage(QWidget):
         th = QLabel(tr_("Danke an alle Projekte unten – ohne sie gäbe es NeoNote nicht."))
         th.setObjectName("hint"); th.setWordWrap(True); lay.addWidget(th)
         lay.addSpacing(4)
-        lay.addWidget(QLabel(tr_("<b>Verwendete Bausteine</b>")))
+        lay.addWidget(self._head(tr_("<b>Verwendete Bausteine</b>")))
         mpv_v, mpv_ff = mpv_versions(win)
         rows = [("Python", platform_version(), tr_("PSF-Lizenz")),
                 ("Qt / PySide6", f"{qVersion()} / {_pyside_version()}", "LGPL-3.0"),
@@ -10494,7 +10499,7 @@ class AboutPage(QWidget):
         copy.clicked.connect(lambda: (QApplication.clipboard().setText(txt), copy.setText(tr_("Kopiert"))))
         lay.addWidget(copy, 0, Qt.AlignLeft)
         lay.addSpacing(4)
-        lay.addWidget(QLabel(tr_("<b>Deine Daten</b>")))
+        lay.addWidget(self._head(tr_("<b>Deine Daten</b>")))
         brow = QHBoxLayout(); brow.setSpacing(8)
         for label, path in ((tr_("Bibliothek und Wiedergabelisten"), DATA_DIR), (tr_("Cover"), COVER_DIR.parent if IS_WIN else COVER_DIR)):
             b = QPushButton(label); b.setToolTip(str(path))
@@ -10506,22 +10511,28 @@ class AboutPage(QWidget):
         sl = QLabel(tr_("Einstellungen: {0}").format(sp)); sl.setObjectName("hint"); sl.setWordWrap(True)
         sl.setTextFormat(Qt.PlainText); sl.setTextInteractionFlags(Qt.TextSelectableByMouse)
         lay.addWidget(sl)
+        lay.addSpacing(4)
         self.urow = UpdateRow(win, tr_("Nach Updates suchen")); lay.addWidget(self.urow)
-        self.beta = QCheckBox(tr_("Auch Testversionen (Beta) anbieten"))
+        self.beta = SwitchBox(tr_("Auch Testversionen (Beta) anbieten"))
         self.beta.setChecked(win.settings.value("update/beta", False, type=bool))
         self.beta.setToolTip(tr_("Testversionen enthalten die neuesten Funktionen und Korrekturen, bevor sie offiziell "
                                  "erscheinen – können aber noch Fehler haben."))
         self.beta.toggled.connect(lambda v: win.settings.setValue("update/beta", v))
         lay.addWidget(self.beta)
-        self.whatsnew = QCheckBox(tr_("Nach einem Update zeigen, was neu ist"))
+        self.whatsnew = SwitchBox(tr_("Nach einem Update zeigen, was neu ist"))
         self.whatsnew.setChecked(win.settings.value("ui/whats_new", True, type=bool))
         self.whatsnew.toggled.connect(lambda v: win.settings.setValue("ui/whats_new", v))
         lay.addWidget(self.whatsnew)
-        self.safe = QCheckBox(tr_("Immer im sicheren Modus starten (ohne Hardware-Video, Weichzeichner und "
+        self.safe = SwitchBox(tr_("Immer im sicheren Modus starten (ohne Hardware-Video, Weichzeichner und "
                                   "Mediensteuerung)"))
         self.safe.setChecked(win.settings.value("system/safe_mode", False, type=bool))
         self.safe.toggled.connect(lambda v: win.settings.setValue("system/safe_mode", v))
         lay.addWidget(self.safe)
+        if parent is None:                             # Seite in den Einstellungen: die drei Schalter als Karten
+            lay.setContentsMargins(10, 10, 14, 24)
+            for cb in (self.beta, self.whatsnew, self.safe):
+                i = lay.indexOf(cb); lay.removeWidget(cb)
+                c = SetCard(); c.set_switch(cb); lay.insertWidget(i, c)
         lay.addStretch()
 
 
@@ -10649,15 +10660,14 @@ def _mpv_version():
         return tr_("nicht installiert")
 
 
-class EqualizerDialog(QDialog):
-    """Grafischer Equalizer (10 Bänder) mit Presets, Vorverstärkung und Lautstärkeangleichung."""
+class EqPanel(QWidget):
+    """Grafischer Equalizer (10 Bänder) mit Presets, Vorverstärkung und Lautstärkeangleichung – im kleinen Fenster und
+    im Reiter „Klang“ der Einstellungen. Alle offenen Fassungen zeigen denselben Stand."""
+    OPEN = []
 
-    def __init__(self, win):
-        super().__init__(win)
-        self.win = win
-        self.setWindowFlags(self.windowFlags() | Qt.WindowMinimizeButtonHint)
-        self.setWindowTitle(tr_("Equalizer"))
-        self.setMinimumWidth(620)
+    def __init__(self, win, page=False):
+        super().__init__()
+        self.win, self.page = win, page
         st = win.settings
         self.enabled = st.value("eq/enabled", False, type=bool)
         try:
@@ -10665,64 +10675,67 @@ class EqualizerDialog(QDialog):
         except ValueError:
             self.gains = [0] * 10
         self.preamp = st.value("eq/preamp", 0, type=int)
-        lay = QVBoxLayout(self); lay.setContentsMargins(18, 16, 18, 14); lay.setSpacing(12)
+        lay = QVBoxLayout(self); lay.setContentsMargins(0, 0, 0, 0); lay.setSpacing(12)
         top = QHBoxLayout()
-        self.c_on = QCheckBox(tr_("Equalizer aktiv")); self.c_on.setChecked(self.enabled)
+        self.c_on = SwitchBox(tr_("Equalizer aktiv")); self.c_on.setChecked(self.enabled)
         self.c_on.toggled.connect(self._changed)
         self.preset = QComboBox()
         for n in list(EQ_PRESETS) + ["Eigene Einstellung"]:
             self.preset.addItem(tr_(n + "@eq" if n == "Sprache" else n), n)
         self.preset.setCurrentIndex(max(0, self.preset.findData(st.value("eq/preset", "Neutral"))))
         self.preset.currentIndexChanged.connect(lambda _i: self._preset(self.preset.currentData()))
-        top.addWidget(self.c_on); top.addStretch(); top.addWidget(QLabel(tr_("Voreinstellung"))); top.addWidget(self.preset)
+        self.preset_lbl = QLabel(tr_("Voreinstellung"))
+        top.addWidget(self.c_on); top.addStretch(); top.addWidget(self.preset_lbl); top.addWidget(self.preset)
         lay.addLayout(top)
 
-        bands = QHBoxLayout(); bands.setSpacing(4)
-        self.sliders, self.vals = [], []
+        band_box = QWidget(); bands = QHBoxLayout(band_box); bands.setContentsMargins(0, 0, 0, 0); bands.setSpacing(4)
+        self.sliders, self.vals, self.names = [], [], []
         for i, f in enumerate(EQ_BANDS):
             col = QVBoxLayout(); col.setSpacing(4)
             val = QLabel(); val.setAlignment(Qt.AlignCenter); val.setObjectName("hint")
-            sl = QSlider(Qt.Vertical); sl.setRange(-12, 12); sl.setValue(self.gains[i]); sl.setFixedHeight(170)
+            sl = QSlider(Qt.Vertical); sl.setRange(-12, 12); sl.setValue(self.gains[i]); sl.setFixedHeight(170); val.setMinimumHeight(self.fontMetrics().height())
             sl.setTickPosition(QSlider.TicksBothSides); sl.setTickInterval(6); sl.setPageStep(3)
             sl.valueChanged.connect(self._slider)
-            lab = QLabel(f"{f // 1000}k" if f >= 1000 else str(f)); lab.setAlignment(Qt.AlignCenter)
+            lab = QLabel(); lab.setAlignment(Qt.AlignCenter); lab.setMinimumSize(20, self.fontMetrics().height() + 2)
             col.addWidget(val); col.addWidget(sl, 0, Qt.AlignHCenter); col.addWidget(lab)
             bands.addLayout(col)
-            self.sliders.append(sl); self.vals.append(val)
-        lay.addLayout(bands)
-        hz = QLabel(tr_("Hz")); hz.setObjectName("hint"); hz.setAlignment(Qt.AlignRight)
-        lay.addWidget(hz)
+            self.sliders.append(sl); self.vals.append(val); self.names.append(lab)
+        band_box.setFixedHeight(170 + 2 * (self.fontMetrics().height() + 2) + 12)   # wird sonst in schmalen Fenstern gestaucht
+        lay.addWidget(band_box)
 
         pre = QHBoxLayout()
         self.pre = QSlider(Qt.Horizontal); self.pre.setRange(-12, 12); self.pre.setValue(self.preamp)
-        self.pre_lbl = QLabel(); self.pre_lbl.setFixedWidth(52)
+        self.pre_lbl = QLabel(); self.pre_lbl.setFixedWidth(52); self.pre_lbl.setAlignment(Qt.AlignRight | Qt.AlignVCenter)
         self.pre.valueChanged.connect(self._changed)
         pre.addWidget(QLabel(tr_("Vorverstärkung"))); pre.addWidget(self.pre, 1); pre.addWidget(self.pre_lbl)
         lay.addLayout(pre)
         rg = QHBoxLayout()
+        self.reset = QPushButton(tr_("Zurücksetzen")); self.reset.setAutoDefault(False)
+        self.rg_lbl = QLabel(tr_("Lautstärke angleichen (ReplayGain)"))
         self.rg = QComboBox(); self.rg.addItems([tr_("Aus"), tr_("Pro Titel"), tr_("Pro Album")])
         self.rg.setCurrentIndex(["no", "track", "album"].index(st.value("eq/replaygain", "no"))
                                 if st.value("eq/replaygain", "no") in ("no", "track", "album") else 0)
         self.rg.currentIndexChanged.connect(self._changed)
-        rg.addWidget(QLabel(tr_("Lautstärke angleichen (ReplayGain)"))); rg.addWidget(self.rg)
         self.rg_calc = QPushButton(tr_("Fehlende berechnen")); self.rg_calc.setAutoDefault(False)
         self.rg_calc.setToolTip(tr_("ReplayGain für alle Titel der Bibliothek berechnen, die noch keine Werte haben, "
                                     "und in die Dateien schreiben"))
         self.rg_calc.clicked.connect(lambda: win.start_replaygain(list(win.local_lib.albums.values()), only_missing=True))
-        rg.addWidget(self.rg_calc); rg.addStretch()
-        reset = QPushButton(tr_("Zurücksetzen")); reset.setAutoDefault(False)
+        if not page:                             # im Reiter „Klang“ haben ReplayGain und Berechnung eigene Karten
+            rg.addWidget(self.rg_lbl); rg.addWidget(self.rg); rg.addWidget(self.rg_calc)
+        rg.addStretch()
+        reset = self.reset
         reset.clicked.connect(lambda: self.preset.setCurrentIndex(self.preset.findData("Neutral")))
-        rg.addWidget(reset)
+        if page:
+            top.insertWidget(0, top.takeAt(2).widget()); top.insertWidget(1, top.takeAt(3).widget()); top.addWidget(reset)
+        else:
+            rg.addWidget(reset)
         lay.addLayout(rg)
         self.info = QLabel(); self.info.setObjectName("hint"); self.info.setWordWrap(True); self.info.setTextFormat(Qt.RichText)
         lay.addWidget(self.info)
-        bb = QDialogButtonBox(QDialogButtonBox.Close); bb.button(QDialogButtonBox.Close).setText(tr_("Schließen"))
-        bb.rejected.connect(self.close)
-        lay.addWidget(bb)
         if not win.player.mp:
             for w in (self.c_on, self.preset, self.pre, self.rg, self.rg_calc, reset, *self.sliders):
                 w.setEnabled(False)
-            self.info.setText(tr_("Der Equalizer braucht mpv. Unter Einstellungen → System kann NeoNote es herunterladen.")
+            self.info.setText(tr_("Der Equalizer braucht mpv. Unter Einstellungen → Klang kann NeoNote es herunterladen.")
                               if IS_WIN else
                               tr_("Der Equalizer braucht mpv. Installieren mit <code>sudo pacman -S mpv python-mpv</code> "
                               "und den Player neu starten."))
@@ -10730,6 +10743,41 @@ class EqualizerDialog(QDialog):
             self.info.setText(tr_("Gilt für Musik und Internetradio, nicht für Videos. ReplayGain wirkt nur bei Dateien "
                               "mit ReplayGain-Angaben. Fehlende berechnet NeoNote mit „Fehlende berechnen“ oder per "
                               "Rechtsklick auf ein Album. Positive Werte werden automatisch vor Übersteuerung geschützt."))
+        self._labels(); self._band_names(True)
+        EqPanel.OPEN.append(self)
+
+    def _band_names(self, wide):
+        """Frequenzen mit Einheit, in schmalen Fenstern kurz („16k“)."""
+        for f, lab in zip(EQ_BANDS, self.names):
+            k = f >= 1000
+            lab.setText((f"{f // 1000} kHz" if k else f"{f} Hz") if wide else (f"{f // 1000}k" if k else str(f)))
+
+    def resizeEvent(self, e):
+        super().resizeEvent(e)
+        if self.page:                                       # wird es eng, erklärt sich die Auswahl auch ohne Beschriftung
+            self.preset_lbl.setVisible(self.width() >= self.preset_lbl.sizeHint().width() + self.preset.sizeHint().width()
+                                       + self.reset.sizeHint().width() + 40)
+        self._band_names(self.width() >= 10 * (self.fontMetrics().horizontalAdvance("250 Hz") + 10))
+
+    def reload(self):
+        """In einer anderen Fassung (Fenster bzw. Reiter) wurde etwas geändert: denselben Stand zeigen."""
+        st = self.win.settings
+        ws = [self.c_on, self.preset, self.pre, self.rg, *self.sliders]
+        for w in ws:
+            w.blockSignals(True)
+        try:
+            gains = json.loads(st.value("eq/gains", "[]") or "[]")
+        except ValueError:
+            gains = []
+        self.c_on.setChecked(st.value("eq/enabled", False, type=bool)); self.c_on._slide(self.c_on.isChecked())
+        for sl, g in zip(self.sliders, gains or [0] * 10):
+            sl.setValue(int(g))
+        self.preset.setCurrentIndex(max(0, self.preset.findData(st.value("eq/preset", "Neutral"))))
+        self.pre.setValue(st.value("eq/preamp", 0, type=int))
+        mode = st.value("eq/replaygain", "no")
+        self.rg.setCurrentIndex(["no", "track", "album"].index(mode) if mode in ("no", "track", "album") else 0)
+        for w in ws:
+            w.blockSignals(False)
         self._labels()
 
     def _labels(self):
@@ -10762,6 +10810,27 @@ class EqualizerDialog(QDialog):
         st.setValue("eq/replaygain", ["no", "track", "album"][self.rg.currentIndex()])
         self._labels()
         self.win.apply_audio_settings()
+        for other in list(EqPanel.OPEN):
+            if other is not self:
+                try:
+                    other.reload()
+                except RuntimeError:                  # inzwischen geschlossen
+                    EqPanel.OPEN.remove(other)
+
+
+class EqualizerDialog(QDialog):
+    """Der Equalizer als kleines Fenster für den schnellen Zugriff (Button unten rechts, Strg+E)."""
+
+    def __init__(self, win):
+        super().__init__(win)
+        self.setWindowFlags(self.windowFlags() | Qt.WindowMinimizeButtonHint)
+        self.setWindowTitle(tr_("Equalizer"))
+        self.setMinimumWidth(620)
+        lay = QVBoxLayout(self); lay.setContentsMargins(18, 16, 18, 14); lay.setSpacing(12)
+        self.panel = EqPanel(win); lay.addWidget(self.panel)
+        bb = QDialogButtonBox(QDialogButtonBox.Close); bb.button(QDialogButtonBox.Close).setText(tr_("Schließen"))
+        bb.rejected.connect(self.close)
+        lay.addWidget(bb)
 
 
 # ════════════════════════════════════════════════════════════════════════════
@@ -15984,6 +16053,379 @@ class QueueDelegate(QStyledItemDelegate):
 # ════════════════════════════════════════════════════════════════════════════
 #  Einstellungsdialog „Darstellung“
 # ════════════════════════════════════════════════════════════════════════════
+class SwitchBox(QCheckBox):
+    """Schalter statt Häkchen. In einer Karte steht der Text links als Titel, hier dann nur „Ein/Aus“ und der Schalter;
+    außerhalb einer Karte zeichnet er sich wie ein gewöhnliches Kästchen."""
+    W, H = 38, 20
+
+    def __init__(self, text="", parent=None):
+        super().__init__(text, parent)
+        self.bare = False
+        self._pos = None
+        self._an = QVariantAnimation(self); self._an.setDuration(130); self._an.setEasingCurve(QEasingCurve.OutCubic)
+        self._an.valueChanged.connect(self._step)
+        self.toggled.connect(self._slide)
+
+    def set_bare(self):
+        self.bare = True
+        self.setSizePolicy(QSizePolicy.Fixed, QSizePolicy.Fixed)
+        self.setCursor(Qt.PointingHandCursor)
+        self.setAccessibleName(self.text())
+        self.updateGeometry()
+
+    def _step(self, v):
+        self._pos = float(v); self.update()
+
+    def _slide(self, on):
+        end = 1.0 if on else 0.0
+        self._an.stop()
+        if not self.bare or not self.isVisible():
+            self._pos = end; self.update()
+            return
+        self._an.setStartValue(self._pos if self._pos is not None else 1.0 - end); self._an.setEndValue(end)
+        self._an.start()
+
+    def _label_w(self):
+        fm = self.fontMetrics()
+        return max(fm.horizontalAdvance(tr_("Ein@switch")), fm.horizontalAdvance(tr_("Aus@switch")))
+
+    def sizeHint(self):
+        if not self.bare:
+            return super().sizeHint()
+        return QSize(self._label_w() + 10 + self.W + 2, max(24, self.fontMetrics().height() + 4))
+
+    minimumSizeHint = sizeHint
+
+    def hitButton(self, pos):
+        return self.rect().contains(pos) if self.bare else super().hitButton(pos)
+
+    def paintEvent(self, e):
+        if not self.bare:
+            return super().paintEvent(e)
+        p = QPainter(self); p.setRenderHint(QPainter.Antialiasing)
+        k = self._pos if self._pos is not None else (1.0 if self.isChecked() else 0.0)
+        if not self.isEnabled():
+            p.setOpacity(0.4)
+        r = QRectF(self.width() - self.W - 1, (self.height() - self.H) / 2, self.W, self.H)
+        off = T.ov(0.16)
+        p.setPen(QPen(T.ov(0.28), 1) if k < 0.5 else Qt.NoPen)
+        p.setBrush(mix(QColor(off.red(), off.green(), off.blue()), T.accent, k) if k > 0.02 else off)
+        if 0.02 < k < 1:
+            c = QColor(T.accent); c.setAlphaF(k); p.setBrush(off)
+            p.drawRoundedRect(r, self.H / 2, self.H / 2)
+            p.setPen(Qt.NoPen); p.setBrush(c)
+        p.drawRoundedRect(r, self.H / 2, self.H / 2)
+        d = self.H - 6
+        p.setPen(Qt.NoPen); p.setBrush(QColor("#ffffff") if T.dark or k > 0.5 else QColor("#6b7280"))
+        p.drawEllipse(QRectF(r.left() + 3 + (self.W - 6 - d) * k, r.top() + 3, d, d))
+        if self.hasFocus() and self.window().property("nnKeyNav"):
+            p.setBrush(Qt.NoBrush); p.setPen(QPen(T.accent, 1)); p.drawRoundedRect(r.adjusted(-2, -2, 2, 2), 12, 12)
+        p.setPen(T.dim)
+        p.drawText(QRectF(0, 0, r.left() - 9, self.height()), Qt.AlignRight | Qt.AlignVCenter,
+                   tr_("Ein@switch") if self.isChecked() else tr_("Aus@switch"))
+
+
+def split_setting(text):
+    """Langen Schaltertext in Titel und Erklärung teilen: „Lückenlose Wiedergabe (Gapless)“ → Titel + „Gapless“."""
+    text = str(text).strip()
+    m = re.match(r"^(.{8,}?)\s+[–—]\s+(.+)$", text) or re.match(r"^([^()]{8,})\s+\((.{4,})\)$", text)
+    if not m:
+        return text, ""
+    rest = m.group(2).strip()
+    return m.group(1).strip(), rest[:1].upper() + rest[1:]
+
+
+class _NoWheel(QObject):
+    """Beim Scrollen durch die Seite sollen Auswahlfelder und Regler unter der Maus nicht verstellt werden."""
+
+    def eventFilter(self, obj, ev):
+        if ev.type() == QEvent.Wheel and not obj.hasFocus():
+            ev.ignore()
+            return True
+        return False
+
+
+class SetCard(QFrame):
+    """Karte einer Einstellung: links Titel und Erklärung, rechts Schalter, Auswahl oder Button, darunter bei Bedarf mehr."""
+
+    def __init__(self, title=""):
+        super().__init__()
+        self.setObjectName("setCard")
+        v = QVBoxLayout(self); v.setContentsMargins(18, 11, 18, 11); v.setSpacing(8)
+        self.row = QHBoxLayout(); self.row.setSpacing(18)
+        self.left = QVBoxLayout(); self.left.setSpacing(2)
+        self.right = QHBoxLayout(); self.right.setSpacing(8)
+        self.row.addLayout(self.left, 1); self.row.addLayout(self.right)
+        v.addLayout(self.row)
+        self.body = v
+        self.title = None
+        self.switch = None
+        self.has_body = False
+        if title:
+            self.set_title(title)
+
+    def set_title(self, text):
+        self.title = QLabel(re.sub(r"</?b>", "", str(text)).strip().rstrip(":")); self.title.setObjectName("setTitle")
+        self.title.setWordWrap(True); self.title.setTextFormat(Qt.PlainText)
+        self.left.insertWidget(0, self.title)
+
+    def add_text(self, w):
+        if isinstance(w, str):
+            w = QLabel(w)
+            w.setObjectName("hint"); w.setTextFormat(Qt.PlainText)
+        w.setWordWrap(True); w.setContentsMargins(0, 0, 0, 0)
+        if not w.text():                                        # Statuszeile: erst mit Text Platz einnehmen
+            put = w.setText
+            w.setText = lambda t, w=w, put=put: (put(t), w.setVisible(bool(t)))
+            w.hide()
+        if self.title is None and self.has_body:
+            self.body.addWidget(w)
+        else:
+            self.left.addWidget(w)
+
+    def set_switch(self, cb):
+        t, d = split_setting(cb.text())
+        self.set_title(t)
+        if d:
+            self.add_text(d)
+        cb.set_bare()
+        self.switch = cb
+        self.right.addWidget(cb, 0, Qt.AlignVCenter)
+        self._sync(); cb.installEventFilter(self)
+
+    def add_control(self, w):
+        if isinstance(w, QComboBox):
+            w.setMinimumWidth(190); w.setMaximumWidth(max(440, w.sizeHint().width()))
+        self.right.insertWidget(self.right.count() - (1 if self.switch is not None else 0), w, 0, Qt.AlignVCenter)
+
+    def add_block(self, w):
+        self.has_body = True
+        if isinstance(w, QLayout):
+            self.body.addLayout(w)
+        else:
+            self.body.addWidget(w)
+
+    def resizeEvent(self, e):
+        """Schmales Fenster: Bedienelemente rutschen unter den Text, statt rechts abgeschnitten zu werden."""
+        super().resizeEvent(e)
+        room = self.width() - 36
+        ws = [w for w in (self.right.itemAt(i).widget() for i in range(self.right.count())) if w is not None and not w.isHidden()]
+        need = 8 * max(0, len(ws) - 1)
+        for w in ws:
+            if isinstance(w, QComboBox):
+                w.setMinimumWidth(190 if room > 460 else 150)
+            need += max(w.minimumWidth(), w.sizeHint().width()) if w.maximumWidth() > w.minimumWidth() else w.minimumWidth()
+        text = 0
+        if self.title is not None:                              # mit Erklärung braucht der Text mehr Platz
+            text = 230 if self.left.count() > 1 else min(170, self.title.sizeHint().width())
+        below = len(ws) > (1 if self.switch is not None else 0) and need + 18 + text > room
+        self.row.setDirection(QBoxLayout.TopToBottom if below else QBoxLayout.LeftToRight)
+        self.row.setSpacing(8 if below else 18)
+        self.right.setAlignment(Qt.AlignLeft if below else Qt.Alignment())
+        self.right.setDirection(QBoxLayout.TopToBottom if below and need > room else QBoxLayout.LeftToRight)
+
+    def _sync(self):
+        if self.title is not None and self.switch is not None:
+            self.title.setEnabled(self.switch.isEnabled())
+
+    def eventFilter(self, obj, ev):
+        if obj is self.switch and ev.type() == QEvent.EnabledChange:
+            self._sync()
+        return False
+
+    def mouseReleaseEvent(self, e):
+        # Klick irgendwo auf die Karte schaltet um – aber nicht, wenn darin noch andere Bedienelemente sitzen
+        if self.switch is not None and self.switch.isEnabled() and e.button() == Qt.LeftButton \
+                and self.rect().contains(e.position().toPoint()) and self.right.count() == 1 and not self.has_body:
+            self.switch.click()
+        super().mouseReleaseEvent(e)
+
+
+class ButtonFlow(QWidget):
+    """Buttons nebeneinander; was nicht mehr passt, rutscht in die nächste Zeile."""
+
+    def __init__(self, *widgets, gap=8):
+        super().__init__()
+        self._ws, self._gap = widgets, gap
+        for w in widgets:
+            w.setParent(self)
+        sp = QSizePolicy(QSizePolicy.Preferred, QSizePolicy.Fixed); sp.setHeightForWidth(True); self.setSizePolicy(sp)
+
+    def _place(self, width, move):
+        x = y = line = 0
+        for w in self._ws:
+            if w.isHidden():
+                continue
+            sh = w.sizeHint(); ww = min(sh.width(), width)
+            if x and x + ww > width:
+                x, y, line = 0, y + line + self._gap, 0
+            if move:
+                w.setGeometry(x, y, ww, sh.height())
+            x += ww + self._gap; line = max(line, sh.height())
+        return y + line
+
+    def hasHeightForWidth(self):
+        return True
+
+    def heightForWidth(self, w):
+        return self._place(w, False)
+
+    def sizeHint(self):
+        ws = [w.sizeHint() for w in self._ws if not w.isHidden()]
+        return QSize(sum(h.width() for h in ws) + self._gap * max(0, len(ws) - 1), max((h.height() for h in ws), default=0))
+
+    def minimumSizeHint(self):
+        ws = [w.sizeHint() for w in self._ws if not w.isHidden()]
+        return QSize(max((h.width() for h in ws), default=0), max((h.height() for h in ws), default=0))
+
+    def resizeEvent(self, e):
+        super().resizeEvent(e)
+        self.setMinimumHeight(self._place(self.width(), True))
+
+
+def _layout_widgets(lay):
+    out = []
+    for i in range(lay.count()):
+        it = lay.itemAt(i)
+        if it.widget() is not None:
+            out.append(it.widget())
+        elif it.layout() is not None:
+            out += _layout_widgets(it.layout())
+    return out
+
+
+def settings_cards(page):
+    """Ordnet den Inhalt einer Einstellungsseite in Karten: Überschriften (<b>…</b>) werden Abschnitte, jeder Schalter und
+    jede Zeile „Beschriftung + Auswahl“ eine Karte, Erklärungen (Objektname „hint“) wandern in die Karte davor.
+    Eigenschaft „note“: Erklärung bleibt frei stehen; „block“: Layout kommt als Ganzes unter die vorige Karte."""
+    old = page.layout()
+    items = []
+    if isinstance(old, QFormLayout):
+        while old.rowCount():
+            r = old.takeRow(0)
+            lab = r.labelItem.widget() if r.labelItem is not None else None
+            f = r.fieldItem
+            items.append((lab, (f.widget() or f.layout()) if f is not None else None))
+    else:
+        while old.count():
+            it = old.takeAt(0)
+            w = it.widget() or it.layout()
+            if w is not None:
+                items.append((None, w))
+    QWidget().setLayout(old)                                # altes Layout loswerden
+    out = QVBoxLayout(page); out.setContentsMargins(6, 4, 14, 24); out.setSpacing(8)
+    st = {"card": None, "head": None, "pending": None}
+    is_hint = lambda w: isinstance(w, QLabel) and w.objectName() == "hint"
+
+    def card(title=""):
+        if not title and st["pending"] is not None:         # Satz davor („Diese Ordner gehören …“) als Titel
+            title = st["pending"].text(); st["pending"].deleteLater()
+        elif not title and st["head"] is not None and st["card"] is None:
+            title = st["head"].text()                       # Abschnitt aus nur einer Zeile: Überschrift ist der Titel
+            st["head"].hide(); st["head"].deleteLater()
+        elif st["pending"] is not None:
+            out.addWidget(st["pending"])
+        st["pending"] = None
+        c = SetCard(title)
+        out.addWidget(c); st["card"] = c; st["head"] = None
+        return c
+
+    def fill(c, widgets):
+        for w in widgets:
+            if is_hint(w):
+                c.add_text(w)
+            elif isinstance(w, SwitchBox) and c.switch is None and c.title is None:
+                c.set_switch(w)
+            else:
+                c.add_control(w)
+
+    for lab, w in items:
+        if w is None:
+            continue
+        if lab is not None:                                 # Zeile eines Formulars mit Beschriftung
+            fill(card(lab.text()), _layout_widgets(w) if isinstance(w, QLayout) else [w]); lab.deleteLater()
+            continue
+        if isinstance(w, QLabel):
+            m = re.fullmatch(r"<b>(.*)</b>", w.text().strip())
+            if m:
+                if st["pending"] is not None:
+                    out.addWidget(st["pending"]); st["pending"] = None
+                w.setText(m.group(1)); w.setObjectName("setHead"); w.setTextFormat(Qt.PlainText); w.setWordWrap(True)
+                w.style().unpolish(w); w.style().polish(w)
+                w.setContentsMargins(2, 10 if out.count() else 0, 0, 0)
+                out.addWidget(w); st.update(head=w, card=None)
+            elif is_hint(w) and st["card"] is not None and not w.property("note"):
+                st["card"].add_text(w)
+            elif is_hint(w) or w.property("note"):
+                w.setContentsMargins(2, 0, 0, 2); out.addWidget(w)
+                if st["card"] is None:
+                    st["head"] = None                       # Überschrift behält ihren Text
+                    st["noted"] = True
+            else:
+                st["pending"] = w
+        elif isinstance(w, SwitchBox):
+            if st["pending"] is not None:
+                out.addWidget(st["pending"]); st["pending"] = None
+            c = SetCard(); out.addWidget(c); st["card"] = c; st["head"] = None
+            c.set_switch(w)
+        elif isinstance(w, QPushButton):
+            if st["card"] is not None and st["card"].title is not None:
+                st["card"].add_control(w)
+            else:
+                card().add_control(w)
+        elif isinstance(w, QGridLayout) and not w.property("block"):
+            rows = defaultdict(list)
+            for i in range(w.count()):
+                it = w.itemAt(i)
+                if it.widget() is not None:
+                    rows[w.getItemPosition(i)[0]].append((w.getItemPosition(i)[1], it.widget()))
+            for r in sorted(rows):
+                ws = [x for _c, x in sorted(rows[r], key=lambda t: t[0])]
+                if isinstance(ws[0], QLabel) and not is_hint(ws[0]):
+                    c = card(ws[0].text()); ws[0].deleteLater(); ws = ws[1:]
+                else:
+                    c = card()
+                fill(c, ws)
+        elif isinstance(w, QBoxLayout) and not w.property("block"):
+            ws = _layout_widgets(w)
+            sw = next((x for x in ws if isinstance(x, SwitchBox)), None)
+            lb = next((x for x in ws if isinstance(x, QLabel) and not is_hint(x)), None)
+            if sw is not None:
+                c = SetCard(); out.addWidget(c); st["card"] = c; st["head"] = None
+                c.set_switch(sw); ws.remove(sw)
+                if w.contentsMargins().left() >= 20:        # eingerückt = gehört zur Einstellung davor
+                    c.setProperty("sub", True)
+            elif lb is not None:
+                c = card(lb.text() if not lb.property("live") else "")
+                if not lb.property("live"):
+                    ws.remove(lb); lb.deleteLater()
+            elif st["card"] is not None and st["card"].title is not None:
+                c = st["card"]
+            else:
+                c = card()
+            for x in ws:
+                if isinstance(x, QLabel) and x.property("live"):
+                    x.setObjectName("hint"); c.add_text(x)
+                else:
+                    fill(c, [x])
+        else:                                               # Listen, Formulare, eigene Bausteine: ganze Breite
+            c = st["card"] if isinstance(w, QLayout) and w.property("block") and st["card"] is not None else card()
+            c.add_block(w)
+            if isinstance(w, EqPanel):
+                w.c_on.set_bare(); c.switch = w.c_on
+                c.right.addWidget(w.c_on, 0, Qt.AlignVCenter)
+    if st["pending"] is not None:
+        out.addWidget(st["pending"])
+    out.addStretch(1)
+    page.setMinimumWidth(300)                               # Karten passen sich an, nichts wird abgeschnitten
+    nw = page._nowheel = _NoWheel(page)
+    for w in page.findChildren(QWidget):
+        if isinstance(w, QPushButton):
+            w.setAutoDefault(False); w.setDefault(False)    # im eigenen Fenster sonst als Standard hervorgehoben
+        if isinstance(w, (QComboBox, QSlider)):
+            w.setFocusPolicy(Qt.StrongFocus); w.installEventFilter(nw)
+
+
 class ThemePage(QWidget):
     """Reiter „Darstellung“ – Änderungen werden sofort als Vorschau übernommen."""
 
@@ -16019,22 +16461,27 @@ class ThemePage(QWidget):
         form = QFormLayout(self)
         form.setSpacing(12)
         form.setContentsMargins(16, 16, 16, 16)
+        form.addRow(QLabel(tr_("<b>Farben</b>")))
         self.acc_row, self.acc_btns = self._swatches(ACCENTS, "accent")
         form.addRow(tr_("Akzentfarbe"), self.acc_row)
         self.bg_row, self.bg_btns = self._swatches(BACKGROUNDS, "bg")
         form.addRow(tr_("Hintergrund"), self.bg_row)
+        reset = QPushButton(tr_("Standardfarben"))
+        reset.clicked.connect(self._defaults)
+        form.addRow("", reset)
         orow = QHBoxLayout()
         self.op = QSlider(Qt.Horizontal); self.op.setRange(35, 100); self.op.setValue(self.t["opacity"])
-        self.op_lbl = QLabel(f"{self.t['opacity']} %"); self.op_lbl.setFixedWidth(44)
+        self.op_lbl = QLabel(f"{self.t['opacity']} %"); self.op_lbl.setObjectName("setVal"); self.op_lbl.setFixedWidth(48); self.op_lbl.setAlignment(Qt.AlignRight | Qt.AlignVCenter); self.op.setFixedWidth(220)
         self.op.valueChanged.connect(self._opacity)
         orow.addWidget(self.op, 1); orow.addWidget(self.op_lbl)
         form.addRow(tr_("Deckkraft"), orow)
-        self.blur = QCheckBox(tr_("Hintergrund weichzeichnen") + ("" if IS_WIN else tr_(" (KDE Plasma)")))
+        self.blur = SwitchBox(tr_("Hintergrund weichzeichnen") + ("" if IS_WIN else tr_(" (KDE Plasma)")))
         self.blur.setChecked(self.t["blur"])
         self.blur.toggled.connect(lambda v: self._set("blur", v))
         self.blur_hint = QLabel(); self.blur_hint.setWordWrap(True); self.blur_hint.setObjectName("hint")
         form.addRow("", self.blur)
         form.addRow("", self.blur_hint)
+        form.addRow(QLabel(tr_("<b>Hintergrundbild</b>")))
         # Hintergrundbild: Albumcover oder eigenes Foto, verschwommen hinter dem Glas
         self.bd = QComboBox()
         for key, label in (("desktop", tr_("Desktop (durchscheinend)")), ("cover", tr_("Aktuelles Albumcover")),
@@ -16043,14 +16490,14 @@ class ThemePage(QWidget):
         self.bd.setCurrentIndex(max(0, self.bd.findData(win.backdrop_mode())))
         self.bd.activated.connect(self._backdrop_changed)
         form.addRow(tr_("Hintergrundbild"), self.bd)
-        self.bd_np = QCheckBox(tr_("Nur in „Wird gespielt“"))
+        self.bd_np = SwitchBox(tr_("Nur in „Wird gespielt“"))
         self.bd_np.setChecked(win.settings.value("ui/backdrop_np_only", False, type=bool))
         self.bd_np.toggled.connect(lambda v: (win.settings.setValue("ui/backdrop_np_only", v), win.central.update()))
         form.addRow("", self.bd_np)
         drow = QHBoxLayout()
         self.bd_dim = QSlider(Qt.Horizontal); self.bd_dim.setRange(15, 85)
         self.bd_dim.setValue(win.settings.value("ui/backdrop_dim", 55, type=int))
-        self.bd_dim_lbl = QLabel(f"{self.bd_dim.value()} %"); self.bd_dim_lbl.setFixedWidth(44)
+        self.bd_dim_lbl = QLabel(f"{self.bd_dim.value()} %"); self.bd_dim_lbl.setObjectName("setVal"); self.bd_dim_lbl.setFixedWidth(48); self.bd_dim_lbl.setAlignment(Qt.AlignRight | Qt.AlignVCenter); self.bd_dim.setFixedWidth(220)
         self.bd_dim.valueChanged.connect(lambda v: (win.settings.setValue("ui/backdrop_dim", v),
                                                     self.bd_dim_lbl.setText(f"{v} %"), win._bd_step(1.0)))
         drow.addWidget(self.bd_dim, 1); drow.addWidget(self.bd_dim_lbl)
@@ -16058,7 +16505,7 @@ class ThemePage(QWidget):
         brow = QHBoxLayout()
         self.bd_blur = QSlider(Qt.Horizontal); self.bd_blur.setRange(0, 100)
         self.bd_blur.setValue(win.settings.value("ui/backdrop_blur", 40, type=int))
-        self.bd_blur_lbl = QLabel(f"{self.bd_blur.value()} %"); self.bd_blur_lbl.setFixedWidth(44)
+        self.bd_blur_lbl = QLabel(f"{self.bd_blur.value()} %"); self.bd_blur_lbl.setObjectName("setVal"); self.bd_blur_lbl.setFixedWidth(48); self.bd_blur_lbl.setAlignment(Qt.AlignRight | Qt.AlignVCenter); self.bd_blur.setFixedWidth(220)
         self._bd_blur_t = QTimer(self, singleShot=True, interval=40)     # beim Ziehen live, aber gedrosselt
         self._bd_blur_t.timeout.connect(self._backdrop_blur)
         self.bd_blur.valueChanged.connect(lambda v: (self.bd_blur_lbl.setText(f"{v} %"), self._bd_blur_t.start()))
@@ -16068,7 +16515,7 @@ class ThemePage(QWidget):
         if not glass_supported():                 # GNOME & Co.: deckend, Regler und Häkchen ohne Wirkung
             self.op.setEnabled(False); self.op_lbl.setEnabled(False); self.blur.setEnabled(False)
         if IS_WIN:
-            self.blurmove = QCheckBox(tr_("Weichzeichner beim Verschieben pausieren (für ältere Rechner)"))
+            self.blurmove = SwitchBox(tr_("Weichzeichner beim Verschieben pausieren (für ältere Rechner)"))
             self.blurmove.setChecked(win.settings.value("ui/blur_pause_move", False, type=bool))
             self.blurmove.setToolTip(tr_("Verschiebt sich das Fenster ruckelig, schaltet NeoNote den Weichzeichner nur "
                                          "während des Verschiebens und Größenänderns kurz aus."))
@@ -16076,6 +16523,7 @@ class ThemePage(QWidget):
             self.blurmove.setEnabled(self.t["blur"])
             self.blur.toggled.connect(self.blurmove.setEnabled)
             form.addRow("", self.blurmove)
+        form.addRow(QLabel(tr_("<b>Bibliothek</b>")))
         self.cov = QComboBox()
         self.cov.addItems([n for n, _ in COVER_SIZES]); self.cov.setCurrentIndex(self.t["cover"])
         self.cov.currentIndexChanged.connect(lambda i: self._set("cover", i))
@@ -16084,22 +16532,23 @@ class ThemePage(QWidget):
         self.navsel.setCurrentIndex(int(self.t.get("navsel", 0)))
         self.navsel.currentIndexChanged.connect(lambda i: self._set("navsel", i))
         form.addRow(tr_("Markierung in der Navigation"), self.navsel)
-        self.seam = QCheckBox(tr_("Eine durchgehende Fläche (keine Trennlinien zwischen den Bereichen)"))
+        self.seam = SwitchBox(tr_("Eine durchgehende Fläche (keine Trennlinien zwischen den Bereichen)"))
         self.seam.setChecked(bool(self.t.get("seamless", True)))
         self.seam.toggled.connect(lambda v: self._set("seamless", v))
         form.addRow("", self.seam)
-        self.cmdb = QCheckBox(tr_("Befehlsleiste anzeigen (Organisieren, Alle wiedergeben …)"))
+        self.cmdb = SwitchBox(tr_("Befehlsleiste anzeigen (Organisieren, Alle wiedergeben …)"))
         self.cmdb.setChecked(bool(self.t.get("cmdbar", True)))
         self.cmdb.toggled.connect(lambda v: self._set("cmdbar", v))
         form.addRow("", self.cmdb)
-        self.frameless = QCheckBox(tr_("Eigene Fensterleiste (ohne Systemrahmen)"))
+        form.addRow(QLabel(tr_("<b>Fenster</b>")))
+        self.frameless = SwitchBox(tr_("Eigene Fensterleiste (ohne Systemrahmen)"))
         self.frameless.setChecked(win.frameless)
         self.frameless.toggled.connect(lambda v: win.set_frameless(v))
         fh = QLabel(tr_("Verschieben über die obere Leiste, Doppelklick maximiert, Größe ändern an den Fensterrändern."))
         fh.setObjectName("hint"); fh.setWordWrap(True)
-        form.addRow(tr_("Fenster"), self.frameless)
+        form.addRow("", self.frameless)
         form.addRow("", fh)
-        self.glassdlg = QCheckBox(tr_("Dialoge im selben Look (durchscheinend, eigene Titelleiste)"))
+        self.glassdlg = SwitchBox(tr_("Dialoge im selben Look (durchscheinend, eigene Titelleiste)"))
         self.glassdlg.setChecked(win.settings.value("ui/glass_dialogs", True, type=bool))
         self.glassdlg.setEnabled(win.frameless)
         self.frameless.toggled.connect(self.glassdlg.setEnabled)
@@ -16108,13 +16557,14 @@ class ThemePage(QWidget):
         gh.setObjectName("hint"); gh.setWordWrap(True)
         form.addRow("", self.glassdlg)
         form.addRow("", gh)
-        self.np_hide = QCheckBox(tr_("Steuerung und Titelleiste ausblenden, wenn die Maus das Fenster verlässt"))
+        form.addRow(QLabel(tr_("<b>„Wird gespielt“</b>")))
+        self.np_hide = SwitchBox(tr_("Steuerung und Titelleiste ausblenden, wenn die Maus das Fenster verlässt"))
         self.np_hide.setChecked(win.settings.value("ui/np_autohide", True, type=bool))
         self.np_hide.toggled.connect(lambda v: (win.settings.setValue("ui/np_autohide", v), win._sync_overlay()))
-        self.np_size = QCheckBox(tr_("Eigene Fenstergröße für „Wird gespielt“ merken (wie im WMP12)"))
+        self.np_size = SwitchBox(tr_("Eigene Fenstergröße für „Wird gespielt“ merken (wie im WMP12)"))
         self.np_size.setChecked(win.settings.value("ui/np_own_size", True, type=bool))
         self.np_size.toggled.connect(lambda v: win.settings.setValue("ui/np_own_size", v))
-        form.addRow(tr_("„Wird gespielt“"), self.np_hide)
+        form.addRow("", self.np_hide)
         form.addRow("", self.np_size)
         # „Wird gespielt“ gestalten
         def np_combo(key, default, items, label):
@@ -16131,7 +16581,7 @@ class ThemePage(QWidget):
         form.addRow(tr_("Visualisierung"), self.np_vis)
         self.np_csize = np_combo("np/cover_size", 1, [tr_("Klein"), tr_("Mittel"), tr_("Groß")], tr_("Cover"))
         self.np_cshape = np_combo("np/cover_shape", 0, [tr_("Eckig"), tr_("Abgerundet"), tr_("Rund")], tr_("Coverform"))
-        self.np_refl = QCheckBox(tr_("Spiegelung unter dem Cover"))
+        self.np_refl = SwitchBox(tr_("Spiegelung unter dem Cover"))
         self.np_refl.setChecked(win.settings.value("np/reflection", True, type=bool))
         self.np_refl.toggled.connect(lambda v: (win.settings.setValue("np/reflection", v), win.video.update()))
         form.addRow("", self.np_refl)
@@ -16140,6 +16590,7 @@ class ThemePage(QWidget):
         self.np_side.currentIndexChanged.connect(
             lambda i: (win.settings.setValue("np/text_side", "left" if i else "right"), win.video.update()))
         form.addRow(tr_("Songtext und Infos"), self.np_side)
+        form.addRow(QLabel(tr_("<b>Buttons unten rechts</b>")))
         # Buttons unten rechts
         cw = QWidget(); cg = QGridLayout(cw); cg.setContentsMargins(0, 0, 0, 0); cg.setHorizontalSpacing(18)
         self.ctl_cb = {}
@@ -16148,30 +16599,32 @@ class ThemePage(QWidget):
             if feat and not win.feat(feat):
                 cb.setEnabled(False); cb.setToolTip(tr_("Unter Einstellungen ▸ Funktionen ausgeschaltet"))
             cb.toggled.connect(lambda on, k=key: win.set_ctl_shown(k, on))
-            cg.addWidget(cb, i // 3, i % 3)
+            cg.addWidget(cb, i // 2, i % 2)
             self.ctl_cb[key] = cb
-        form.addRow(tr_("Buttons unten rechts"), cw)
+        form.addRow("", cw)
         chh = QLabel(tr_("Auch per Rechtsklick auf die Buttons. Die Reihenfolge änderst du, indem du sie mit der Maus verschiebst."))
         chh.setObjectName("hint"); chh.setWordWrap(True)
         form.addRow("", chh)
-        self.tips = QCheckBox(tr_("Kurzinfos über Buttons und Symbolen anzeigen"))
+        form.addRow(QLabel(tr_("<b>Kurzinfos und Animationen</b>")))
+        self.tips = SwitchBox(tr_("Kurzinfos über Buttons und Symbolen anzeigen"))
         self.tips.setChecked(win.settings.value("ui/tips_buttons", True, type=bool))
         self.tips.toggled.connect(lambda v: win.settings.setValue("ui/tips_buttons", v))
         form.addRow("", self.tips)
-        self.tipslist = QCheckBox(tr_("Kurzinfos über Titeln und Alben in Listen anzeigen"))
+        self.tipslist = SwitchBox(tr_("Kurzinfos über Titeln und Alben in Listen anzeigen"))
         self.tipslist.setChecked(win.settings.value("ui/tips_lists", False, type=bool))
         self.tipslist.toggled.connect(lambda v: win.settings.setValue("ui/tips_lists", v))
         form.addRow("", self.tipslist)
-        self.glasstip = QCheckBox(tr_("Kurzinfos und Menüs im selben Look (durchscheinend, runde Ecken)"))
+        self.glasstip = SwitchBox(tr_("Kurzinfos und Menüs im selben Look (durchscheinend, runde Ecken)"))
         self.glasstip.setChecked(win.settings.value("ui/glass_tooltips", True, type=bool))
         self.glasstip.setEnabled(win.frameless)
         self.frameless.toggled.connect(self.glasstip.setEnabled)
         self.glasstip.toggled.connect(lambda v: win.settings.setValue("ui/glass_tooltips", v))
         form.addRow("", self.glasstip)
-        self.anim = QCheckBox(tr_("Fenster beim Öffnen und Schließen animieren"))
+        self.anim = SwitchBox(tr_("Fenster beim Öffnen und Schließen animieren"))
         self.anim.setChecked(win.settings.value("ui/animations", True, type=bool))
         self.anim.toggled.connect(lambda v: win.settings.setValue("ui/animations", v))
         form.addRow("", self.anim)
+        form.addRow(QLabel(tr_("<b>Größe und Sprache</b>")))
         # Größe der Oberfläche und Sprache (wirken nach einem Neustart). Im Flatpak endet mit NeoNote auch dessen
         # Umgebung – ein Neustart von selbst geht dort nicht, deshalb nur der Hinweis.
         self.scale = QComboBox()
@@ -16190,7 +16643,7 @@ class ThemePage(QWidget):
                 win.settings.setValue("ui/scale", self.scale.currentData())
             changed = self.scale.currentData() != round(UI_FACTOR * 100) and not SAFE_MODE
             self.scale_restart.setVisible(changed and not FLATPAK_ID)
-            form.setRowVisible(self.scale_hint, changed)
+            self.scale_hint.setVisible(changed)
         form.addRow(tr_("Größe der Oberfläche"), srow)
         self.scale_hint.setText(tr_("Die neue Größe gilt nach einem Neustart von NeoNote."))
         form.addRow("", self.scale_hint)
@@ -16209,16 +16662,14 @@ class ThemePage(QWidget):
         def lang_changed(_i):
             win.settings.setValue("ui/lang", self.lang.currentData())
             self.lang_restart.setVisible(not FLATPAK_ID)
-            form.setRowVisible(self.lang_hint, True)
+            self.lang_hint.setVisible(True)
         self.lang.currentIndexChanged.connect(lang_changed)
         form.addRow(tr_("Sprache"), lrow)
         self.lang_hint = QLabel(""); self.lang_hint.setObjectName("hint"); self.lang_hint.setWordWrap(True)
         self.lang_hint.setText(tr_("Die neue Sprache gilt nach einem Neustart von NeoNote."))
-        form.addRow("", self.lang_hint); form.setRowVisible(self.lang_hint, False)
-        reset = QPushButton(tr_("Standardfarben"))
-        reset.clicked.connect(self._defaults)
-        form.addRow("", reset)
+        form.addRow("", self.lang_hint); self.lang_hint.hide()
         self._sync()
+        settings_cards(self)
 
     def _swatches(self, items, key):
         w = QWidget(); lay = QHBoxLayout(w); lay.setContentsMargins(0, 0, 0, 0); lay.setSpacing(6)
@@ -16279,6 +16730,7 @@ class ThemePage(QWidget):
                                    "„Unschärfe“ eingeschaltet ist."))
         else:
             self.blur_hint.setText(tr_("Wird beim nächsten Start des Players aktiviert (läuft dann über XWayland)."))
+        self.blur_hint.setVisible(bool(self.blur_hint.text()))
 
 
 # ── Intelligente Wiedergabelisten ────────────────────────────────────────
@@ -16722,8 +17174,12 @@ class _LazyScroll(QScrollArea):
         super().showEvent(e)
 
 
-class SettingsDialog(QDialog):
-    TAB_LIBRARY, TAB_LOOK, TAB_FEATURES, TAB_ONLINE, TAB_SYSTEM, TAB_VIDEO, TAB_NAV, TAB_JF, TAB_ABOUT = range(9)
+class SettingsDialog(QWidget):
+    """Alle Einstellungen: Reiter oben, je Einstellung eine Karte. Sitzt als Seite im Hauptfenster; in „Wird gespielt“ zeigt
+    SettingsWindow sie in einem eigenen Fenster, damit man Änderungen dort gleich sieht. Alles wirkt sofort."""
+    (TAB_LIBRARY, TAB_LOOK, TAB_SOUND, TAB_VIDEO, TAB_ONLINE, TAB_JF, TAB_NAV, TAB_FEATURES, TAB_SYSTEM,
+     TAB_ABOUT) = range(10)
+    KEYS = ("library", "look", "sound", "video", "online", "jellyfin", "nav", "features", "system", "about")
 
     # ── Reiter Navigation ─────────────────────────────────────────────────
     def _fill_navlist(self, layout):
@@ -16766,7 +17222,7 @@ class SettingsDialog(QDialog):
         return out
 
     def _nav_preview(self):
-        self.win.apply_nav_layout(self._layout_from_list(), save=False)
+        self._touch()
 
     def _nav_move(self, d):
         r = self.navlist.currentRow()
@@ -16822,35 +17278,27 @@ class SettingsDialog(QDialog):
         self._nav_preview()
 
     def __init__(self, win, tab=0):
-        super().__init__(win)
+        super().__init__()
         self._after_show = []                  # Langsames (Geräte, Registry) erst nach dem Öffnen laden
         self.win = win
-        self.setWindowFlags(self.windowFlags() | Qt.WindowMinMaxButtonsHint)
-        self.setWindowTitle(tr_("Einstellungen"))
-        self.setMinimumSize(480, 360)
-        self.resize(820, 640)                  # Startgröße – kleiner ziehen geht (Reiter scrollen dann)
-        self.orig_theme = dict(win.theme_dict)
-        lay = QVBoxLayout(self)
-        lay.setContentsMargins(12, 12, 12, 12)
-        self.tabs = QTabWidget()
+        self.setObjectName("setPage")
+        lay = QVBoxLayout(self); lay.setContentsMargins(18, 6, 8, 0); lay.setSpacing(6)
+        self.tabs = QTabWidget(); self.tabs.setObjectName("setTabs"); self.tabs.setDocumentMode(True)
+        self.tabs.tabBar().setDrawBase(False); self.tabs.tabBar().setExpanding(False)
         lay.addWidget(self.tabs, 1)
-        # Reiter erst beim ersten Anklicken einhängen: die Inhalte werden zwar gebaut (Speichern braucht alle
-        # Werte), aber erst beim Anzeigen poliert und gelayoutet – das Öffnen geht so spürbar schneller
+        self._pages = {}                       # Reiternummer → (Inhalt, Titel); eingehängt wird am Ende in fester Reihenfolge
         self._lazy = {}
-        _add_tab = self.tabs.addTab
 
-        def lazy_add(w, title):
-            ph = QWidget(); pl = QVBoxLayout(ph); pl.setContentsMargins(0, 0, 0, 0)
-            i = _add_tab(ph, title)
-            self._lazy[i] = (pl, w)
-            return i
-        self.tabs.addTab = lazy_add
-        self.tabs.currentChanged.connect(self._realize_tab)
+        def page(i, w, title, cards=True):
+            if cards:
+                settings_cards(w)
+            self._pages[i] = (self._scrolled(w), title)
+        self._add_page = page
 
         # Bibliothek
         lib = QWidget(); lv = QVBoxLayout(lib); lv.setContentsMargins(16, 16, 16, 16); lv.setSpacing(10)
         lv.addWidget(QLabel(tr_("Diese Ordner (mit allen Unterordnern) gehören zu deiner Musikbibliothek:")))
-        frow = QHBoxLayout()
+        frow = QHBoxLayout(); frow.setProperty("block", True)
         self.flist = QListWidget(); self.flist.addItems(win.folders())
         self.flist.setSelectionMode(QAbstractItemView.ExtendedSelection)
         fbtns = QVBoxLayout()
@@ -16858,22 +17306,23 @@ class SettingsDialog(QDialog):
         self.brm = QPushButton(tr_("Entfernen")); self.brm.clicked.connect(self._remove_folders)
         fbtns.addWidget(badd); fbtns.addWidget(self.brm); fbtns.addStretch()
         frow.addWidget(self.flist, 1); frow.addLayout(fbtns)
-        lv.addLayout(frow, 1)
+        self.flist.setFixedHeight(130)
+        lv.addLayout(frow)
         hint = QLabel(tr_("Beim Entfernen eines Ordners werden nur die Einträge aus der Bibliothek entfernt, "
                       "deine Dateien bleiben erhalten."))
         hint.setObjectName("hint"); hint.setWordWrap(True)
         lv.addWidget(hint)
-        self.scan_start = QCheckBox(tr_("Beim Start automatisch nach neuen und geänderten Dateien suchen"))
+        self.scan_start = SwitchBox(tr_("Beim Start automatisch nach neuen und geänderten Dateien suchen"))
         self.scan_start.setChecked(win.settings.value("library/scan_on_start", True, type=bool))
         lv.addWidget(self.scan_start)
-        self.watch = QCheckBox(tr_("Musikordner überwachen (neue, geänderte und gelöschte Dateien automatisch übernehmen)"))
+        self.watch = SwitchBox(tr_("Musikordner überwachen (neue, geänderte und gelöschte Dateien automatisch übernehmen)"))
         self.watch.setChecked(win.settings.value("library/watch", True, type=bool))
         lv.addWidget(self.watch)
-        self.add_opened = QCheckBox(tr_("Aus dem Dateimanager (z. B. %s) geöffnete Musik in die Bibliothek aufnehmen")
+        self.add_opened = SwitchBox(tr_("Aus dem Dateimanager (z. B. %s) geöffnete Musik in die Bibliothek aufnehmen")
                                     % (tr_("Explorer") if IS_WIN else tr_("Dolphin")))
         self.add_opened.setChecked(win.settings.value("library/add_opened", False, type=bool))
         lv.addWidget(self.add_opened)
-        ah = QLabel(tr_("Ist das Häkchen aus, werden geöffnete Dateien nur abgespielt. Videos werden nie in die "
+        ah = QLabel(tr_("Ausgeschaltet werden geöffnete Dateien nur abgespielt. Videos werden nie in die "
                     "Musikbibliothek aufgenommen."))
         ah.setObjectName("hint"); ah.setWordWrap(True)
         lv.addWidget(ah)
@@ -16890,17 +17339,16 @@ class SettingsDialog(QDialog):
         n_al = len(win.local_lib.albums)
         self.lib_info = QLabel(tr_("{0} Titel in {1} {2}").format(len(win.local_lib.tracks), n_al, tr_('Album@n') if n_al == 1 else tr_('Alben@n')))
         self.lib_info.setObjectName("hint")
+        srow.addWidget(QLabel(tr_("Musikbibliothek")))
         bscan = QPushButton(tr_("Komplett neu einlesen")); bscan.clicked.connect(self._scan_now)
         bscan.setToolTip(tr_("Liest alle Dateien neu ein, auch unveränderte"))
         srow.addWidget(self.lib_info); srow.addStretch(); srow.addWidget(bscan)
         lv.addLayout(srow)
-        self.tabs.addTab(self._scrolled(lib), tr_("Bibliothek"))
+        page(self.TAB_LIBRARY, lib, tr_("Bibliothek"))
 
         # Darstellung
         self.theme = ThemePage(win, win.theme_dict)
-        tha = _LazyScroll(); tha.setWidgetResizable(True); tha.setFrameShape(QFrame.NoFrame)   # bei kleinem Fenster scrollen
-        tha.setWidget(self.theme); tha.viewport().setAutoFillBackground(False); self.theme.setAutoFillBackground(False)
-        self.tabs.addTab(tha, tr_("Darstellung"))
+        page(self.TAB_LOOK, self.theme, tr_("Darstellung"), cards=False)
         self._build_features_tab(win)
 
         # Online
@@ -16908,22 +17356,22 @@ class SettingsDialog(QDialog):
         intro = QLabel(tr_("Fehlende Albuminformationen (Jahr, Genre, Titelnummern) und Cover lädt NeoNote von "
                        "<b>MusicBrainz</b> und dem <b>Cover Art Archive</b>. Beides ist kostenlos und ohne Anmeldung "
                        "nutzbar."))
-        intro.setWordWrap(True)
+        intro.setWordWrap(True); intro.setObjectName("hint")
         ov.addWidget(intro)
         ov.addSpacing(6)
         ov.addWidget(QLabel(tr_("<b>Gefundene Informationen speichern</b>")))
-        self.o_tags = QCheckBox(tr_("Angaben in die Musikdateien schreiben (Tags)"))
-        self.o_embed = QCheckBox(tr_("Cover in die Musikdateien einbetten"))
-        self.o_folder = QCheckBox(tr_("Cover als „cover.jpg“ im Albumordner ablegen"))
+        self.o_tags = SwitchBox(tr_("Angaben in die Musikdateien schreiben (Tags)"))
+        self.o_embed = SwitchBox(tr_("Cover in die Musikdateien einbetten"))
+        self.o_folder = SwitchBox(tr_("Cover als „cover.jpg“ im Albumordner ablegen"))
         opts = win.online_opts()
         self.o_tags.setChecked(opts["write_tags"]); self.o_embed.setChecked(opts["embed_cover"])
         self.o_folder.setChecked(opts["folder_cover"])
         for w in (self.o_tags, self.o_embed, self.o_folder):
             ov.addWidget(w)
         ov.addSpacing(4)
-        self.o_edit = QCheckBox(tr_("Von Hand bearbeitete Angaben (Titel, Interpret, Album …) in die Dateien schreiben"))
+        self.o_edit = SwitchBox(tr_("Von Hand bearbeitete Angaben (Titel, Interpret, Album …) in die Dateien schreiben"))
         self.o_edit.setChecked(win.settings.value("edit/write_files", True, type=bool))
-        self.o_rate = QCheckBox(tr_("Sternbewertungen in die Musikdateien schreiben (wie Windows Media Player)"))
+        self.o_rate = SwitchBox(tr_("Sternbewertungen in die Musikdateien schreiben (wie Windows Media Player)"))
         self.o_rate.setToolTip(tr_("MP3 und WMA im Format von Windows Media Player, FLAC/Ogg/Opus als FMPS_RATING. "
                                    "So bleiben die Sterne auch nach einer Neuinstallation oder in anderen Playern erhalten."))
         self.o_rate.setChecked(win.settings.value("edit/write_ratings", True, type=bool))
@@ -16932,11 +17380,11 @@ class SettingsDialog(QDialog):
         oh = QLabel(tr_("Ist nichts davon ausgewählt, speichert NeoNote die Angaben nur in seiner eigenen Bibliothek. "
                     "Deine Dateien bleiben dann unverändert. Andere Programme sehen die Ergänzungen nur, wenn sie in "
                     "die Dateien geschrieben werden."))
-        oh.setObjectName("hint"); oh.setWordWrap(True)
+        oh.setObjectName("hint"); oh.setWordWrap(True); oh.setProperty("note", True)
         ov.addWidget(oh)
         ov.addSpacing(6)
         ov.addWidget(QLabel(tr_("<b>Ausweichquelle</b>")))
-        self.o_deezer = QCheckBox(tr_("Bei Deezer suchen, wenn MusicBrainz nicht antwortet oder nichts findet"))
+        self.o_deezer = SwitchBox(tr_("Bei Deezer suchen, wenn MusicBrainz nicht antwortet oder nichts findet"))
         self.o_deezer.setChecked(opts["deezer"])
         ov.addWidget(self.o_deezer)
         dzh = QLabel(tr_("Deezer liefert Cover, Titel, Jahr und Genre, aber keine MusicBrainz-Kennungen und keine genauen "
@@ -16945,7 +17393,7 @@ class SettingsDialog(QDialog):
         dzh.setObjectName("hint"); dzh.setWordWrap(True)
         ov.addWidget(dzh)
         ov.addSpacing(6)
-        brow = QHBoxLayout()
+        brow = QHBoxLayout(); brow.addWidget(QLabel(tr_("Fehlende Albuminfos und Cover suchen")))
         bbatch = QPushButton(tr_("Jetzt für alle Alben suchen"))
         bbatch.clicked.connect(self._batch_now)
         bh = QLabel(tr_("Sucht nur bei Alben, denen Cover, Jahr oder Genre fehlen."))
@@ -16954,7 +17402,7 @@ class SettingsDialog(QDialog):
         ov.addLayout(brow)
         ov.addSpacing(10)
         ov.addWidget(QLabel(tr_("<b>Songtexte</b>")))
-        self.o_lyrics = QCheckBox(tr_("Songtexte bei LRCLIB suchen, wenn keine eigenen vorhanden sind"))
+        self.o_lyrics = SwitchBox(tr_("Songtexte bei LRCLIB suchen, wenn keine eigenen vorhanden sind"))
         self.o_lyrics.setChecked(win.settings.value("online/lyrics", True, type=bool))
         ov.addWidget(self.o_lyrics)
         lyh = QLabel(tr_("NeoNote nimmt zuerst eine .lrc-Datei mit gleichem Namen neben dem Titel, danach einen in der "
@@ -16970,7 +17418,7 @@ class SettingsDialog(QDialog):
             if win.cur:
                 win.load_lyrics(win.cur["t"], force=True)
         lyb.clicked.connect(_clear_ly)
-        ov.addWidget(lyb, 0, Qt.AlignLeft)
+        lyr = QHBoxLayout(); lyr.addWidget(QLabel(tr_("Zwischenspeicher"))); lyr.addWidget(lyb); ov.addLayout(lyr)
         # Scrobbeln
         ov.addSpacing(10)
         ov.addWidget(QLabel(tr_("<b>Gehörte Titel melden (Scrobbeln)</b>")))
@@ -16978,9 +17426,9 @@ class SettingsDialog(QDialog):
                          "Vorspulen zählt nicht. Ohne Verbindung wird nachgereicht."))
         sch.setObjectName("hint"); sch.setWordWrap(True); ov.addWidget(sch)
         cfg = win.scrobble_config()
-        self.sc_lb = QCheckBox(tr_("An ListenBrainz melden")); self.sc_lb.setChecked(cfg["lb_on"])
+        self.sc_lb = SwitchBox(tr_("An ListenBrainz melden")); self.sc_lb.setChecked(cfg["lb_on"])
         ov.addWidget(self.sc_lb)
-        lbr = QHBoxLayout()
+        lbr = QHBoxLayout(); lbr.setProperty("block", True)
         self.sc_lb_token = QLineEdit(cfg["lb_token"]); self.sc_lb_token.setEchoMode(QLineEdit.Password)
         self.sc_lb_token.setPlaceholderText(tr_("Benutzer-Token (listenbrainz.org ▸ Einstellungen)"))
         lbt = QPushButton(tr_("Prüfen")); self.sc_lb_status = QLabel(""); self.sc_lb_status.setObjectName("hint")
@@ -16999,9 +17447,9 @@ class SettingsDialog(QDialog):
                         lambda r: show(tr_("Gültig – angemeldet als {0}").format(r.get("user_name"))
                                        if r.get("valid") else tr_("Token ungültig")), show)
         lbt.clicked.connect(check_lb)
-        self.sc_lfm = QCheckBox(tr_("An Last.fm melden")); self.sc_lfm.setChecked(cfg["lfm_on"])
+        self.sc_lfm = SwitchBox(tr_("An Last.fm melden")); self.sc_lfm.setChecked(cfg["lfm_on"])
         ov.addWidget(self.sc_lfm)
-        lg = QGridLayout(); lg.setHorizontalSpacing(8)
+        lg = QGridLayout(); lg.setHorizontalSpacing(8); lg.setProperty("block", True)
         self.sc_key = QLineEdit(cfg["lfm_key"]); self.sc_key.setPlaceholderText(tr_("API-Schlüssel"))
         self.sc_secret = QLineEdit(cfg["lfm_secret"]); self.sc_secret.setPlaceholderText(tr_("Gemeinsames Geheimnis"))
         self.sc_secret.setEchoMode(QLineEdit.Password)
@@ -17012,12 +17460,12 @@ class SettingsDialog(QDialog):
         lg.addWidget(self.sc_key, 0, 0); lg.addWidget(self.sc_secret, 0, 1)
         lg.addWidget(self.sc_user, 1, 0); lg.addWidget(self.sc_pw, 1, 1)
         ov.addLayout(lg)
-        lrow = QHBoxLayout()
+        lrow = QHBoxLayout(); lrow.setProperty("block", True)
         lgo = QPushButton(tr_("Bei Last.fm anmelden")); lout = QPushButton(tr_("Abmelden"))
         self.sc_lfm_status = QLabel(tr_("Angemeldet als {0}").format(self.sc_user.text()) if cfg["lfm_sk"] else "")
         self.sc_lfm_status.setObjectName("hint")
-        lrow.addWidget(lgo); lrow.addWidget(lout); lrow.addWidget(self.sc_lfm_status, 1)
-        ov.addLayout(lrow)
+        lrow.addWidget(ButtonFlow(lgo, lout), 1)
+        ov.addLayout(lrow); ov.addWidget(self.sc_lfm_status)
         lfh = QLabel(tr_("Last.fm verlangt einen eigenen, kostenlosen API-Schlüssel: "
                          "<a href=\"https://www.last.fm/api/account/create\">last.fm/api/account/create</a> "
                          "(Name z. B. „NeoNote“, Rückruf-Adresse leer lassen). Das Passwort wird nicht gespeichert – "
@@ -17058,14 +17506,12 @@ class SettingsDialog(QDialog):
             win.scrobbler.configure(win.scrobble_config())
         lgo.clicked.connect(lfm_login); lout.clicked.connect(lfm_logout)
         on_enter([self.sc_user, self.sc_pw], lfm_login)
-        ov.addStretch()
-        ona = _LazyScroll(); ona.setWidgetResizable(True); ona.setFrameShape(QFrame.NoFrame); ona.setWidget(on)
-        ona.viewport().setAutoFillBackground(False); on.setAutoFillBackground(False)   # durchscheinend wie die anderen Reiter
-        self.tabs.addTab(ona, tr_("Online-Informationen"))
+        page(self.TAB_ONLINE, on, tr_("Online-Informationen"))
 
         sysw = QWidget(); sv = QVBoxLayout(sysw); sv.setContentsMargins(16, 16, 16, 16); sv.setSpacing(10)
+        kw = QWidget(); kv = QVBoxLayout(kw)            # Reiter „Klang“
         sv.addWidget(QLabel(tr_("<b>Systemleiste</b>")))
-        self.s_tray = QCheckBox(tr_("Symbol in der Systemleiste anzeigen"))
+        self.s_tray = SwitchBox(tr_("Symbol in der Systemleiste anzeigen"))
         self.s_tray.setChecked(win.settings.value("system/tray", True, type=bool))
         self.s_close = QComboBox()
         for txt, val in ((tr_("beendet den Player"), "quit"),
@@ -17084,7 +17530,7 @@ class SettingsDialog(QDialog):
         self.s_tray.toggled.connect(tray_toggled)
         self.s_close.setEnabled(self.s_tray.isChecked()); self.s_close_lbl.setEnabled(self.s_tray.isChecked())
         sv.addWidget(self.s_tray); sv.addLayout(crow)
-        self.s_pre = QCheckBox(tr_("Beim Anmelden im Hintergrund starten – NeoNote öffnet sich dann sofort"))
+        self.s_pre = SwitchBox(tr_("Beim Anmelden im Hintergrund starten – NeoNote öffnet sich dann sofort"))
         self.s_pre.setChecked(win.settings.value("system/preload", False, type=bool))
         self.s_pre.setToolTip(tr_("NeoNote lädt beim Anmelden unsichtbar in die Systemleiste. Schließen versteckt das "
                                   "Fenster nur, beendet wird über das Menü des Symbols."))
@@ -17109,7 +17555,7 @@ class SettingsDialog(QDialog):
         sv.addWidget(self.s_pre)
         th = QLabel(tr_("Klick auf das Symbol zeigt oder versteckt das Fenster, Mittelklick startet bzw. pausiert. "
                     "Über das Menü des Symbols kannst du den Player jederzeit ganz beenden."))
-        th.setObjectName("hint"); th.setWordWrap(True); sv.addWidget(th)
+        th.setObjectName("hint"); th.setWordWrap(True); th.setProperty("note", True); sv.addWidget(th)
         if not QSystemTrayIcon.isSystemTrayAvailable():   # z. B. GNOME ohne AppIndicator-Erweiterung
             for cb in (self.s_tray, self.s_close, self.s_close_lbl, self.s_pre):
                 cb.setEnabled(False)
@@ -17118,7 +17564,8 @@ class SettingsDialog(QDialog):
                            "Support“."))
         sv.addWidget(QLabel(tr_("<b>Streamen im Heimnetz</b>")))
         fwrow = QHBoxLayout()
-        self.s_fw = QLabel(tr_("Firewall wird geprüft …")); self.s_fw.setWordWrap(True)
+        self.s_fw = QLabel(tr_("Firewall wird geprüft …")); self.s_fw.setWordWrap(True); self.s_fw.setProperty("live", True)
+        fwrow.addWidget(QLabel(tr_("Firewall")))
         fwb = QPushButton(tr_("Firewall freigeben"))
         fwrow.addWidget(self.s_fw, 1); fwrow.addWidget(fwb)
         sv.addLayout(fwrow)
@@ -17181,14 +17628,15 @@ class SettingsDialog(QDialog):
             dh = QLabel(tr_("NeoNote übernimmt alle Formate, für die noch kein Programm festgelegt ist. Wo du oder "
                         "Windows schon eins gewählt habt, lässt Windows nur eine Änderung von Hand in den Einstellungen zu."))
             dh.setObjectName("hint"); dh.setWordWrap(True); sv.addWidget(dh)
-        sv.addWidget(QLabel(tr_("<b>Start</b>")))
-        self.s_splash = QCheckBox(tr_("Ladebildschirm beim Start anzeigen"))
+        sv.addWidget(QLabel(tr_("<b>Start und Energie</b>")))
+        self.s_splash = SwitchBox(tr_("Ladebildschirm beim Start anzeigen"))
         self.s_splash.setChecked(win.settings.value("ui/splash", True, type=bool))
         sv.addWidget(self.s_splash)
+        ns_at = sv.count()
         sv.addSpacing(8)
-        sv.addWidget(QLabel(tr_("<b>Tastenkürzel</b>")))
+        sv.addWidget(QLabel(tr_("<b>Bedienung</b>")))
         kb = QPushButton(tr_("Tastenkürzel ändern…")); kb.clicked.connect(lambda: win.open_shortcuts(self))
-        kr = QHBoxLayout(); kr.addWidget(kb); kr.addStretch(); sv.addLayout(kr)
+        kr = QHBoxLayout(); kr.addWidget(QLabel(tr_("Tastenkürzel"))); kr.addWidget(kb); sv.addLayout(kr)
         sv.addWidget(QLabel(tr_("<b>Updates</b>")))
         ug = QGridLayout(); ug.setHorizontalSpacing(12); ug.setVerticalSpacing(6)
         ug.addWidget(QLabel(tr_("Nach neuen Versionen suchen")), 0, 0)
@@ -17208,7 +17656,7 @@ class SettingsDialog(QDialog):
             ug.addWidget(self.s_umode, 1, 1)
         ug.setColumnStretch(2, 1)
         sv.addLayout(ug)
-        self.s_ubeta = QCheckBox(tr_("Auch Testversionen (Beta) anbieten"))
+        self.s_ubeta = SwitchBox(tr_("Auch Testversionen (Beta) anbieten"))
         self.s_ubeta.setChecked(win.settings.value("update/beta", False, type=bool))
         self.s_ubeta.setToolTip(tr_("Testversionen enthalten die neuesten Funktionen und Korrekturen, bevor sie offiziell "
                                     "erscheinen – können aber noch Fehler haben."))
@@ -17228,72 +17676,52 @@ class SettingsDialog(QDialog):
                     tr_("NeoNote zeigt neue Versionen nur an. Aktualisiert wird über die Paketverwaltung (z. B. „yay -Syu“ oder Discover)."))
         uh.setObjectName("hint"); uh.setWordWrap(True); sv.addWidget(uh)
         sv.addSpacing(8)
-        sv.addWidget(QLabel(tr_("<b>Wiedergabe</b>")))
-        self.s_mpv = QCheckBox(tr_("Musik und Internetradio über mpv abspielen (Equalizer, lückenlose Wiedergabe)"))
-        self.s_mpv.setChecked(win.settings.value("audio/mpv", True, type=bool))
-        self.s_gapless = QCheckBox(tr_("Lückenlose Wiedergabe (Gapless)"))
-        self.s_gapless.setChecked(win.settings.value("audio/gapless", True, type=bool))
-        sv.addWidget(self.s_mpv); sv.addWidget(self.s_gapless)
-        self.s_resume_music = QCheckBox(tr_("Lange Musiktitel und Hörbücher (ab 20 Minuten) an der letzten Stelle fortsetzen"))
-        self.s_resume_music.setChecked(win.resume_enabled(video=False))
-        sv.addWidget(self.s_resume_music)
-        self.s_nosleep = QCheckBox(tr_("Kein Standby, solange Musik oder ein Video läuft"))
-        self.s_nosleep.setChecked(win.settings.value("system/no_sleep", True, type=bool))
-        sv.addWidget(self.s_nosleep)
-        dl = None
-        if win.player.mp:
-            pt = tr_("Status: mpv aktiv. Videos laufen weiter über Qt Multimedia.")
-        elif mpv_available():
-            pt = tr_("Status: mpv ist installiert, wird nach einem Neustart des Players genutzt.")
-        elif IS_WIN:
-            pt = (tr_("Status: mpv fehlt noch. NeoNote kann es einmalig herunterladen (ca. 30 MB, von GitHub). "
-                  "Bis dahin laufen Equalizer und Gapless nicht, alles andere schon."))
-            self.s_mpv.setEnabled(False); self.s_gapless.setEnabled(False)
-            dl = QPushButton(tr_("mpv herunterladen…")); dl.clicked.connect(lambda: MpvDownloadDialog(win).exec())
-        else:
-            pt = (tr_("Status: mpv nicht gefunden. Installieren mit <code>sudo pacman -S mpv python-mpv</code>, "
-                  "danach den Player neu starten. Bis dahin laufen Equalizer und Gapless nicht."))
-            self.s_mpv.setEnabled(False); self.s_gapless.setEnabled(False)
-        ph = QLabel(pt); ph.setObjectName("hint"); ph.setWordWrap(True); ph.setTextFormat(Qt.RichText)
-        sv.addWidget(ph)
-        if dl:
-            sv.addWidget(dl, 0, Qt.AlignLeft)
-        beq = QPushButton(tr_("Equalizer öffnen…")); beq.clicked.connect(win.open_equalizer)
-        sv.addWidget(beq, 0, Qt.AlignLeft)
-        sv.addSpacing(8)
-        sv.addWidget(QLabel(tr_("<b>ReplayGain berechnen</b>")))
-        self.s_rgsafe = QCheckBox(tr_("Sicher schreiben: erst eine Kopie anlegen, dann das Original ersetzen"))
+        # Equalizer und Lautstärke
+        kv.addWidget(QLabel(tr_("<b>Equalizer</b>")))
+        self.eq = EqPanel(win, page=True); kv.addWidget(self.eq)
+        kv.addWidget(QLabel(tr_("<b>Lautstärke angleichen</b>")))
+        r1 = QHBoxLayout(); r1.addWidget(QLabel(tr_("Alles gleich laut (ReplayGain)"))); r1.addWidget(self.eq.rg)
+        kv.addLayout(r1)
+        h1 = QLabel(tr_("Nutzt die ReplayGain-Werte in deinen Dateien. „Pro Album“ erhält die Unterschiede innerhalb eines Albums."))
+        h1.setObjectName("hint"); kv.addWidget(h1)
+        r2 = QHBoxLayout(); r2.addWidget(QLabel(tr_("Fehlende Werte berechnen"))); r2.addWidget(self.eq.rg_calc)
+        kv.addLayout(r2)
+        h2 = QLabel(tr_("Misst Titel ohne ReplayGain und schreibt die Werte in die Dateien.")); h2.setObjectName("hint")
+        kv.addWidget(h2)
+        self.s_rgsafe = SwitchBox(tr_("Sicher schreiben: erst eine Kopie anlegen, dann das Original ersetzen"))
         self.s_rgsafe.setChecked(win.settings.value("rg/safe_write", True, type=bool))
-        sv.addWidget(self.s_rgsafe)
+        kv.addWidget(self.s_rgsafe)
         rgh = QLabel(tr_("Fällt beim Schreiben der Strom aus, bleibt so immer eine heile Datei übrig. Ohne geht es "
                          "etwas schneller, vor allem auf Netzlaufwerken – eine Datei kann dann im schlimmsten Fall "
                          "beschädigt werden."))
-        rgh.setObjectName("hint"); rgh.setWordWrap(True); sv.addWidget(rgh)
-        sv.addSpacing(8)
+        rgh.setObjectName("hint"); rgh.setWordWrap(True); kv.addWidget(rgh)
         # Übergänge zwischen Titeln
-        sv.addWidget(QLabel(tr_("<b>Übergänge</b>")))
+        kv.addWidget(QLabel(tr_("<b>Übergänge</b>")))
+        self.s_gapless = SwitchBox(tr_("Lückenlose Wiedergabe (Gapless)"))
+        self.s_gapless.setChecked(win.settings.value("audio/gapless", True, type=bool))
+        kv.addWidget(self.s_gapless)
         xrow = QHBoxLayout()
         xrow.addWidget(QLabel(tr_("Überblenden:")))
         self.s_xf = QSlider(Qt.Horizontal); self.s_xf.setRange(0, 12); self.s_xf.setFixedWidth(200)
         self.s_xf.setValue(win.settings.value("audio/crossfade", 0, type=int))
-        self.s_xf_lbl = QLabel(); self.s_xf_lbl.setMinimumWidth(80)
+        self.s_xf_lbl = QLabel(); self.s_xf_lbl.setObjectName("setVal"); self.s_xf_lbl.setMinimumWidth(80); self.s_xf_lbl.setAlignment(Qt.AlignRight | Qt.AlignVCenter)
 
         def _xf_text(v):
             self.s_xf_lbl.setText(tr_("aus") if v == 0 else tr_("{0} Sekunden").format(v) if v > 1 else tr_("1 Sekunde"))
             self.s_xf_album.setEnabled(v > 0)
-        self.s_xf_album = QCheckBox(tr_("Innerhalb eines Albums lückenlos statt überblenden"))
+        self.s_xf_album = SwitchBox(tr_("Innerhalb eines Albums lückenlos statt überblenden"))
         self.s_xf_album.setChecked(win.settings.value("audio/xf_album_gapless", True, type=bool))
         self.s_xf.valueChanged.connect(_xf_text)
         xrow.addWidget(self.s_xf); xrow.addWidget(self.s_xf_lbl); xrow.addStretch()
-        sv.addLayout(xrow)
-        sv.addWidget(self.s_xf_album)
+        kv.addLayout(xrow)
         _xf_text(self.s_xf.value())
         xh = QLabel(tr_("Der nächste Titel wird sanft eingeblendet, während der laufende ausklingt. Live- und "
                         "Konzeptalben bleiben mit der Option darunter ohne Unterbrechung."))
-        xh.setObjectName("hint"); xh.setWordWrap(True); sv.addWidget(xh)
-        sv.addSpacing(8)
+        xh.setObjectName("hint"); xh.setWordWrap(True); kv.addWidget(xh)
+        kv.addWidget(self.s_xf_album)
+        kv.addSpacing(8)
         # Ausgabegerät und bitgenaue Wiedergabe
-        sv.addWidget(QLabel(tr_("<b>Audioausgabe</b>")))
+        kv.addWidget(QLabel(tr_("<b>Audioausgabe</b>")))
         drow = QHBoxLayout()
         drow.addWidget(QLabel(tr_("Ausgabegerät:")))
         self.s_dev = QComboBox(); self.s_dev.setMinimumWidth(320)
@@ -17317,15 +17745,10 @@ class SettingsDialog(QDialog):
             self.s_dev.blockSignals(False)
         self._after_show.append(fill_devices)
         drow.addWidget(self.s_dev, 1)
-        sv.addLayout(drow)
-        self.s_bp = QCheckBox(tr_("Bitgenaue Wiedergabe (exklusiver Zugriff, z. B. für externe DACs)"))
+        kv.addLayout(drow)
+        self.s_bp = SwitchBox(tr_("Bitgenaue Wiedergabe (exklusiver Zugriff, z. B. für externe DACs)"))
         self.s_bp.setChecked(win.settings.value("audio/bitperfect", False, type=bool))
-        sv.addWidget(self.s_bp)
-        self.s_bpv = QCheckBox(tr_("Lautstärke trotzdem in NeoNote regeln (dann nicht mehr ganz bitgenau)"))
-        self.s_bpv.setChecked(win.settings.value("audio/bp_volume", False, type=bool))
-        self.s_bpv.setEnabled(self.s_bp.isChecked())
-        self.s_bp.toggled.connect(self.s_bpv.setEnabled)
-        bpvl = QHBoxLayout(); bpvl.setContentsMargins(24, 0, 0, 0); bpvl.addWidget(self.s_bpv); sv.addLayout(bpvl)
+        kv.addWidget(self.s_bp)
         bph = QLabel(tr_("NeoNote gibt die Musik dann unverändert an das Gerät weiter – in der Abtastrate und "
                          "Bittiefe der Datei. Lautstärke, Equalizer, ReplayGain, Tempo und Überblenden sind dabei aus; "
                          "die Lautstärke regelst du am Gerät. Andere Programme können das Gerät währenddessen nicht nutzen. "
@@ -17335,44 +17758,90 @@ class SettingsDialog(QDialog):
                           "Abtastrate und Bittiefe der Datei. Lautstärke, Equalizer, ReplayGain, Tempo und Überblenden "
                           "sind dabei aus; die Lautstärke regelst du am Gerät. Andere Programme können das Gerät "
                           "währenddessen nicht nutzen."))
-        bph.setObjectName("hint"); bph.setWordWrap(True); sv.addWidget(bph)
+        bph.setObjectName("hint"); bph.setWordWrap(True); kv.addWidget(bph)
+        self.s_bpv = SwitchBox(tr_("Lautstärke trotzdem in NeoNote regeln (dann nicht mehr ganz bitgenau)"))
+        self.s_bpv.setChecked(win.settings.value("audio/bp_volume", False, type=bool))
+        self.s_bpv.setEnabled(self.s_bp.isChecked())
+        self.s_bp.toggled.connect(self.s_bpv.setEnabled)
+        bpvl = QHBoxLayout(); bpvl.setContentsMargins(24, 0, 0, 0); bpvl.addWidget(self.s_bpv); kv.addLayout(bpvl)
         # Schnellwahl des Ausgabegeräts unten in der Navigation
-        self.s_outbtn = QCheckBox(tr_("Button für das Ausgabegerät unten rechts anzeigen"))
+        self.s_outbtn = SwitchBox(tr_("Button für das Ausgabegerät unten rechts anzeigen"))
         self.s_outbtn.setChecked(win.settings.value("audio/outdev_button", True, type=bool))
-        self._outbtn0 = self.s_outbtn.isChecked()
-        sv.addWidget(self.s_outbtn)
+        kv.addWidget(self.s_outbtn)
         self.s_outlist = QListWidget(); self.s_outlist.setObjectName("outdevList")
         self.s_outlist.setFixedHeight(110); self.s_outlist.setEnabled(self.s_outbtn.isChecked())
         self.s_outbtn.toggled.connect(self.s_outlist.setEnabled)
-        ol = QVBoxLayout(); ol.setContentsMargins(24, 0, 0, 0)
+        ol = QVBoxLayout(); ol.setProperty("block", True)
         oh = QLabel(tr_("Im Menü des Buttons anzeigen:")); oh.setObjectName("hint"); ol.addWidget(oh)
-        ol.addWidget(self.s_outlist); sv.addLayout(ol)
+        ol.addWidget(self.s_outlist); kv.addLayout(ol)
         self._outlist_filled = False
 
         def fill_outlist():
             hidden = set(win.outdev_hidden())
-            self.s_outlist.clear()
+            self.s_outlist.blockSignals(True); self.s_outlist.clear()
             for name, desc in win.outdev_candidates():
-                if True:
-                    it = QListWidgetItem(desc); it.setData(Qt.UserRole, name)
-                    it.setFlags(it.flags() | Qt.ItemIsUserCheckable)
-                    it.setCheckState(Qt.Unchecked if name in hidden else Qt.Checked)
-                    self.s_outlist.addItem(it)
+                it = QListWidgetItem(desc); it.setData(Qt.UserRole, name)
+                it.setFlags(it.flags() | Qt.ItemIsUserCheckable)
+                it.setCheckState(Qt.Unchecked if name in hidden else Qt.Checked)
+                self.s_outlist.addItem(it)
+            self.s_outlist.blockSignals(False)
             self._outlist_filled = True
+            self._saved["_outlist"] = self._state()["_outlist"]        # Ausgangsstand, keine Änderung
         self._after_show.append(fill_outlist)
         if not win.player.mp:
+            self.s_gapless.setEnabled(False)
             for wdg in (self.s_xf, self.s_xf_album, self.s_bp):
                 wdg.setEnabled(False)
-        sv.addSpacing(8)
+        kv.addSpacing(8)
+        kv.addWidget(QLabel(tr_("<b>Wiedergabe</b>")))
+        self.s_mpv = SwitchBox(tr_("Musik und Internetradio über mpv abspielen (Equalizer, lückenlose Wiedergabe)"))
+        self.s_mpv.setChecked(win.settings.value("audio/mpv", True, type=bool))
+        kv.addWidget(self.s_mpv)
+        self._mpv_at = kv.count()                       # Statuszeile kommt direkt unter den Schalter
+        self.s_resume_music = SwitchBox(tr_("Lange Musiktitel und Hörbücher (ab 20 Minuten) an der letzten Stelle fortsetzen"))
+        self.s_resume_music.setChecked(win.resume_enabled(video=False))
+        kv.addWidget(self.s_resume_music)
+        dl = None
+        if win.player.mp:
+            pt = tr_("Status: mpv aktiv. Videos laufen weiter über Qt Multimedia.")
+        elif mpv_available():
+            pt = tr_("Status: mpv ist installiert, wird nach einem Neustart des Players genutzt.")
+        elif IS_WIN:
+            pt = (tr_("Status: mpv fehlt noch. NeoNote kann es einmalig herunterladen (ca. 30 MB, von GitHub). "
+                  "Bis dahin laufen Equalizer und Gapless nicht, alles andere schon."))
+            self.s_mpv.setEnabled(False)
+            dl = QPushButton(tr_("mpv herunterladen…")); dl.clicked.connect(lambda: MpvDownloadDialog(win).exec())
+        else:
+            pt = (tr_("Status: mpv nicht gefunden. Installieren mit <code>sudo pacman -S mpv python-mpv</code>, "
+                  "danach den Player neu starten. Bis dahin laufen Equalizer und Gapless nicht."))
+            self.s_mpv.setEnabled(False)
+        ph = QLabel(pt); ph.setObjectName("hint"); ph.setWordWrap(True); ph.setTextFormat(Qt.RichText)
+        kv.insertWidget(self._mpv_at, ph)
+        if dl:
+            kv.insertWidget(self._mpv_at + 1, dl)
+        sp = QHBoxLayout(); sp.addWidget(QLabel(tr_("Wiedergabegeschwindigkeit")))
+        self.s_speed = QComboBox()
+        for x in win.SPEEDS:
+            self.s_speed.addItem(tr_("Normal") if x == 1.0 else f"{x:g}×".replace(".", "," if LANG == "de" else "."), x)
+        self.s_speed.setCurrentIndex(max(0, self.s_speed.findData(win.player.speed)))
+        self.s_speed.currentIndexChanged.connect(lambda _i: win.set_speed(self.s_speed.currentData()))
+        self.s_speed.setEnabled(not win.player.bitperfect)
+        sp.addWidget(self.s_speed); kv.addLayout(sp)
+        sph = QLabel(tr_("Für Hörbücher und Videos, die Tonhöhe bleibt gleich.")); sph.setObjectName("hint"); kv.addWidget(sph)
+        kv.addSpacing(8)
+        page(self.TAB_SOUND, kw, tr_("Klang"))
+        self.s_nosleep = SwitchBox(tr_("Kein Standby, solange Musik oder ein Video läuft"))
+        self.s_nosleep.setChecked(win.settings.value("system/no_sleep", True, type=bool))
+        sv.insertWidget(ns_at, self.s_nosleep)
         if IS_WIN:
             sv.addWidget(QLabel(tr_("<b>Windows-Mediensteuerung</b>")))
-            self.s_mpris = QCheckBox(tr_("Mit der Windows-Mediensteuerung verbinden"))
+            self.s_mpris = SwitchBox(tr_("Mit der Windows-Mediensteuerung verbinden"))
             info = (tr_("Der Player erscheint dann in der Medienanzeige von Windows (Lautstärke-Einblendung, "
                     "Schnelleinstellungen, Sperrbildschirm), und die Medientasten der Tastatur funktionieren "
                     "auch, wenn das Fenster nicht aktiv ist. "))
         else:
             sv.addWidget(QLabel(tr_("<b>KDE-Mediensteuerung (MPRIS)</b>")))
-            self.s_mpris = QCheckBox(tr_("Mit der KDE-Mediensteuerung verbinden"))
+            self.s_mpris = SwitchBox(tr_("Mit der KDE-Mediensteuerung verbinden"))
             info = (tr_("Der Player erscheint dann im Medien-Widget der Plasma-Leiste und auf dem Sperrbildschirm, "
                     "und die Medientasten der Tastatur funktionieren auch, wenn das Fenster nicht aktiv ist. "))
         self.s_mpris.setChecked(win.settings.value("system/mpris", True, type=bool))
@@ -17392,19 +17861,17 @@ class SettingsDialog(QDialog):
         mh = QLabel(mt); mh.setObjectName("hint"); mh.setWordWrap(True); mh.setTextFormat(Qt.RichText)
         sv.addWidget(mh)
         sv.addStretch()
-        sysa = _LazyScroll(); sysa.setWidgetResizable(True); sysa.setFrameShape(QFrame.NoFrame)
-        sysa.setWidget(sysw); sysa.viewport().setAutoFillBackground(False); sysw.setAutoFillBackground(False)
-        self.tabs.addTab(sysa, tr_("System"))
+        page(self.TAB_SYSTEM, sysw, tr_("System"))
         self._build_video_tab(win)
 
         navw = QWidget(); nv = QVBoxLayout(navw); nv.setContentsMargins(16, 16, 16, 16); nv.setSpacing(10)
         nh = QLabel(tr_("Häkchen = in der Leiste anzeigen. Die Reihenfolge änderst du per Ziehen oder mit den Pfeilen, "
                     "einen Namen per Doppelklick. Einträge direkt unter „Automatische Listen“ erscheinen als Unterpunkte."))
         nh.setObjectName("hint"); nh.setWordWrap(True)
-        self.nav_rail = QCheckBox(tr_("Navigation einklappen – nur die Symbole zeigen (Button links oben)"))
+        self.nav_rail = SwitchBox(tr_("Navigation einklappen – nur die Symbole zeigen (Button links oben)"))
         self.nav_rail.setChecked(win.nav_rail); nv.addWidget(self.nav_rail); nv.addSpacing(4)
-        nv.addWidget(nh)
-        row = QHBoxLayout()
+        nv.addWidget(QLabel(tr_("<b>Einträge</b>"))); nh.setProperty("note", True); nv.addWidget(nh)
+        row = QHBoxLayout(); row.setProperty("block", True)
         self.navlist = QListWidget(); self.navlist.setObjectName("navcfg")
         self.navlist.setDragDropMode(QAbstractItemView.InternalMove)
         self.navlist.setIconSize(QSize(16, 16))
@@ -17416,33 +17883,116 @@ class SettingsDialog(QDialog):
             b = QPushButton(text); b.setAutoDefault(False); b.clicked.connect(slot); nb.addWidget(b)
         nb.addStretch()
         row.addLayout(nb)
-        nv.addLayout(row, 1)
-        self.tabs.addTab(self._scrolled(navw), tr_("Navigation"))
+        self.navlist.setMinimumHeight(430)
+        nv.addLayout(row)
+        page(self.TAB_NAV, navw, tr_("Navigation"))
         self.orig_nav = win.nav_layout()
         self._fill_navlist(self.orig_nav)
-        self.navlist.itemChanged.connect(lambda _it: self._nav_preview())
-        self.navlist.model().rowsMoved.connect(lambda *_: self._nav_preview())
+        self.navlist.itemChanged.connect(lambda _it: self._touch())
+        self.navlist.model().rowsMoved.connect(lambda *_: self._touch())
         self.navlist.itemDoubleClicked.connect(lambda _it: self._nav_rename())
         self._build_jf_tab(win)
-        self.tabs.setTabVisible(self.TAB_JF, win.feat("jellyfin"))
-        ab = _LazyScroll(); ab.setWidgetResizable(True); ab.setFrameShape(QFrame.NoFrame)
-        ap = AboutPage(win); ab.setWidget(ap)
-        ab.viewport().setAutoFillBackground(False); ap.setAutoFillBackground(False)
+        ap = AboutPage(win)
         ap.beta.toggled.connect(lambda v: self.s_ubeta.isChecked() != v and self.s_ubeta.setChecked(v))
         self.s_ubeta.toggled.connect(lambda v: ap.beta.isChecked() != v and ap.beta.setChecked(v))
-        ab.viewport().setAutoFillBackground(False); ap.setAutoFillBackground(False)
-        self.tabs.addTab(ab, tr_("Über"))
+        page(self.TAB_ABOUT, ap, tr_("Über"), cards=False)
+        self._pages[self.TAB_ABOUT][0].setHorizontalScrollBarPolicy(Qt.ScrollBarAsNeeded)     # breite Tabelle
+        for b in ap.findChildren(QPushButton):
+            b.setAutoDefault(False)
 
-        bb = QDialogButtonBox(QDialogButtonBox.Ok | QDialogButtonBox.Apply | QDialogButtonBox.Cancel)
-        bb.button(QDialogButtonBox.Ok).setText(tr_("OK"))
-        bb.button(QDialogButtonBox.Apply).setText(tr_("Übernehmen"))
-        bb.button(QDialogButtonBox.Apply).setToolTip(tr_("Einstellungen übernehmen, Fenster bleibt offen"))
-        bb.button(QDialogButtonBox.Cancel).setText(tr_("Abbrechen"))
-        bb.accepted.connect(self.accept); bb.rejected.connect(self.reject)
-        bb.button(QDialogButtonBox.Apply).clicked.connect(self.apply)
-        lay.addWidget(bb)
+        # Reiter erst beim ersten Anklicken einhängen: die Inhalte werden zwar gebaut (Speichern braucht alle
+        # Werte), aber erst beim Anzeigen poliert und gelayoutet – das Öffnen geht so spürbar schneller
+        for i in range(len(self.KEYS)):
+            w, title = self._pages[i]
+            ph = QWidget(); pl = QVBoxLayout(ph); pl.setContentsMargins(0, 0, 0, 0)
+            self.tabs.addTab(ph, title)
+            self._lazy[i] = (pl, w)
+        self.tabs.setTabVisible(self.TAB_JF, win.feat("jellyfin"))
+        self.tabs.currentChanged.connect(self._realize_tab)
         self.tabs.setCurrentIndex(tab)
         self._realize_tab(self.tabs.currentIndex())
+        self._watch_changes()
+
+    # ── Sofort speichern ──────────────────────────────────────────────────
+    def _watch_changes(self):
+        """Jede Änderung wirkt sofort: kurz sammeln (ein Regler meldet sich beim Ziehen dauernd), dann speichern."""
+        self._auto = QTimer(self, singleShot=True, interval=250)
+        self._auto.timeout.connect(self.apply)
+        self._saved = self._state()
+        self._seen = self._outside()
+        for _i, (w, _t) in self._pages.items():
+            for x in w.content.findChildren(QWidget):
+                if isinstance(x, QCheckBox):
+                    x.toggled.connect(self._touch)
+                elif isinstance(x, QComboBox):
+                    x.currentIndexChanged.connect(self._touch)
+                elif isinstance(x, QSlider):
+                    x.valueChanged.connect(self._touch)
+                elif isinstance(x, QLineEdit):
+                    x.editingFinished.connect(self._touch)
+        self.s_outlist.itemChanged.connect(self._touch)
+        self.flist.model().rowsInserted.connect(self._touch); self.flist.model().rowsRemoved.connect(self._touch)
+
+    def _touch(self, *_):
+        if hasattr(self, "_auto"):
+            self._auto.start()
+
+    def _state(self):
+        """Stand aller Bedienelemente der Seite: Schlüssel in den Einstellungen → Wert („_…“ = kein eigener Schlüssel)."""
+        d = {"folders": self._folders(), "library/scan_on_start": self.scan_start.isChecked(),
+             "library/watch": self.watch.isChecked(), "library/add_opened": self.add_opened.isChecked(),
+             "online/write_tags": self.o_tags.isChecked(), "online/embed_cover": self.o_embed.isChecked(),
+             "online/folder_cover": self.o_folder.isChecked(), "online/deezer": self.o_deezer.isChecked(),
+             "online/lyrics": self.o_lyrics.isChecked(),
+             "scrobble/lb_on": self.sc_lb.isChecked(), "scrobble/lb_token": self.sc_lb_token.text().strip(),
+             "scrobble/lfm_on": self.sc_lfm.isChecked(), "scrobble/lfm_key": self.sc_key.text().strip(),
+             "scrobble/lfm_secret": self.sc_secret.text().strip(),
+             "edit/write_files": self.o_edit.isChecked(), "edit/write_ratings": self.o_rate.isChecked(),
+             "system/tray": self.s_tray.isChecked(), "system/close_action": self.s_close.currentData(),
+             "system/close_to_tray": self.s_close.currentData() != "quit",             # für ältere Versionen
+             "_autostart": self.s_pre.isChecked(), "system/mpris": self.s_mpris.isChecked(),
+             "ui/splash": self.s_splash.isChecked(), "update/check": self.s_ucheck.currentData(),
+             "audio/mpv": self.s_mpv.isChecked(), "audio/gapless": self.s_gapless.isChecked(),
+             "audio/device": self.s_dev.currentData() or "auto", "audio/bitperfect": self.s_bp.isChecked(),
+             "audio/crossfade": self.s_xf.value(), "audio/xf_album_gapless": self.s_xf_album.isChecked(),
+             "audio/bp_volume": self.s_bpv.isChecked(), "rg/safe_write": self.s_rgsafe.isChecked(),
+             "audio/outdev_button": self.s_outbtn.isChecked(), "system/no_sleep": self.s_nosleep.isChecked(),
+             "video/hwdec": self.v_hw.currentData(), "video/mpv": self.v_mpv.isChecked(),
+             "video/surround": self.v_surround.isChecked(), "video/hwtex": self.v_tex.isChecked(),
+             "video/quality": self.v_quality.currentData(), "video/output": self.v_output.currentData(),
+             "video/audio_lang": self.v_alang.currentData(), "video/sub_lang": self.v_slang.currentData(),
+             "video/subs": self.v_subs.currentData(), "video/srt_auto": self.v_srt.isChecked(),
+             "video/resume": self.v_resume.isChecked(), "video/restore_on_start": self.v_restore.isChecked(),
+             "playback/resume_music": self.s_resume_music.isChecked(),
+             "window/frameless": self.theme.frameless.isChecked(),
+             "_nav": self._layout_from_list(), "_rail": self.nav_rail.isChecked()}
+        if self.s_umode is not None:
+            d["update/mode"] = self.s_umode.currentData()
+        if getattr(self, "jf_q", None) is not None:
+            d["jf/quality"] = self.jf_q.currentData()
+        if self._outlist_filled:
+            d["_outlist"] = [(self.s_outlist.item(i).data(Qt.UserRole), self.s_outlist.item(i).checkState() == Qt.Checked)
+                             for i in range(self.s_outlist.count())]
+        d.update({f"features/{k}": cb.isChecked() for k, cb in (getattr(self, "feat_cb", None) or {}).items()})
+        d.update({f"theme/{k}": v for k, v in self.theme.t.items()})
+        return d
+
+    def enterEvent(self, e):
+        """Wurde inzwischen woanders etwas umgestellt (Ausgabegerät, Navigation, Ansicht …), zeigt die Seite es neu an."""
+        super().enterEvent(e)
+        if getattr(self.win, "_settings_page", None) is self and not self._auto.isActive() and self._outside() != self._seen:
+            QTimer.singleShot(0, self.win, self.win.reload_settings_page)
+
+    def _outside(self):
+        st = self.win.settings
+        return [st.value(k) for k in ("audio/device", "audio/outdev_button", "nav/layout", "nav/rail", "ui/vis_mode",
+                                      "ui/ctl_hidden", "theme/cmdbar")]
+
+    def finish(self):
+        """Seite wird verlassen: noch nicht Gespeichertes übernehmen."""
+        if hasattr(self, "_auto"):
+            self._auto.stop()
+            self.apply()
 
     def _realize_tab(self, i):
         job = self._lazy.pop(i, None)
@@ -17450,56 +18000,32 @@ class SettingsDialog(QDialog):
             if isinstance(job[1], _LazyScroll):
                 job[1].realize()
             job[0].addWidget(job[1])
+        page = getattr(self.win, "_settings_page", None)
+        if page is self:
+            self.win.settings_tab_changed(self.KEYS[i])
 
     @staticmethod
     def _scrolled(w):
         """Reiterinhalt in eine Bildlaufleiste packen – so lässt sich das Fenster beliebig klein ziehen."""
         sa = _LazyScroll(); sa.setWidgetResizable(True); sa.setFrameShape(QFrame.NoFrame)
+        sa.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
+        sa.content = w
         sa.setWidget(w); sa.viewport().setAutoFillBackground(False); w.setAutoFillBackground(False)
         return sa
 
-    def _fit_tabs(self):
-        """Beim Öffnen breit genug, dass alle Reiter (bis „Über“) ohne Pfeile sichtbar sind – kleiner ziehen
-        bleibt möglich (dann erscheinen Pfeile an der Reiterleiste, lange Reiter scrollen)."""
-        if getattr(self, "_fitted", False):
-            return
-        self._fitted = True
-        self.setMinimumSize(480, 360)
-        m = self.layout().contentsMargins()
-        need = self.tabs.tabBar().sizeHint().width() + m.left() + m.right() + 24
-        scr = self.screen().availableGeometry() if self.screen() else None
-        if scr is not None:
-            need = min(need, int(scr.width() * 0.95))
-        if self.width() < need:
-            self.resize(need, self.height())
-
     def showEvent(self, e):
         super().showEvent(e)
-        self._fit_tabs()           # nach dem Polieren (Schrift/Stil) noch einmal messen
         jobs, self._after_show = self._after_show, []
-        # erst nach dem Einblenden (ca. 0,15 s) und einzeln nacheinander: Firewall, Audiogeräte und Dateizuordnungen
-        # abzufragen dauert unter Windows spürbar – mitten in der Animation blieb das Fenster sonst halb durchsichtig stehen
+        # erst nach dem Einblenden und einzeln nacheinander: Firewall, Audiogeräte und Dateizuordnungen
+        # abzufragen dauert unter Windows spürbar
         for i, job in enumerate(jobs):
-            QTimer.singleShot(320 + 90 * i, self, lambda j=job: self._run_after_show(j))   # verfällt mit dem Fenster
+            QTimer.singleShot(320 + 90 * i, self, lambda j=job: self._run_after_show(j))   # verfällt mit der Seite
 
     def _run_after_show(self, job):
-        if not self.isVisible():                       # schon wieder zu: nichts mehr abfragen
-            return
         try:
             job()
-        except RuntimeError:                           # Fenster wurde gerade abgebaut
+        except RuntimeError:                           # Seite wurde gerade abgebaut
             pass
-
-    def done(self, r):
-        gd = getattr(self.win, "_glass", None)
-        if gd is None or getattr(self, "_nn_closing", False):
-            return super().done(r)
-        self._nn_closing = True
-        try:
-            self.win._dialog_closed_at = time.monotonic() + 0.4      # Ausblenden dauert noch einen Moment
-        except Exception:
-            pass
-        gd.animate_out(self, lambda: QDialog.done(self, r))
 
     def _folders(self):
         return [self.flist.item(i).text() for i in range(self.flist.count())]
@@ -17510,114 +18036,89 @@ class SettingsDialog(QDialog):
             self.flist.addItem(d)
 
     def _remove_folders(self):
-        for it in self.flist.selectedItems():
+        sel = self.flist.selectedItems()
+        if not sel or QMessageBox.question(
+                self.win, APP_NAME, tr_("Diese Ordner aus der Bibliothek entfernen?") + "\n\n" +
+                "\n".join(it.text() for it in sel[:10]) + ("\n…" if len(sel) > 10 else "") + "\n\n" +
+                tr_("Deine Dateien bleiben erhalten.")) != QMessageBox.Yes:
+            return
+        for it in sel:
             self.flist.takeItem(self.flist.row(it))
 
     def _save(self):
-        w = self.win
-        changed = self._folders() != w.folders()
-        w.settings.setValue("folders", self._folders())
-        w.settings.setValue("library/scan_on_start", self.scan_start.isChecked())
-        watch_changed = self.watch.isChecked() != w.settings.value("library/watch", True, type=bool)
-        w.settings.setValue("library/watch", self.watch.isChecked())
-        if watch_changed:
+        """Nur das schreiben und anwenden, was auf dieser Seite geändert wurde: Der Player bleibt nebenbei bedienbar, und
+        was woanders umgestellt wurde (z. B. das Ausgabegerät unten rechts), darf hier nicht zurückgedreht werden."""
+        w, st = self.win, self.win.settings
+        now, was = self._state(), self._saved
+        self._saved = now
+        ch = {k for k in now if k in was and now[k] != was[k]}
+        if not ch:
+            return False
+        ratings_before = w.ratings_to_files()
+        quality_before = w.video_quality_setting()
+        for k in ch:
+            if not k.startswith("_"):
+                st.setValue(k, now[k])
+        any_of = lambda *ks: any(k in ch for k in ks)
+        if "library/watch" in ch:
             QTimer.singleShot(0, lambda: w.rescan(quiet=True))
-        w.settings.setValue("library/add_opened", self.add_opened.isChecked())
-        w.settings.setValue("online/write_tags", self.o_tags.isChecked())
-        w.settings.setValue("online/embed_cover", self.o_embed.isChecked())
-        w.settings.setValue("online/folder_cover", self.o_folder.isChecked())
-        w.settings.setValue("online/deezer", self.o_deezer.isChecked())
-        w.settings.setValue("scrobble/lb_on", self.sc_lb.isChecked())
-        w.settings.setValue("scrobble/lb_token", self.sc_lb_token.text().strip())
-        w.settings.setValue("scrobble/lfm_on", self.sc_lfm.isChecked())
-        w.settings.setValue("scrobble/lfm_key", self.sc_key.text().strip())
-        w.settings.setValue("scrobble/lfm_secret", self.sc_secret.text().strip())
-        w.scrobbler.configure(w.scrobble_config())
-        if self.o_lyrics.isChecked() != w.settings.value("online/lyrics", True, type=bool):
-            w.settings.setValue("online/lyrics", self.o_lyrics.isChecked())
-            if w.cur and w.lyrics_on and not w.lyrics:
-                w.load_lyrics(w.cur["t"], force=True)
-        w.settings.setValue("edit/write_files", self.o_edit.isChecked())
-        if self.o_rate.isChecked() != w.ratings_to_files():
-            w.settings.setValue("edit/write_ratings", self.o_rate.isChecked())
-            if self.o_rate.isChecked():
-                w.settings.setValue("edit/ratings_synced", False)
-                w.sync_ratings_to_files()
-        w.settings.setValue("system/tray", self.s_tray.isChecked())
-        w.settings.setValue("system/close_action", self.s_close.currentData())
-        w.settings.setValue("system/close_to_tray", self.s_close.currentData() != "quit")   # für ältere Versionen
-        if self.s_pre.isChecked() != w.settings.value("system/preload", False, type=bool):
-            if set_autostart(self.s_pre.isChecked()):
-                w.settings.setValue("system/preload", self.s_pre.isChecked())
-        w.settings.setValue("system/mpris", self.s_mpris.isChecked())
-        w.settings.setValue("ui/splash", self.s_splash.isChecked())
-        w.settings.setValue("update/check", self.s_ucheck.currentData())
-        if self.s_umode is not None:
-            w.settings.setValue("update/mode", self.s_umode.currentData())
-        w.settings.setValue("audio/mpv", self.s_mpv.isChecked())
-        w.settings.setValue("audio/gapless", self.s_gapless.isChecked())
-        out = (self.s_dev.currentData() or "auto", self.s_bp.isChecked(), self.s_xf.value(), self.s_xf_album.isChecked(),
-               self.s_bpv.isChecked())
-        old = (w.settings.value("audio/device", "auto") or "auto", w.settings.value("audio/bitperfect", False, type=bool),
-               w.settings.value("audio/crossfade", 0, type=int), w.settings.value("audio/xf_album_gapless", True, type=bool),
-               w.settings.value("audio/bp_volume", False, type=bool))
-        if out != old:
-            w.settings.setValue("audio/bp_volume", out[4])
-            w.settings.setValue("audio/device", out[0]); w.settings.setValue("audio/bitperfect", out[1])
-            w.settings.setValue("audio/crossfade", out[2]); w.settings.setValue("audio/xf_album_gapless", out[3])
+        if any(k.startswith("scrobble/") for k in ch):
+            w.scrobbler.configure(w.scrobble_config())
+        if "online/lyrics" in ch and w.cur and w.lyrics_on and not w.lyrics:
+            w.load_lyrics(w.cur["t"], force=True)
+        if "edit/write_ratings" in ch and now["edit/write_ratings"] and not ratings_before:
+            st.setValue("edit/ratings_synced", False)
+            w.sync_ratings_to_files()
+        if "_autostart" in ch and set_autostart(now["_autostart"]):
+            st.setValue("system/preload", now["_autostart"])
+        if any_of("audio/device", "audio/bitperfect", "audio/crossfade", "audio/xf_album_gapless", "audio/bp_volume"):
             w.apply_output_settings()
-        w.settings.setValue("rg/safe_write", self.s_rgsafe.isChecked())
-        if self.s_outbtn.isChecked() != self._outbtn0:            # sonst gilt, was unter Darstellung eingestellt wurde
-            w.settings.setValue("audio/outdev_button", self.s_outbtn.isChecked())
-        if self._outlist_filled:
-            keep_hidden = [n for n in w.outdev_hidden()          # gerade nicht angeschlossene bleiben ausgeblendet
-                           if not any(self.s_outlist.item(i).data(Qt.UserRole) == n for i in range(self.s_outlist.count()))]
-            w.settings.setValue("audio/outdev_hidden", keep_hidden + [
-                self.s_outlist.item(i).data(Qt.UserRole) for i in range(self.s_outlist.count())
-                if self.s_outlist.item(i).checkState() != Qt.Checked])
-        w._update_outdev_btn()
-        w.settings.setValue("system/no_sleep", self.s_nosleep.isChecked())
-        w.settings.setValue("video/hwdec", self.v_hw.currentData())
-        w.settings.setValue("video/mpv", self.v_mpv.isChecked())
-        w.settings.setValue("video/surround", self.v_surround.isChecked())
-        w.player.surround = self.v_surround.isChecked()
-        if w.player.mv is not None:
-            w.player.mv.set_surround(w.player.surround)
-        w.player.video_mpv = bool(w.player.mp) and self.v_mpv.isChecked()
-        w.player.video_hwdec = mpv_hwdec(self.v_hw.currentData())
-        if w.player.mv is not None:
-            try:
-                w.player.mv.m.hwdec = w.player.video_hwdec      # mpv übernimmt das ab dem nächsten Video
-            except Exception:
-                pass
-        w.settings.setValue("video/hwtex", self.v_tex.isChecked())
-        newq = self.v_quality.currentData()
-        if newq == "auto" and w.video_quality_setting() != "auto":
-            w._eco_auto = False                              # neu auf „Automatisch“: wieder von vorn beobachten
-            w.settings.setValue("video/eco_learned", False)
-        w.settings.setValue("video/quality", newq)
-        w.apply_video_quality()
-        w.settings.setValue("video/output", self.v_output.currentData())
-        w.apply_video_output()
-        w.settings.setValue("video/audio_lang", self.v_alang.currentData())
-        w.settings.setValue("video/sub_lang", self.v_slang.currentData())
-        w.settings.setValue("video/subs", self.v_subs.currentData())
-        w.settings.setValue("video/srt_auto", self.v_srt.isChecked())
-        w.settings.setValue("video/resume", self.v_resume.isChecked())
-        w.settings.setValue("playback/resume_music", self.s_resume_music.isChecked())
-        w.settings.setValue("video/restore_on_start", self.v_restore.isChecked())
-        w.update_sleep_guard()
-        w.apply_nav_layout(self._layout_from_list(), save=True)
-        w.set_nav_rail(self.nav_rail.isChecked())
-        w._prepare_next()
-        if getattr(w, "tray", None):
-            w.tray.setVisible(self.s_tray.isChecked())
-        w.save_theme(self.theme.t)
-        w.settings.setValue("window/frameless", self.theme.frameless.isChecked())
-        return changed
+        if any_of("audio/gapless", "audio/bitperfect", "audio/crossfade", "audio/xf_album_gapless"):
+            w._prepare_next()
+            self.s_speed.setEnabled(not w.player.bitperfect)
+        if "_outlist" in ch:
+            names = {n for n, _on in now["_outlist"]}
+            st.setValue("audio/outdev_hidden", [n for n in w.outdev_hidden() if n not in names]   # gerade nicht angeschlossen
+                        + [n for n, on in now["_outlist"] if not on])
+        if any_of("_outlist", "audio/outdev_button", "audio/device"):
+            w._update_outdev_btn()
+        if "system/no_sleep" in ch:
+            w.update_sleep_guard()
+        if "video/surround" in ch:
+            w.player.surround = now["video/surround"]
+            if w.player.mv is not None:
+                w.player.mv.set_surround(w.player.surround)
+        if "video/mpv" in ch:
+            w.player.video_mpv = bool(w.player.mp) and now["video/mpv"]
+        if "video/hwdec" in ch:
+            w.player.video_hwdec = mpv_hwdec(now["video/hwdec"])
+            if w.player.mv is not None:
+                try:
+                    w.player.mv.m.hwdec = w.player.video_hwdec      # mpv übernimmt das ab dem nächsten Video
+                except Exception:
+                    pass
+        if "video/quality" in ch:
+            if now["video/quality"] == "auto" and quality_before != "auto":
+                w._eco_auto = False                              # neu auf „Automatisch“: wieder von vorn beobachten
+                st.setValue("video/eco_learned", False)
+            w.apply_video_quality()
+        if "video/output" in ch:
+            w.apply_video_output()
+        if "_nav" in ch:
+            w.apply_nav_layout(now["_nav"], save=True)
+        if "_rail" in ch:
+            w.set_nav_rail(now["_rail"])
+        if "system/tray" in ch and getattr(w, "tray", None):
+            w.tray.setVisible(now["system/tray"])
+        if "jf/quality" in ch and w.jf:
+            w.jf.quality = now["jf/quality"]
+        if any(k.startswith("features/") for k in ch):
+            w.apply_features()
+            self.tabs.setTabVisible(self.TAB_JF, self._feat_on("jellyfin"))
+        return "folders" in ch
 
     def _scan_now(self):
-        self._save()
+        self.apply()
         if self.win.scanner or self.win.batch:
             self.win.flash(tr_("Die Bibliothek wird gerade schon eingelesen …"))
             return
@@ -17626,7 +18127,7 @@ class SettingsDialog(QDialog):
         self.lib_info.setText(tr_("Wird eingelesen …"))
 
     def _batch_now(self):
-        self.accept()
+        self.apply()
         self.win.start_batch()
 
     # ── Reiter Video ──────────────────────────────────────────────────────
@@ -17634,19 +18135,19 @@ class SettingsDialog(QDialog):
         st = win.settings
         w = QWidget(); v = QVBoxLayout(w); v.setContentsMargins(16, 16, 16, 16); v.setSpacing(10)
         v.addWidget(QLabel(tr_("<b>Wiedergabe</b>")))
-        self.v_mpv = QCheckBox(tr_("Videos über mpv abspielen (empfohlen)"))
+        self.v_mpv = SwitchBox(tr_("Videos über mpv abspielen (empfohlen)"))
         self.v_mpv.setChecked(st.value("video/mpv", True, type=bool))
         self.v_mpv.setEnabled(bool(getattr(win.player, "mp", None)))
-        v.addWidget(self.v_mpv)
-        self.v_surround = QCheckBox(tr_("Mehrkanal-Ton (5.1/7.1) unverändert ausgeben – nur mit Surround-Anlage"))
-        self.v_surround.setToolTip(tr_("Ohne Häkchen mischt NeoNote Filmton auf Stereo herunter, damit an Lautsprechern "
+        v.addWidget(self.v_mpv); mh_at = v.count()
+        self.v_surround = SwitchBox(tr_("Mehrkanal-Ton (5.1/7.1) unverändert ausgeben – nur mit Surround-Anlage"))
+        self.v_surround.setToolTip(tr_("Ausgeschaltet mischt NeoNote Filmton auf Stereo herunter, damit an Lautsprechern "
                                        "und Kopfhörern die Stimmen aus dem Mittenkanal nicht fehlen."))
         self.v_surround.setChecked(st.value("video/surround", False, type=bool))
         v.addWidget(self.v_surround)
         mh = QLabel(tr_("mpv zeichnet das Bild direkt auf der Grafikkarte: flüssiges 4K, HDR-Videos mit richtigen Farben "
-                        "auf normalen Bildschirmen, Bild-Untertitel von Blu-rays und DVDs sowie Kapitel. Ohne Häkchen "
+                        "auf normalen Bildschirmen, Bild-Untertitel von Blu-rays und DVDs sowie Kapitel. Ausgeschaltet "
                         "spielt NeoNote Videos wie bisher über Qt Multimedia ab. Wirkt ab dem nächsten Video."))
-        mh.setObjectName("hint"); mh.setWordWrap(True); v.addWidget(mh)
+        mh.setObjectName("hint"); mh.setWordWrap(True); v.insertWidget(mh_at, mh)
         v.addSpacing(8)
         v.addWidget(QLabel(tr_("<b>Bildqualität</b>")))
         gq = QGridLayout(); gq.setHorizontalSpacing(12); gq.setVerticalSpacing(6)
@@ -17695,17 +18196,17 @@ class SettingsDialog(QDialog):
         self.v_hw.setCurrentIndex(max(0, self.v_hw.findData(st.value("video/hwdec", "auto"))))
         g.addWidget(self.v_hw, 0, 1); g.setColumnStretch(2, 1)
         v.addLayout(g)
-        self.v_tex = QCheckBox(tr_("Bilder direkt auf der Grafikkarte umwandeln (weniger Prozessorlast)"))
+        self.v_tex = SwitchBox(tr_("Bilder direkt auf der Grafikkarte umwandeln (weniger Prozessorlast)"))
         self.v_tex.setChecked(st.value("video/hwtex", IS_WIN, type=bool))
         v.addWidget(self.v_tex)
         hh = QLabel(tr_("Die Grafikkarte entlastet den Prozessor und spart bei 4K- und HEVC-Videos viel Strom. "
                         "Ruckelt ein Video, bleibt das Bild schwarz oder stimmen die Farben nicht, stell hier "
-                        "„Nur Prozessor“ ein oder nimm das Häkchen darunter weg. Bei Videos über mpv wirkt die Änderung "
+                        "„Nur Prozessor“ ein oder schalte die Option darunter aus. Bei Videos über mpv wirkt die Änderung "
                         "ab dem nächsten Video, sonst nach einem Neustart von NeoNote."))
-        hh.setObjectName("hint"); hh.setWordWrap(True); v.addWidget(hh)
+        hh.setObjectName("hint"); hh.setWordWrap(True); hh.setProperty("note", True); v.addWidget(hh)
         cur = active_hwdec_text()
         if cur:
-            ch = QLabel(tr_("Zurzeit: {0}").format(cur)); ch.setObjectName("hint"); v.addWidget(ch)
+            ch = QLabel(tr_("Zurzeit: {0}").format(cur)); ch.setObjectName("hint"); ch.setProperty("note", True); v.addWidget(ch)
         v.addSpacing(8)
         v.addWidget(QLabel(tr_("<b>Tonspur und Untertitel</b>")))
         g2 = QGridLayout(); g2.setHorizontalSpacing(12); g2.setVerticalSpacing(6)
@@ -17736,20 +18237,19 @@ class SettingsDialog(QDialog):
                   tr_("Sprache der Untertitel"))) + 16
         g.setColumnMinimumWidth(0, lw); g2.setColumnMinimumWidth(0, lw)
         v.addLayout(g2)
-        self.v_resume = QCheckBox(tr_("Lange Videos (ab 20 Minuten) an der letzten Stelle fortsetzen"))
+        self.v_resume = SwitchBox(tr_("Lange Videos (ab 20 Minuten) an der letzten Stelle fortsetzen"))
         self.v_resume.setChecked(st.value("video/resume", True, type=bool))
-        self.v_restore = QCheckBox(tr_("Beim Start das zuletzt gespielte Video wieder öffnen (Standbild an der letzten Stelle)"))
+        self.v_restore = SwitchBox(tr_("Beim Start das zuletzt gespielte Video wieder öffnen (Standbild an der letzten Stelle)"))
         self.v_restore.setChecked(st.value("video/restore_on_start", False, type=bool))
-        self.v_srt = QCheckBox(tr_("Gleichnamige Untertiteldatei (.srt) neben dem Video automatisch laden"))
+        self.v_srt = SwitchBox(tr_("Gleichnamige Untertiteldatei (.srt) neben dem Video automatisch laden"))
         self.v_srt.setChecked(st.value("video/srt_auto", True, type=bool))
         v.addWidget(self.v_srt)
         v.addWidget(self.v_resume)
         v.addWidget(self.v_restore)
         sh = QLabel(tr_("Gilt für jedes neu geöffnete Video. Während der Wiedergabe kannst du Tonspur und Untertitel "
                         "jederzeit über den Button in der Steuerleiste wechseln."))
-        sh.setObjectName("hint"); sh.setWordWrap(True); v.addWidget(sh)
-        v.addStretch()
-        self.tabs.addTab(self._scrolled(w), tr_("Video"))
+        sh.setObjectName("hint"); sh.setWordWrap(True); sh.setProperty("note", True); v.addWidget(sh)
+        self._add_page(self.TAB_VIDEO, w, tr_("Video"))
 
     # ── Reiter Jellyfin ───────────────────────────────────────────────────
     # ── Reiter Funktionen ─────────────────────────────────────────────────
@@ -17765,24 +18265,12 @@ class SettingsDialog(QDialog):
         h.setObjectName("hint"); h.setWordWrap(True); v.addWidget(h); v.addSpacing(8)
         self.feat_cb = {}
         for key, name, desc in FEATURES:
-            cb = QCheckBox(name); cb.setChecked(win.feat(key))
-            cb.toggled.connect(self._feat_preview)
+            cb = SwitchBox(name); cb.setChecked(win.feat(key))
             d = QLabel(desc); d.setObjectName("hint"); d.setWordWrap(True)
             d.setContentsMargins(26, 0, 0, 6)
             v.addWidget(cb); v.addWidget(d)
             self.feat_cb[key] = cb
-        v.addStretch()
-        sa = _LazyScroll(); sa.setWidgetResizable(True); sa.setFrameShape(QFrame.NoFrame)
-        sa.setWidget(w); sa.viewport().setAutoFillBackground(False); w.setAutoFillBackground(False)
-        self.tabs.addTab(sa, tr_("Funktionen"))
-
-    def _feat_preview(self):
-        """Im Dialog gleich zeigen, was sich ändert (Jellyfin-Reiter, Navigationsliste) – wirksam erst beim Übernehmen."""
-        self.tabs.setTabVisible(self.TAB_JF, self._feat_on("jellyfin"))
-        if hasattr(self, "navlist"):
-            row = self.navlist.currentRow()
-            self._fill_navlist(self._layout_from_list())
-            self.navlist.setCurrentRow(row)
+        self._add_page(self.TAB_FEATURES, w, tr_("Funktionen"))
 
     def _build_jf_tab(self, win):
         st = win.settings
@@ -17792,7 +18280,8 @@ class SettingsDialog(QDialog):
                    "„Jellyfin“ – mit denselben Ansichten wie deine eigene Bibliothek. NeoNote speichert dabei "
                    "nur ein Anmeldezeichen, nicht dein Passwort – und zwar im Passwortspeicher des Systems."))
         h.setObjectName("hint"); h.setWordWrap(True); v.addWidget(h)
-        form = QFormLayout(); form.setSpacing(8)
+        h.setProperty("note", True)
+        form = QFormLayout(); form.setSpacing(8); form.setProperty("block", True)
         self.jf_url = QLineEdit(st.value("jf/url", "")); self.jf_url.setPlaceholderText("http://raspberrypi:8096")
         self.jf_user = QLineEdit(st.value("jf/user", ""))
         self.jf_pw = QLineEdit(); self.jf_pw.setEchoMode(QLineEdit.Password)
@@ -17804,28 +18293,30 @@ class SettingsDialog(QDialog):
             self.jf_q.addItem(label, k)
         qi = max(0, self.jf_q.findData(st.value("jf/quality", "orig")))
         self.jf_q.setCurrentIndex(qi)
-        form.addRow(tr_("Qualität beim Streamen"), self.jf_q)
+        ql = QLabel(tr_("Qualität beim Streamen")); ql.setWordWrap(True); ql.setMinimumWidth(90)
+        self.jf_q.setMinimumWidth(150)
+        form.addRow(ql, self.jf_q)
         v.addLayout(form)
-        row = QHBoxLayout()
+        row = QHBoxLayout(); row.setProperty("block", True)
         self.jf_btn = QPushButton(tr_("Verbinden")); self.jf_btn.clicked.connect(self._jf_connect)
         on_enter([self.jf_url, self.jf_user, self.jf_pw], lambda: self.jf_btn.isEnabled() and self._jf_connect())
         self.jf_out = QPushButton(tr_("Trennen")); self.jf_out.clicked.connect(self._jf_disconnect)
         self.jf_reload = QPushButton(tr_("Bibliothek neu laden")); self.jf_reload.clicked.connect(lambda: win.jf_refresh(quiet=False))
-        row.addWidget(self.jf_btn); row.addWidget(self.jf_reload); row.addWidget(self.jf_out); row.addStretch()
+        row.addWidget(ButtonFlow(self.jf_btn, self.jf_reload, self.jf_out), 1)
         v.addLayout(row)
         self.jf_status = QLabel(""); self.jf_status.setWordWrap(True); self.jf_status.setTextFormat(Qt.PlainText)
+        self.jf_status.setObjectName("hint")
         v.addWidget(self.jf_status)
         qh = QLabel(tr_("„Original“ spielt die Dateien unverändert (ideal im Heimnetz). Unterwegs, z. B. über "
                     "WireGuard, wandelt Jellyfin auf Wunsch in kleinere MP3s um. Mit Rechtsklick ▸ „Offline "
                     "speichern“ legst du Titel und Alben auf diesem Rechner ab."))
-        qh.setObjectName("hint"); qh.setWordWrap(True); v.addWidget(qh)
+        qh.setObjectName("hint"); qh.setWordWrap(True); qh.setProperty("note", True); v.addWidget(qh)
         n_off = len(win.jf_lib.offline)
         self.jf_off = QPushButton(tr_("Alle Offline-Kopien löschen ({0})").format(n_off))
         self.jf_off.setEnabled(n_off > 0)
         self.jf_off.clicked.connect(lambda: (win.jf_drop_offline(win.jf_lib.tracks), self.jf_off.setEnabled(False)))
-        v.addWidget(self.jf_off, 0, Qt.AlignLeft)
-        v.addStretch()
-        self.tabs.addTab(self._scrolled(w), tr_("Jellyfin"))
+        offr = QHBoxLayout(); offr.addWidget(QLabel(tr_("Offline-Kopien"))); offr.addWidget(self.jf_off); v.addLayout(offr)
+        self._add_page(self.TAB_JF, w, tr_("Jellyfin"))
         self._jf_update()
 
     def _jf_update_safe(self):
@@ -17928,32 +18419,12 @@ class SettingsDialog(QDialog):
             win.navigate("artists")
         self._jf_update()
 
-    def accept(self):
-        self.apply(close=True)
-
-    def apply(self, close=False):
-        """Übernehmen: speichern und anwenden. Ohne close bleibt das Fenster offen, Abbrechen nimmt danach
-        nur noch spätere Änderungen zurück."""
-        if getattr(self, "feat_cb", None):
-            changed = False
-            for key, cb in self.feat_cb.items():
-                if cb.isChecked() != self.win.feat(key):
-                    self.win.settings.setValue(f"features/{key}", cb.isChecked()); changed = True
-            if changed:
-                self.win.apply_features()
-        if win_q := getattr(self, "jf_q", None):
-            q = win_q.currentData()
-            if q != self.win.settings.value("jf/quality", "orig"):
-                self.win.settings.setValue("jf/quality", q)
-                if self.win.jf:
-                    self.win.jf.quality = q
+    def apply(self):
+        """Alles speichern und anwenden, was sich geändert hat."""
         newly_writing = self.o_tags.isChecked() and not self.win.online_opts()["write_tags"]
         if self._save():
             QTimer.singleShot(0, self.win.rescan)
-        self.orig_theme = dict(self.win.theme_dict)
-        self.orig_nav = self._layout_from_list()
-        if close:
-            super().accept()
+        self._seen = self._outside()
         pending = {p: c for p, c in self.win.local_lib.overrides.items() if c}
         if newly_writing and pending:
             if QMessageBox.question(self.win, APP_NAME,
@@ -17961,17 +18432,23 @@ class SettingsDialog(QDialog):
                                     ) == QMessageBox.Yes:
                 self.win.write_pending()
 
-    def reject(self):
-        # Vorschau zurücknehmen – aber nur, was sich wirklich geändert hat (Darstellung neu aufbauen ist teuer)
-        w = self.win
-        if w.theme_dict != self.orig_theme:
-            w.apply_theme(self.orig_theme)
-        if self._layout_from_list() != self.orig_nav:
-            w.apply_nav_layout(self.orig_nav, save=False)
-        fl = w.settings.value("window/frameless", True, type=bool)
-        if fl != w.frameless:
-            w.set_frameless(fl)
-        super().reject()
+
+class SettingsWindow(QDialog):
+    """Die Einstellungen in einem eigenen Fenster – nur in „Wird gespielt“ und bei Videos: dort soll man das Ergebnis
+    (Cover, Visualisierung, Bildqualität) sehen, während man etwas ändert."""
+
+    def __init__(self, win, tab):
+        super().__init__(win)
+        self.setWindowFlags(self.windowFlags() | Qt.WindowMinMaxButtonsHint)
+        self.setWindowTitle(tr_("Einstellungen"))
+        self.setMinimumSize(480, 360); self.resize(1000, 700)
+        lay = QVBoxLayout(self); lay.setContentsMargins(2, 8, 4, 10)
+        self.page = SettingsDialog(win, tab); lay.addWidget(self.page, 1)
+        self.tabs = self.page.tabs
+
+    def done(self, r):
+        self.page.finish()
+        super().done(r)
 
 
 class BatchReportDialog(QDialog):
@@ -20432,42 +20909,90 @@ class MainWindow(QMainWindow):
         d.show(); d.raise_(); d.activateWindow()
 
     def open_settings(self, tab=0):
-        t0 = time.perf_counter()
+        """Einstellungen als Seite im Hauptfenster; in „Wird gespielt“ (auch bei Videos) als eigenes Fenster."""
+        tab = int(tab)
         old = getattr(self, "_settings_dlg", None)
-        if old is not None:                            # schon offen: nach vorn holen und den Reiter zeigen
-            try:
-                if old.isVisible():
-                    old.tabs.setCurrentIndex(tab); old.raise_(); old.activateWindow()
-                    return
-            except RuntimeError:
-                pass
-        d = SettingsDialog(self, tab)
-        ms = (time.perf_counter() - t0) * 1000
-        if ms > 250:                                   # zum Nachsehen, falls sich das Öffnen träge anfühlt
-            crash_note(f"Einstellungen aufgebaut in {ms:.0f} ms")
-        # nicht modal: der Player bleibt bedienbar, während die Einstellungen offen sind
-        d.setWindowModality(Qt.NonModal)
-        d.setAttribute(Qt.WA_DeleteOnClose)
-        self._settings_dlg = d
-        d.finished.connect(lambda _r: (setattr(self, "_settings_dlg", None),
-                                       setattr(self, "_dialog_closed_at", time.monotonic())))
-        # selbst mittig über den Player setzen: nicht modal setzt Qt bzw. der Fenstermanager das Fenster
-        # sonst teils in die linke obere Ecke
-        fg = self.frameGeometry()
-        scr = (self.screen() or QGuiApplication.primaryScreen()).availableGeometry()
-        x = fg.center().x() - d.width() // 2
-        y = fg.center().y() - d.height() // 2
-        d.move(max(scr.left(), min(x, scr.right() - d.width())), max(scr.top(), min(y, scr.bottom() - d.height())))
-        # Erster Bildaufbau (Layout, Stile, Schriften aller Reiter-Inhalte) schon vor dem Anzeigen: sonst hängt das
-        # Einblenden unter Windows eine Viertelsekunde halb durchsichtig und springt dann auf voll
-        t1 = time.perf_counter()
-        if d.layout() is not None:
-            d.layout().activate()
-        d.grab()
-        ms = (time.perf_counter() - t1) * 1000
-        if ms > 150:
-            crash_note(f"Einstellungen vorgezeichnet in {ms:.0f} ms")
-        d.show()
+        if self.np_mode:
+            if isinstance(old, SettingsWindow) and old.isVisible():     # schon offen: nach vorn holen
+                old.tabs.setCurrentIndex(tab); old.raise_(); old.activateWindow()
+                return
+            d = SettingsWindow(self, tab)
+            d.setWindowModality(Qt.NonModal)       # der Player bleibt bedienbar
+            d.setAttribute(Qt.WA_DeleteOnClose)
+            self._settings_dlg = d
+
+            def closed(_r=0):
+                self._settings_dlg = self._settings_page          # die Seite im Hauptfenster kann noch offen sein
+                self._dialog_closed_at = time.monotonic()
+                self.reload_settings_page()
+            d.finished.connect(closed)
+            fg = self.frameGeometry()
+            scr = (self.screen() or QGuiApplication.primaryScreen()).availableGeometry()
+            x, y = fg.center().x() - d.width() // 2, fg.center().y() - d.height() // 2
+            d.move(max(scr.left(), min(x, scr.right() - d.width())), max(scr.top(), min(y, scr.bottom() - d.height())))
+            d.show()
+            return
+        if self.state.startswith("settings:"):
+            if tab == 0 and self.hpos > 0:         # Zahnrad noch einmal: zurück, wo man vorher war
+                self.go_back()
+            elif self._settings_page is not None:
+                self._settings_page.tabs.setCurrentIndex(tab)
+            return
+        key = SettingsDialog.KEYS[tab] if tab else self.settings.value("ui/settings_tab", "library")
+        self.navigate("settings:" + (key if key in SettingsDialog.KEYS else "library"))
+
+    def _show_settings_page(self, key):
+        page = self._settings_page
+        tab = SettingsDialog.KEYS.index(key) if key in SettingsDialog.KEYS else 0
+        if page is None:
+            t0 = time.perf_counter()
+            if isinstance(getattr(self, "_settings_dlg", None), SettingsWindow):
+                self._settings_dlg.close()
+            page = SettingsDialog(self, tab)
+            self.stack.addWidget(page)
+            self._settings_page = self._settings_dlg = page
+            ms = (time.perf_counter() - t0) * 1000
+            if ms > 250:                           # zum Nachsehen, falls sich das Öffnen träge anfühlt
+                crash_note(f"Einstellungen aufgebaut in {ms:.0f} ms")
+        elif page.tabs.currentIndex() != tab:
+            page.tabs.setCurrentIndex(tab)
+        self.stack.setCurrentWidget(page)
+
+    def reload_settings_page(self):
+        """Seite mit dem aktuellen Stand neu aufbauen, Reiter und Scrollposition bleiben."""
+        page = self._settings_page
+        if page is None or not self.state.startswith("settings:") or QApplication.activeModalWidget() is not None:
+            return
+        bar = page._pages[page.tabs.currentIndex()][0].verticalScrollBar().value()
+        self.setUpdatesEnabled(False)
+        try:
+            self._drop_settings_page()
+            self._show_settings_page(self.state[9:])
+            new = self._settings_page
+            QApplication.sendPostedEvents(new, 0)
+            sb = new._pages[new.tabs.currentIndex()][0].verticalScrollBar()
+            QTimer.singleShot(0, new, lambda: sb.setValue(bar))
+        finally:
+            self.setUpdatesEnabled(True)
+
+    def _drop_settings_page(self):
+        """Andere Ansicht: Änderungen übernehmen und die Seite abbauen – beim nächsten Öffnen zeigt sie den Stand neu."""
+        page, self._settings_page = self._settings_page, None
+        if page is None:
+            return
+        self._settings_dlg = None
+        page.finish()
+        self.stack.removeWidget(page)
+        page.hide(); page.deleteLater()
+
+    def settings_tab_changed(self, key):
+        """Reiter gewechselt: gehört zum selben Schritt im Verlauf, nur der Pfad oben ändert sich."""
+        self.settings.setValue("ui/settings_tab", key)
+        if self.state.startswith("settings:") and self.state != "settings:" + key:
+            self.state = "settings:" + key
+            if 0 <= self.hpos < len(self.history):
+                self.history[self.hpos] = self.state
+            self._render_crumbs()
 
     # ── Online-Informationen ──────────────────────────────────────────────
     def online_opts(self):
@@ -21139,7 +21664,7 @@ class MainWindow(QMainWindow):
         self.search.setSizePolicy(QSizePolicy.Preferred, QSizePolicy.Fixed)
         self.crumb.setSizePolicy(QSizePolicy.Ignored, QSizePolicy.Preferred)   # schmales Fenster: Pfad abschneiden
         self._search_timer = QTimer(self, singleShot=True, interval=200)
-        self._search_timer.timeout.connect(self.render)
+        self._search_timer.timeout.connect(self._search_go)
         self.search.textChanged.connect(lambda: self._search_timer.start())
         tl.addWidget(self.btn_nav); tl.addWidget(self.btn_back); tl.addWidget(self.btn_fwd); tl.addSpacing(8)
         # Meldungen und Fortschritt, wenn die Befehlsleiste ausgeblendet ist (sonst stehen sie dort)
@@ -21232,7 +21757,7 @@ class MainWindow(QMainWindow):
         self.act_cmdbar.triggered.connect(lambda on: self.set_cmdbar_visible(on))
         tm.aboutToShow.connect(lambda: self.act_cmdbar.setChecked(bool(self.theme_dict.get("cmdbar", True))))
         self.top_menu.setMenu(tm)
-        playall = QToolButton(); playall.setText(tr_("Alle wiedergeben")); playall.clicked.connect(self.play_all_visible)
+        playall = self.btn_playall = QToolButton(); playall.setText(tr_("Alle wiedergeben")); playall.clicked.connect(self.play_all_visible)
         self.btn_clear_recent = QToolButton(); self.btn_clear_recent.setText(tr_("Liste leeren"))
         self.btn_clear_recent.clicked.connect(self.clear_recent); self.btn_clear_recent.hide()
         cl.addWidget(org); cl.addWidget(playall); cl.addWidget(self.btn_clear_recent); cl.addStretch()
@@ -21340,6 +21865,7 @@ class MainWindow(QMainWindow):
         self.radio = RadioPage(self)
         self.stack.addWidget(self.radio)
         _start_mark("  · Radio")
+        self._settings_page = None
         self.check = CheckPage(self)
         self.stack.addWidget(self.check)
         _start_mark("  · Bibliothek prüfen")
@@ -21827,7 +22353,7 @@ class MainWindow(QMainWindow):
 
     @staticmethod
     def _history_ok(st):
-        return isinstance(st, str) and st and not st.startswith(("search", "np", "playing"))
+        return isinstance(st, str) and st and not st.startswith(("search", "np", "playing", "settings:"))
 
     def _save_history(self):
         try:
@@ -22023,8 +22549,16 @@ class MainWindow(QMainWindow):
                 parts.append((self.folder_name(d), None if last else "folder:" + d))
             if st.startswith("folderfiles:"):
                 parts.append((tr_("Titel in diesem Ordner"), None))
+        elif st.startswith("settings:"):
+            parts = [(tr_("Einstellungen"), None), (self._settings_title(st[9:]), None)]
         self._crumb_parts = parts
         self._fit_crumbs()
+
+    @staticmethod
+    def _settings_title(key):
+        return {"library": tr_("Bibliothek"), "look": tr_("Darstellung"), "sound": tr_("Klang"), "video": tr_("Video"),
+                "online": tr_("Online-Informationen"), "jellyfin": tr_("Jellyfin"), "nav": tr_("Navigation"),
+                "features": tr_("Funktionen"), "system": tr_("System"), "about": tr_("Über")}.get(key, key)
 
     def _fit_crumbs(self):
         """Pfad so weit zeigen, wie Platz ist: zuerst fallen die vorderen Teile weg („… › Album“)."""
@@ -22054,6 +22588,14 @@ class MainWindow(QMainWindow):
                 out.append(f'<span style="color:{T.fg.name()}">{t}</span>')
         self.crumb.setText(f'<span style="color:{T.dim.name()}">{sep}</span>'.join(out))
 
+    def _search_go(self):
+        """Suchtext geändert: aktuelle Ansicht filtern. In den Einstellungen gibt es nichts zu filtern → in den Titeln suchen."""
+        text = self.search.text()
+        if text.strip() and self.state.startswith("settings:"):
+            self.navigate("songs")
+            self.search.blockSignals(True); self.search.setText(text); self.search.blockSignals(False)
+        self.render()
+
     def render(self):
         st = self.state
         # Jellyfin-Ansichten heißen „jf:…“ und zeigen die zweite Bibliothek mit denselben Ansichten
@@ -22066,6 +22608,7 @@ class MainWindow(QMainWindow):
         pre = "jf:" if self._src == "jf" else ""
         if pre:
             st = st[3:]
+            self._drop_settings_page()
         base = st.split(":")[0]
         nk = {"artist": "artists", "genre": "genres", "album": "albums", "year": "albums",
               "folder": "folders", "folderfiles": "folders"}.get(base, base)
@@ -22093,6 +22636,14 @@ class MainWindow(QMainWindow):
             self.stack.setCurrentWidget(self.empty)
             self.count_label.setText("")
             return
+
+        self.btn_playall.setEnabled(not st.startswith("settings:"))
+        if st.startswith("settings:"):
+            self.nav.setCurrentItem(None)
+            self._show_settings_page(st[9:])
+            self.count_label.setText("")
+            return
+        self._drop_settings_page()
 
         if st == "stats":
             self.statspage.reload()
@@ -23550,7 +24101,7 @@ class MainWindow(QMainWindow):
             a = m.addAction(d); a.setCheckable(True); a.setChecked(n == cur)
             a.triggered.connect(lambda _=False, n=n: pick(n))
         m.addSeparator()
-        m.addAction(tr_("Geräte auswählen…"), lambda: self.open_settings(SettingsDialog.TAB_SYSTEM))
+        m.addAction(tr_("Geräte auswählen…"), lambda: self.open_settings(SettingsDialog.TAB_SOUND))
         b = self.btn_outdev
         m.exec(b.mapToGlobal(QPoint(b.width() - m.sizeHint().width(), -m.sizeHint().height() - 4)))
 
@@ -25264,6 +25815,8 @@ class MainWindow(QMainWindow):
             "Fenster geschlossen (von außen: ✕, Alt+F4, Taskleiste oder System)" if e.spontaneous()
             else "Fenster geschlossen (im Programm)")
         self._quit_why = ""
+        if self._settings_page is not None:
+            self._settings_page.finish()                 # letzte Änderung noch übernehmen
         action = self.close_action()
         if (not self._really_quit and getattr(self, "tray", None) and self.tray.isVisible()
                 and action != "quit"):
@@ -25318,7 +25871,9 @@ class MainWindow(QMainWindow):
         step("Sitzung")
         # zuletzt geöffnete Ansicht merken (Fenstergröße schon oben, vor dem Ausblenden)
         if self.state and not str(self.state).startswith(("search", "np", "playing")):
-            self.settings.setValue("session/view", self.state)
+            self.settings.setValue("session/view", next((h for h in reversed(self.history[:self.hpos + 1])
+                                                         if not h.startswith("settings:")), "artists")
+                                   if self.state.startswith("settings:") else self.state)
         self._save_history()
         if self.mpris:
             self.mpris.stop()
@@ -25397,6 +25952,23 @@ def _combo_arrow(color):
     return path.as_posix()
 
 
+def _check_mark(color):
+    """Häkchen für angekreuzte Kästchen (Bild aus demselben Grund wie beim Pfeil)."""
+    key = QColor(color).name(QColor.HexArgb).lstrip("#")
+    path = DATA_DIR / "ui" / f"check-{key}.png"
+    if not path.exists():
+        try:
+            path.parent.mkdir(parents=True, exist_ok=True)
+            pm = QPixmap(48, 48); pm.fill(Qt.transparent)
+            p = QPainter(pm); p.setRenderHint(QPainter.Antialiasing)
+            pen = QPen(QColor(color), 6); pen.setCapStyle(Qt.RoundCap); pen.setJoinStyle(Qt.RoundJoin)
+            p.setPen(pen); p.drawPolyline([QPointF(11, 25), QPointF(20, 34), QPointF(37, 15)])
+            p.end(); pm.save(str(path))
+        except Exception:
+            return ""
+    return path.as_posix()
+
+
 def common_rules():
     """Regeln für Bedienelemente – gelten im Fenster und in Dialogen."""
     fg, dim, acc = css(T.fg), css(T.dim), css(T.accent)
@@ -25433,7 +26005,7 @@ QComboBox QAbstractItemView {{ background: {css(T.solid)}; color: {fg}; border: 
 QCheckBox {{ color: {fg}; spacing: 8px; background: transparent; }}
 QCheckBox::indicator {{ width: 16px; height: 16px; border-radius: 3px; border: 1px solid {css(T.ov(0.3))};
              background: {css(T.ov(0.05))}; }}
-QCheckBox::indicator:checked {{ background: {acc}; border-color: {acc}; }}
+QCheckBox::indicator:checked {{ background: {acc}; border-color: {acc}; image: url("{_check_mark(T.on_acc)}"); }}
 QCheckBox:disabled, QLabel:disabled, QRadioButton:disabled {{ color: {css(T.ov(0.38))}; }}
 QCheckBox::indicator:disabled {{ background: {css(T.ov(0.03))}; border-color: {css(T.ov(0.14))}; }}
 QCheckBox::indicator:checked:disabled {{ background: {css(T.ov(0.22))}; border-color: {css(T.ov(0.22))}; }}
@@ -25477,12 +26049,26 @@ QTabBar::tab {{ background: transparent; color: {css(T.dim)}; padding: 7px 16px;
                border-bottom: 2px solid transparent; }}
 QTabBar::tab:selected {{ color: {css(T.fg)}; border-bottom: 2px solid {css(T.accent)}; }}
 QTabBar::tab:hover {{ color: {css(T.fg)}; }}
+QTabWidget#setTabs::pane {{ border: none; }}
+QTabBar::tear {{ width: 0; border: none; }}
+QTabWidget#setTabs > QTabBar::tab {{ font-size: 10.5pt; padding: 7px 12px 8px 12px; margin-right: 4px; }}
+QWidget#setPage QScrollArea, QWidget#setPage QScrollArea > QWidget > QWidget {{ background: transparent; }}
+QFrame#setCard {{ background: {css(T.ov(0.045))}; border: 1px solid {css(T.ov(0.085))}; border-radius: 8px; }}
+QFrame#setCard:hover {{ background: {css(T.ov(0.06))}; }}
+QLabel#setTitle {{ color: {css(T.fg)}; font-weight: 600; background: transparent; }}
+QLabel#setTitle:disabled {{ color: {css(T.ov(0.38))}; }}
+QLabel#setHead {{ color: {css(T.accent)}; font-weight: 600; background: transparent; }}
+QLabel#setVal {{ color: {css(T.dim)}; background: transparent; }}
+QFrame#setCard QLabel, QFrame#setCard QWidget#chips {{ background: transparent; }}
+QWidget#setPage QListWidget, QWidget#setPage QTreeWidget,
 QDialog QListWidget, QDialog QTreeWidget {{ background: {css(T.ov(0.04))}; border: 1px solid {css(T.ov(0.10))};
                border-radius: 4px; color: {css(T.fg)}; outline: 0; }}
 QDialog QTreeWidget::item:selected, QDialog QListWidget::item:selected {{ background: {css(T.acc(0.35))}; color: {css(T.fg)}; }}
-QDialog QListWidget::indicator {{ width: 14px; height: 14px; border-radius: 3px; border: 1px solid {css(T.ov(0.35))};
+QWidget#setPage QListWidget::indicator, QDialog QListWidget::indicator {{ width: 14px; height: 14px; border-radius: 3px; border: 1px solid {css(T.ov(0.35))};
                background: {css(T.ov(0.05))}; }}
-QDialog QListWidget::indicator:checked {{ background: {css(T.accent)}; border-color: {css(T.accent)}; }}
+QWidget#setPage QListWidget::indicator:checked,
+QDialog QListWidget::indicator:checked {{ background: {css(T.accent)}; border-color: {css(T.accent)};
+               image: url("{_check_mark(T.on_acc)}"); }}
 QDialog QHeaderView::section {{ background: transparent; color: {css(T.dim)}; border: none;
                border-bottom: 1px solid {css(T.ov(0.10))}; padding: 4px 6px; }}
 QRadioButton {{ color: {css(T.fg)}; spacing: 8px; background: transparent; }}
@@ -25509,7 +26095,8 @@ QMainWindow#main {{ background: transparent; }}
 #root QAbstractItemView QLineEdit {{ background: {css(T.solid)}; color: {fg}; border: 1px solid {acc};
              border-radius: 3px; padding: 0px 4px; margin: 0px;
              selection-background-color: {css(T.accent)}; selection-color: {css(T.on_acc)}; }}
-#root QLabel#dim {{ color: {dim}; }}
+#root QLabel#dim, #root QLabel#setVal {{ color: {dim}; }}
+#root QLabel#setHead {{ color: {css(T.accent)}; }}
 #root QLabel#empty {{ color: {dim}; font-size: 12pt; }}
 #root QLabel#crumb {{ font-size: 10.5pt; padding-left: 6px; }}
 #root QLabel#npTitle {{ font-weight: 600; }}
@@ -25583,7 +26170,7 @@ QMainWindow#main {{ background: transparent; }}
 #root QLabel#checkOk {{ color: {css(T.dim)}; }}
 #root QTreeView::indicator {{ width: 14px; height: 14px; border-radius: 3px; border: 1px solid {css(T.ov(0.32))};
     background: {css(T.ov(0.05))}; }}
-#root QTreeView::indicator:checked {{ background: {acc}; border-color: {acc}; }}
+#root QTreeView::indicator:checked {{ background: {acc}; border-color: {acc}; image: url("{_check_mark(T.on_acc)}"); }}
 #root QAbstractScrollArea::corner {{ background: transparent; border: none; }}
 #root QProgressBar {{ background: {css(T.ov(0.1))}; border: none; border-radius: 3px; }}
 #root QProgressBar::chunk {{ background: {acc}; border-radius: 3px; }}
