@@ -61,6 +61,11 @@
     <control>keyboard</control>
   </supports>
   <releases>
+    <release version="1.4.1" date="2026-12-28">
+      <description>
+        <p>Update right from the settings, adjustable interface size, custom keyboard shortcuts, more reliable artist info, correct covers in folders with several albums, readable lyrics on every visualization, and many fixes.</p>
+      </description>
+    </release>
     <release version="1.4" date="2026-12-23">
       <description>
         <p>Listening statistics with an animated year in review, seven new visualizations, the album cover as background, a customizable "Now playing" view, ReplayGain calculation, Deezer as a fallback for tags and covers, a performance mode and direct output for videos on older computers, and a much faster start.</p>

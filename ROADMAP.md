@@ -60,12 +60,12 @@ Planned ideas for upcoming versions. The focus is on **Linux** (KDE Plasma). The
 - [x] **Performance mode for videos on older computers** – switches on by itself when a video stutters
 - [x] **Direct video output for very old graphics cards** – mpv draws straight into the window like VLC, without detours
 
-## Next (1.4.1)
+## Version 1.4.1 – released 2026-12-28
 - [x] **Update right from the settings** – an “Update now” button next to “Check for updates”, with progress
 - [x] **Interface size** – scale all of NeoNote evenly (text, icons, spacing), 80–150 %
 - [x] **Custom keyboard shortcuts** – every action with its own key, including new ones for volume, mute, shuffle and repeat
 
-## After that (1.5)
+## Next (1.5)
 - [ ] **Settings inside the player** – a page in the main window instead of a separate one, with tabs at the top, one card per setting and switches instead of check boxes
 - [ ] **“Sound” tab** – equalizer, equal loudness (ReplayGain), output device and speed in one place
 - [ ] **Collapsible navigation** – optionally only a narrow bar with icons on the left
@@ -168,12 +168,12 @@ Geplante Ideen für kommende Versionen. Der Schwerpunkt liegt auf **Linux** (KDE
 - [x] **Performance-Modus für Videos auf älteren Rechnern** – schaltet sich von selbst ein, wenn ein Video ruckelt
 - [x] **Direkte Videoausgabe für sehr alte Grafikkarten** – mpv zeichnet wie VLC direkt ins Fenster, ohne Umwege
 
-## Als Nächstes (1.4.1)
+## Version 1.4.1 – erschienen am 28.12.2026
 - [x] **Direkt aus den Einstellungen aktualisieren** – Button „Jetzt aktualisieren“ neben „Nach Updates suchen“, mit Fortschritt
 - [x] **Größe der Oberfläche** – ganz NeoNote gleichmäßig skalieren (Schrift, Symbole, Abstände), 80–150 %
 - [x] **Eigene Tastenkürzel** – jede Aktion mit eigener Taste, neu auch Lautstärke, Stumm, Zufall und Wiederholen
 
-## Danach (1.5)
+## Als Nächstes (1.5)
 - [ ] **Einstellungen im Player** – als Seite im Hauptfenster statt in einem eigenen Fenster, mit Reitern oben, einer Karte je Einstellung und Schaltern statt Häkchen
 - [ ] **Reiter „Klang“** – Equalizer, gleiche Lautstärke (ReplayGain), Ausgabegerät und Geschwindigkeit an einem Ort
 - [ ] **Einklappbare Navigation** – auf Wunsch links nur eine schmale Leiste mit Symbolen

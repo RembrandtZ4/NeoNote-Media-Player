@@ -2,19 +2,18 @@
 
 🇬🇧 [English](CHANGELOG.md) | 🇩🇪 **Deutsch**
 
-## 1.4.1 (in Arbeit)
+## 1.4.1 – 28.12.2026
 
 ### Verbesserungen
-- „Bibliothek prüfen“ und die Vorschau beim Umbenennen: Lange Namen und Pfade werden nicht mehr abgeschnitten, bei Bedarf erscheint ein waagerechter Scrollbalken
 - **Direkt aus den Einstellungen aktualisieren:** Ist eine neue Version da, erscheinen „Jetzt aktualisieren“ und „Was ist neu?“ direkt unter „Nach Updates suchen“ (Einstellungen ▸ System und „Über“), mit Fortschritt. Bisher gab es sie nur in der Leiste oben im Hauptfenster.
 - **Größe der Oberfläche:** Einstellungen ▸ Darstellung ▸ Größe der Oberfläche skaliert ganz NeoNote gleichmäßig von 80 bis 150 %, zusätzlich zur Skalierung des Systems. Gilt nach einem Neustart. Der sichere Modus startet immer mit 100 %.
 - **Eigene Tastenkürzel:** ☰ ▸ Tastenkürzel… zeigt alle Kürzel und lässt dich sie ändern, entfernen oder zurücksetzen. Neu belegbar sind Stopp, Lauter, Leiser, Stumm, Zufall, Wiederholen und Einstellungen. Tooltips und Menüs zeigen deine eigenen Kürzel.
+- **Lange Dateipfade ganz lesen:** „Bibliothek prüfen“ und die Vorschau beim Umbenennen schneiden sie nicht mehr ab. Passt einer nicht in die Breite, erscheint unten ein Scrollbalken.
 
 ### Behobene Fehler
 - **Mini-Player:** Der Play-Button wird unten nicht mehr angeschnitten, und Vor/Zurück behalten ihre Größe. Am deutlichsten war das bei größerer Systemschrift, z. B. unter GNOME.
 - **Cover in gemischten Ordnern:** Liegen mehrere Alben in einem Ordner, bekommt ein Album ohne eigenes Cover nicht mehr das Bild eines anderen. Nach dem Album benannte Bilder werden weiterhin genommen.
-- Infos zum Interpreten laden nicht mehr minutenlang, wenn MusicBrainz überlastet ist: NeoNote gibt früher auf und zeigt so lange den Wikipedia-Artikel
-- Infos zum Interpreten: keine Verwechslung mehr mit ähnlich heißenden Interpreten; bei gleichem Namen entscheiden die Alben aus deiner Sammlung
+- **Infos zum Interpreten:** Ist MusicBrainz überlastet, laden sie nicht mehr minutenlang – NeoNote zeigt dann den Wikipedia-Artikel. Ähnlich heißende Interpreten werden nicht mehr verwechselt, und bei gleichem Namen entscheiden die Alben aus deiner Sammlung.
 - **Bibliothek prüfen, doppelte Titel:** Gleichnamige Titel auf verschiedenen CDs eines Albums (z. B. „Intro“ auf CD 1 und CD 2) gelten nicht mehr als doppelt. Die Häkchen in den Listen stoßen nicht mehr aneinander.
 - **Kleine Fenster:** Der Pfad oben wird zu „… › Album“ gekürzt statt abgeschnitten, die Buttons beim Internetradio rutschen untereinander, und Meldungen in „Wird gespielt“ brechen um.
 - **Lange Namen** in Überschriften, über der Wiedergabeliste, in Dialogtiteln und unten links enden jetzt mit „…“ statt abgeschnitten zu sein.

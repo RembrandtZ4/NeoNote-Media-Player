@@ -2,19 +2,18 @@
 
 🇬🇧 **English** | 🇩🇪 [Deutsch](CHANGELOG.de.md)
 
-## 1.4.1 (in progress)
+## 1.4.1 – 2026-12-28
 
 ### Improvements
-- “Check library” and the rename preview: long names and paths are no longer cut off, a horizontal scroll bar appears when needed
 - **Update right from the settings:** when a new version is found, “Update now” and “What's new?” appear right below “Check for updates” (Settings ▸ System and About), with progress. Until now they were only in the bar at the top of the main window.
 - **Interface size:** Settings ▸ Appearance ▸ Interface size scales all of NeoNote evenly, from 80 to 150 %, on top of the system's scaling. It applies after a restart. Safe mode always starts at 100 %.
 - **Custom keyboard shortcuts:** ☰ ▸ Keyboard shortcuts… lists all shortcuts and lets you change, remove or reset them. New actions you can assign: stop, volume up and down, mute, shuffle, repeat and settings. Tooltips and menus show your own shortcuts.
+- **Read long file paths in full:** “Check library” and the rename preview no longer cut them off. If one doesn't fit, a scroll bar appears at the bottom.
 
 ### Bug fixes
 - **Mini player:** the play button is no longer cut off at the bottom and previous/next keep their size. This was most visible with a larger system font, e.g. on GNOME.
 - **Covers in mixed folders:** if several albums share a folder, an album without its own cover no longer gets a picture that belongs to another one. Pictures named after the album are still used.
-- Artist info no longer waits for minutes when MusicBrainz is overloaded: NeoNote gives up sooner and shows the Wikipedia article in the meantime
-- Artist info: no more mix-ups with artists of a similar name; if several share the same name, your own albums decide
+- **Artist info:** when MusicBrainz is overloaded, it no longer loads for minutes – NeoNote shows the Wikipedia article instead. Artists with similar names are no longer mixed up, and if several share the same name, the albums in your collection decide.
 - **Check library, duplicates:** tracks with the same name on different CDs of one album (e.g. “Intro” on CD 1 and CD 2) are no longer reported as duplicates. The check boxes in the lists no longer touch each other.
 - **Small windows:** the path at the top is shortened to “… › Album” instead of being cut off, the internet radio buttons move below each other, and messages in “Now playing” wrap.
 - **Long names** in headings, the playlist header, dialog titles and at the bottom left now end in “…” instead of being cut off.
