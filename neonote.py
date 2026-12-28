@@ -2771,13 +2771,15 @@ def cached_artist_info(name, lang="de"):
     """Nur aus dem Zwischenspeicher, ohne Netz (für den Auto-DJ)."""
     key = hashlib.sha1(f"{_norm(name)}|{lang}".encode()).hexdigest()[:20]
     c = read_json_file(ARTIST_DIR / f"{key}.json")
+    if isinstance(c, dict) and c.get("v") != 2 and _artist_norm(c.get("name")) != _artist_norm(name):
+        return None
     return c if isinstance(c, dict) else None
 
 
-_MUSIC_WORDS = re.compile(r"band\b|musik|sänger|rapper|\bdjs?\b|komponist|orchester|\bchor\b|\bduo\b|\btrio\b|gruppe|gitarrist|pianist|"
-                          r"music|singer|songwriter|composer|orchestra|choir|group|guitarist|drummer|producer|produzent", re.I)
-
-
+_MUSIC_WORDS = re.compile(r"\b(?:\w+-)?band\b|\w*rockband|musik|sänger|rapper|\bdjs?\b|\bdisc jockey|komponist|orchester|\bchor\b|"
+                          r"gitarrist|pianist|schlagzeuger|\bbassist|music|singer|songwriter|composer|orchestra|\bchoir|guitarist|drummer|"
+                          r"record producer|(?:pop|rock|rap|hip[- ]hop|vocal|metal|punk|soul|funk|folk|jazz|girl|boy|r&b|dance)[- ](?:group|duo|trio)|"
+                          r"(?:pop|rock|rap|hip-hop|metal|punk|soul|funk|folk|jazz|girl|boy)[- ]?(?:gruppe|duo|trio)|girlgroup|boygroup", re.I)
 _WORK_WORDS = re.compile(r"album|\bfilm|spielfilm|\blied\b|\bsong\b|\bsingle\b|\bep\b|diskograf|discograph|serie\b|series|tour\b", re.I)
 
 
@@ -2800,30 +2802,70 @@ def _wiki_is_artist(pg, name):
 def wiki_artist_info(name, lang="de"):
     """Ersatz, wenn MusicBrainz ausfällt: den Artikel direkt bei Wikipedia suchen. None statt eines falschen Artikels."""
     for wl in dict.fromkeys((lang, "en")):
-        for search in (f"{name} Band", name):
+        found = {}
+        for extra in ("(Band)", "(Sänger)" if wl == "de" else "(singer)", ""):
             q = urllib.parse.urlencode({
-                "action": "query", "format": "json", "formatversion": 2, "generator": "search", "gsrsearch": search,
-                "gsrlimit": 8, "prop": "extracts|description|pageimages|info", "exintro": 1, "explaintext": 1,
-                "exlimit": 8, "piprop": "thumbnail", "pithumbsize": 320, "inprop": "url"})
+                "action": "query", "format": "json", "formatversion": 2, "generator": "search",
+                "gsrsearch": f"{name} {extra}".strip(), "gsrlimit": 8, "prop": "extracts|description|pageimages|info",
+                "exintro": 1, "explaintext": 1, "exlimit": 8, "piprop": "thumbnail", "pithumbsize": 320, "inprop": "url"})
             res = json.loads(http_get(f"https://{wl}.wikipedia.org/w/api.php?{q}", 10))
-            pages = (res.get("query") or {}).get("pages") or []
-            for pg in sorted(pages, key=lambda x: x.get("index", 99)):
+            for pg in (res.get("query") or {}).get("pages") or []:
                 if _wiki_is_artist(pg, name):
-                    return {"name": pg["title"].split(" (")[0], "bio": pg["extract"].strip().split("\n")[0][:900],
-                            "bio_lang": wl, "bio_url": pg.get("fullurl", ""),
-                            "img_url": (pg.get("thumbnail") or {}).get("source", ""), "similar": [], "wiki_only": True}
+                    m = re.search(r"\(([^)]*)\)$", pg["title"])       # „Avant (singer)“ ist eindeutiger als „AVANT“
+                    rank = (0 if m and _MUSIC_WORDS.search(m.group(1)) else 1,
+                            0 if pg["title"].split(" (")[0] == name else 1, pg.get("index", 99))
+                    if pg["title"] not in found or rank < found[pg["title"]][0]:
+                        found[pg["title"]] = (rank, pg)
+        if found:
+            pg = min(found.values(), key=lambda x: x[0])[1]
+            return {"name": pg["title"].split(" (")[0], "bio": pg["extract"].strip().split("\n")[0][:900],
+                    "bio_lang": wl, "bio_url": pg.get("fullurl", ""),
+                    "img_url": (pg.get("thumbnail") or {}).get("source", ""), "similar": [], "wiki_only": True}
     return None
 
 
-def fetch_artist_info(name, lang="de"):
+def _artist_norm(s):
+    """Für den Vergleich von Interpreten: „The Beatles“ = „Beatles“, „Simon & Garfunkel“ = „Simon and Garfunkel“."""
+    s = re.sub(r"\s+(?:&|\+|and|und)\s+", " ", str(s or ""), flags=re.I)
+    return _norm(re.sub(r"^(?:the|die|der|das|los|las|les)\s+(?=\S)", "", s.strip(), flags=re.I)) or _norm(s) or s.casefold()
+
+
+def pick_artist(name, albums=()):
+    """Den richtigen Interpreten bei MusicBrainz finden. Nur bei gleichem Namen (oder Zweitnamen); heißen mehrere so,
+    entscheiden die Alben aus der eigenen Sammlung. Ein bloß ähnlicher Name zählt nicht."""
+    want = _artist_norm(name)
+    res = mb_get("artist", 2, 10, query=f"artist:{_phrase(name)} OR alias:{_phrase(name)}", limit=25) or {}
+    cands = res.get("artists") or []
+    same = [a for a in cands if _artist_norm(a.get("name")) == want]
+    alias = [a for a in cands if a not in same and any(_artist_norm(x.get("name")) == want for x in a.get("aliases") or [])]
+    pool = same + alias
+    if len(pool) > 1 and albums:
+        titles = " OR ".join(f"releasegroup:{_phrase(x)}" for x in albums)
+        try:
+            rg = mb_get("release-group", 2, 10, query=f"artist:{_phrase(name)} AND ({titles})", limit=25) or {}
+        except OnlineError:
+            rg = {}
+        ids, votes, own = {a["id"] for a in pool}, {}, {_norm(x) for x in albums}
+        for g in rg.get("release-groups") or []:
+            if _norm(g.get("title")) in own:
+                for x in {(c.get("artist") or {}).get("id") for c in g.get("artist-credit") or [] if isinstance(c, dict)} & ids:
+                    votes.setdefault(x, set()).add(_norm(g["title"]))
+        if votes:
+            return max(pool, key=lambda a: len(votes.get(a["id"], ())))       # bei Gleichstand der erste Treffer
+    return pool[0] if pool else None
+
+
+def fetch_artist_info(name, lang="de", albums=()):
     key = hashlib.sha1(f"{_norm(name)}|{lang}".encode()).hexdigest()[:20]
     cf = ARTIST_DIR / f"{key}.json"
     c = read_json_file(cf) if cf.exists() else None
     # „nichts gefunden“ und Unvollständiges nur einen Tag merken: ist MusicBrainz überlastet, kommt manchmal eine leere Antwort
-    if isinstance(c, dict) and time.time() - c.get("ts", 0) < (1 if c.get("none") or c.get("partial") else 30) * 86400:
+    if isinstance(c, dict) and c.get("v") != 2 and _artist_norm(c.get("name")) != _artist_norm(name):
+        c = None                                               # bis 1.4 gemerkt: ein nur ähnlich heißender Interpret
+    if isinstance(c, dict) and c.get("v") == 2 and time.time() - c.get("ts", 0) < (1 if c.get("none") or c.get("partial") else 30) * 86400:
         return c
     try:
-        return _fetch_artist_info(name, lang, key, cf)
+        return _fetch_artist_info(name, lang, key, cf, albums)
     except OnlineError:
         if isinstance(c, dict) and not c.get("none"):
             return c                                            # lieber ältere Infos als keine
@@ -2844,12 +2886,9 @@ def fetch_artist_info(name, lang="de"):
         return info                                             # nicht merken: beim nächsten Mal wieder vollständig
 
 
-def _fetch_artist_info(name, lang, key, cf):
-    info = {"name": name, "ts": int(time.time())}
-    res = mb_get("artist", 2, 10, query=f"artist:{_phrase(name)}", limit=5) or {}
-    cands = res.get("artists") or []
-    best = next((a for a in cands if _norm(a.get("name", "")) == _norm(name)), None) or \
-        next((a for a in cands if int(a.get("score", 0)) >= 95), None)
+def _fetch_artist_info(name, lang, key, cf, albums=()):
+    info = {"name": name, "ts": int(time.time()), "v": 2}
+    best = pick_artist(name, albums)
     if best is None:
         info["none"] = True
     else:
@@ -23503,7 +23542,10 @@ class MainWindow(QMainWindow):
         def fail(_msg, tok=tok):
             if tok == self._info_tok:
                 self.artist_info_state, self._info_name = "error", None; self._show_info()
-        self.run_job(lambda: fetch_artist_info(name, lang), done, fail)
+        key = _norm(name)                                       # eigene Alben: unterscheiden gleichnamige Interpreten
+        albums = [t.get("album")] + [a["title"] for a in self.local_lib.albums.values() if _norm(a.get("artist")) == key]
+        albums = [a for a in dict.fromkeys(albums) if a and a not in UNKNOWN][:6]
+        self.run_job(lambda: fetch_artist_info(name, lang, albums), done, fail)
 
     def _show_info(self):
         for v in (self.video.info, self.info_panel):

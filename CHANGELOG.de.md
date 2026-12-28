@@ -12,6 +12,7 @@
 
 ### Behobene Fehler
 - Infos zum Interpreten laden nicht mehr minutenlang, wenn MusicBrainz überlastet ist: NeoNote gibt früher auf und zeigt so lange den Wikipedia-Artikel
+- Infos zum Interpreten: keine Verwechslung mehr mit ähnlich heißenden Interpreten; bei gleichem Namen entscheiden die Alben aus deiner Sammlung
 - **Bibliothek prüfen, doppelte Titel:** Gleichnamige Titel auf verschiedenen CDs eines Albums (z. B. „Intro“ auf CD 1 und CD 2) gelten nicht mehr als doppelt. Die Häkchen in den Listen stoßen nicht mehr aneinander.
 - **Kleine Fenster:** Der Pfad oben wird zu „… › Album“ gekürzt statt abgeschnitten, die Buttons beim Internetradio rutschen untereinander, und Meldungen in „Wird gespielt“ brechen um.
 - **Lange Namen** in Überschriften, über der Wiedergabeliste, in Dialogtiteln und unten links enden jetzt mit „…“ statt abgeschnitten zu sein.

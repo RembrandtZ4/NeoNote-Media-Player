@@ -12,6 +12,7 @@
 
 ### Bug fixes
 - Artist info no longer waits for minutes when MusicBrainz is overloaded: NeoNote gives up sooner and shows the Wikipedia article in the meantime
+- Artist info: no more mix-ups with artists of a similar name; if several share the same name, your own albums decide
 - **Check library, duplicates:** tracks with the same name on different CDs of one album (e.g. “Intro” on CD 1 and CD 2) are no longer reported as duplicates. The check boxes in the lists no longer touch each other.
 - **Small windows:** the path at the top is shortened to “… › Album” instead of being cut off, the internet radio buttons move below each other, and messages in “Now playing” wrap.
 - **Long names** in headings, the playlist header, dialog titles and at the bottom left now end in “…” instead of being cut off.
