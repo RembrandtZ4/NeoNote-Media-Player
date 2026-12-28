@@ -14806,8 +14806,8 @@ class MiniCard(QWidget, LyricsPainter):
             r = self._hits.get(name)
             if r is None:
                 continue
-            if self._hot == name or name not in ("prev", "next"):
-                p.setBrush(QColor(255, 255, 255, 45) if self._hot == name else QColor(0, 0, 0, 50))
+            if self._hot == name:                      # nur der Button unter der Maus wird hinterlegt
+                p.setPen(Qt.NoPen); p.setBrush(QColor(255, 255, 255, 45))
                 p.drawRoundedRect(r, *((r.width() / 2,) * 2 if name in ("prev", "next") else (5, 5)))
             n = int(r.width() * (0.72 if name in ("prev", "next") else 0.6))
             col = QColor(T.accent).lighter(135) if name == "text" and self.mode == "lyrics" else QColor("white")
