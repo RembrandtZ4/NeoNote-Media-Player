@@ -11,6 +11,7 @@
 - **Custom keyboard shortcuts:** ☰ ▸ Keyboard shortcuts… lists all shortcuts and lets you change, remove or reset them. New actions you can assign: stop, volume up and down, mute, shuffle, repeat and settings. Tooltips and menus show your own shortcuts.
 
 ### Bug fixes
+- **Covers in mixed folders:** if several albums share a folder, an album without its own cover no longer gets a picture that belongs to another one. Pictures named after the album are still used.
 - Artist info no longer waits for minutes when MusicBrainz is overloaded: NeoNote gives up sooner and shows the Wikipedia article in the meantime
 - Artist info: no more mix-ups with artists of a similar name; if several share the same name, your own albums decide
 - **Check library, duplicates:** tracks with the same name on different CDs of one album (e.g. “Intro” on CD 1 and CD 2) are no longer reported as duplicates. The check boxes in the lists no longer touch each other.

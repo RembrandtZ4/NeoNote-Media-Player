@@ -1014,20 +1014,41 @@ def embedded_cover(path):
     return None
 
 
-def folder_cover(path):
+def album_counts(tracks):
+    """Ordner → wie viele Titel dort zu welchem Album gehören (für die Frage, wem ein Bild im Ordner gehört)."""
+    out = defaultdict(Counter)
+    for t in tracks:
+        if not t.get("stream") and not t.get("remote"):
+            alb = t.get("album") or ""
+            out[os.path.dirname(t["path"])]["" if alb in UNKNOWN else _norm(alb) or alb] += 1
+    return out
+
+
+def folder_cover(path, album="", counts=None):
+    """Bild aus dem Ordner. Liegen dort mehrere Alben durcheinander, zählt „cover.jpg“ nur für das Album, zu dem fast
+    alle Titel gehören; die übrigen bekommen nur ein Bild, das nach ihnen benannt ist – sonst wäre es ein fremdes."""
     try:
-        imgs = [p for p in Path(path).parent.iterdir() if p.suffix.lower() in IMG_EXT]
+        imgs = sorted(p for p in Path(path).parent.iterdir() if p.suffix.lower() in IMG_EXT)
     except OSError:
         return None
-    for name in FOLDER_COVER_NAMES:
+    name = "" if album in UNKNOWN else _norm(album) or album
+    here = (counts or {}).get(os.path.dirname(str(path)))
+    if name:
         for p in imgs:
-            if p.stem.lower() == name or p.stem.lower().startswith(name + "_"):
+            stem = _norm(p.stem) or p.stem
+            if stem == name or (len(name) >= 4 and name in stem):
+                return p.read_bytes()
+    if here and sum(n for a, n in here.items() if a != name) > 0.2 * sum(here.values()):
+        return None
+    for n in FOLDER_COVER_NAMES:
+        for p in imgs:
+            if p.stem.lower() == n or p.stem.lower().startswith(n + "_"):
                 return p.read_bytes()
     return imgs[0].read_bytes() if imgs else None
 
 
-def save_cover(path, key):
-    data = embedded_cover(path) or folder_cover(path)
+def save_cover(path, key, album="", counts=None, folder=True):
+    data = embedded_cover(path) or (folder_cover(path, album, counts) if folder else None)
     if not data:
         return False
     img = QImage()
@@ -10598,7 +10619,7 @@ class Scanner(QThread):
                 except OSError:
                     pass
         files = sorted(found)
-        tracks, attempts, have = [], defaultdict(int), set()
+        tracks, attempts, have, no_pic = [], defaultdict(int), set(), {}
         for i, p in enumerate(files):
             if self.isInterruptionRequested():
                 return
@@ -10621,14 +10642,23 @@ class Scanner(QThread):
                         have.add(k)
                     elif attempts[k] < 3:
                         attempts[k] += 1
-                        if save_cover(p, k):
+                        if save_cover(p, k, folder=False):
                             have.add(k)
+                        else:
+                            no_pic.setdefault(k, t)
                 tracks.append(t)
             if i % 20 == 0:
                 self.progress.emit(i, len(files))
         for p, t in kept.items():
             if p not in found:
                 tracks.append(t)
+        counts = album_counts(tracks) if no_pic else None       # erst jetzt ist klar, welche Alben sich einen Ordner teilen
+        for k, t in no_pic.items():
+            if k not in have:
+                try:
+                    save_cover(t["path"], k, t.get("album", ""), counts)
+                except OSError:
+                    pass
         self.changed += len(set(self.known) - set(files) - set(kept))
         self.progress.emit(len(files), len(files))
         self.finished_scan.emit(tracks)
@@ -11063,9 +11093,9 @@ class CoverUpgrade(QThread):
     done = Signal(int)
     MARK = "upgrade-800.done"
 
-    def __init__(self, pairs, parent=None):
+    def __init__(self, pairs, parent=None, counts=None):
         super().__init__(parent)
-        self.pairs = pairs                    # [(Album-Schlüssel, Pfad eines Titels)]
+        self.pairs, self.counts = pairs, counts      # [(Album-Schlüssel, Pfad eines Titels, Album)]
 
     @classmethod
     def needed(cls):
@@ -11073,7 +11103,7 @@ class CoverUpgrade(QThread):
 
     def run(self):
         n = 0
-        for key, path in self.pairs:
+        for key, path, album in self.pairs:
             if self.isInterruptionRequested():
                 return
             cp = cover_path(key)
@@ -11083,7 +11113,7 @@ class CoverUpgrade(QThread):
                 sz = QImageReader(str(cp)).size()
                 if not sz.isValid() or max(sz.width(), sz.height()) > 400:
                     continue                                  # schon groß genug
-                data = embedded_cover(path) or folder_cover(path)
+                data = embedded_cover(path) or folder_cover(path, album, self.counts)
                 if not data:
                     continue
                 img = QImage()
@@ -19356,7 +19386,7 @@ class MainWindow(QMainWindow):
             self.flash(tr_("Keine abspielbaren Dateien gefunden."))
             return
         bypath = {t["path"]: t for t in self.local_lib.tracks}
-        tracks, new = [], []
+        tracks, new, counts = [], [], {}
         for f in files:
             t = bypath.get(f)
             if t is None:
@@ -19365,7 +19395,12 @@ class MainWindow(QMainWindow):
                     continue
                 if not (cover_path(t['cover'])).exists():
                     try:
-                        save_cover(f, t["cover"])
+                        d = os.path.dirname(f)
+                        if d not in counts and not save_cover(f, t["cover"], folder=False):
+                            near = [os.path.join(d, n) for n in sorted(os.listdir(d)) if Path(n).suffix.lower() in AUDIO_EXT]
+                            counts.update(album_counts([t] + [x for x in map(read_track, near[::max(1, len(near) // 12)][:14]) if x]))
+                        if not cover_path(t["cover"]).exists():
+                            save_cover(f, t["cover"], t.get("album", ""), counts)
                     except Exception:
                         pass
                 if Path(f).suffix.lower() in AUDIO_EXT - {".mp4"}:     # nur Musik, keine Videos
@@ -22559,10 +22594,10 @@ class MainWindow(QMainWindow):
         for t in self.local_lib.tracks:
             k = str(t.get("cover") or "").split("~", 1)[0]
             if k and k not in seen and t.get("path") and not k.startswith("jf-"):
-                seen.add(k); pairs.append((k, t["path"]))
+                seen.add(k); pairs.append((k, t["path"], t.get("album", "")))
         if not pairs:
             return
-        self._cover_up = CoverUpgrade(pairs, self)
+        self._cover_up = CoverUpgrade(pairs, self, album_counts(self.local_lib.tracks))
 
         def finished(n):
             crash_note(f"Cover in höherer Auflösung neu eingelesen: {n}")
