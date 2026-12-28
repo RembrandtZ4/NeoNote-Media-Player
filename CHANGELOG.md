@@ -8,6 +8,7 @@
 - **Settings inside the player:** they now open as a page in the main window, with tabs at the top, one card per setting and switches instead of check boxes. Every change is saved right away, and the player stays usable meanwhile. In “Now playing” they still open in a separate window.
 - **New “Sound” tab:** equalizer, equal loudness (ReplayGain), transitions, output device and speed in one place. The small equalizer window stays and always shows the same state.
 - **Collapsible navigation:** the button at the top left (or Ctrl+B) reduces the navigation to a narrow bar with icons, which grow smoothly. Names appear as tooltips; playlists, automatic lists and Jellyfin open as a small menu. The width is remembered, and the default stays wide.
+- **Mini player with three views:** besides the slim bar there is now a large cover with synced lyrics and a view with just the cover, both in the colors of the cover. The controls appear when the mouse is over it, and you resize it by dragging the edges. Switch with a right-click or under Settings ▸ Appearance. NeoNote remembers the view, size and position.
 - **Covers from Windows Media Player:** its `AlbumArt_{…}.jpg` pictures are matched by the album ID in the music files. Even in folders with many albums, every track gets the right cover. Covers mixed up by earlier versions are corrected once in the background.
 - **Rename after searching several albums:** the result window now offers to rename and organize the files right away, with a preview.
 - **New pattern for renaming:** folder “Artist - Album”, files “No. - Artist - Title”.
@@ -16,6 +17,7 @@
 - **MP4 videos without tags** no longer show “Unknown artist”.
 - **Renaming files without a title tag** also removes additions such as “(site.com)”.
 - **Countries in the artist info** appear in the interface language.
+- **Quitting from the system tray** also closes NeoNote completely when the main window is hidden.
 - **“Now playing” stays in front,** even when the library finishes updating in the background.
 
 ## 1.4.1 – 2026-12-28

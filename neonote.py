@@ -12913,6 +12913,8 @@ class MpvVideoRenderer(QObject):
 class LyricsPainter:
     """Gemeinsame Songtext-Darstellung für „Wird gespielt“ und die Spalte unter der Wiedergabeliste:
     weiches Mitscrollen, Mausrad, Klick auf eine Zeile springt dorthin."""
+    _ly_grade = False                          # True (Mini-Player): laufende Zeile größer, die anderen nach Abstand blasser
+    _ly_src = True                             # Herkunft des Texts darunter nennen
 
     def _ly_init(self, fg, pt=None):
         self._ly_fg, self._ly_pt = QColor(fg), pt
@@ -12952,7 +12954,8 @@ class LyricsPainter:
             self.setCursor(Qt.PointingHandCursor) if on_line else self.unsetCursor()
 
     def lyrics_reset(self):
-        self._ly_idx = -1
+        self._ly_idx = self._ly_old = -1
+        self._ly_mix = 1.0
         self._ly_snap = True
         self._ly_user = 0.0
         self._ly_cache = None
@@ -12972,14 +12975,19 @@ class LyricsPainter:
             return
         idx = bisect.bisect_right(ly["_times"], pos + 200) - 1
         if idx != self._ly_idx:
-            self._ly_idx = idx
+            self._ly_old, self._ly_idx = self._ly_idx, idx
+            if self._ly_grade:
+                self._ly_mix = 0.0
+                self._ly_anim.start()
             self.update()
 
     def _ly_step(self):
+        self._ly_mix = min(1.0, getattr(self, "_ly_mix", 1.0) + 0.07)
         d = self._ly_target - self._ly_scroll
         if abs(d) < 0.6:
             self._ly_scroll = self._ly_target
-            self._ly_anim.stop()
+            if self._ly_mix >= 1.0:
+                self._ly_anim.stop()
         else:
             self._ly_scroll += d * 0.16
         self.update()
@@ -13075,9 +13083,18 @@ class LyricsPainter:
                 alpha = 255 if i == cur else self._ly_dim[1] if i > cur else self._ly_dim[0]
             else:
                 alpha = 225
-            ip.setPen(self._ly_col(alpha))
             rr = QRect(0, int(top), a.width(), h)
-            ip.drawText(rr, L["flags"], txt)
+            if synced and self._ly_grade:
+                m = self._ly_mix; m = m * m * (3 - 2 * m)
+                on = m if i == cur else 1.0 - m if i == self._ly_old else 0.0
+                rest = max(45, 190 - 38 * abs(i - max(0, cur)))
+                ip.setPen(self._ly_col(int(rest + (255 - rest) * on)))
+                k = 0.84 + 0.16 * on
+                ip.save(); ip.translate(0, top + h / 2); ip.scale(k, k)
+                ip.drawText(QRect(0, -h // 2, a.width(), h), L["flags"], txt); ip.restore()
+            else:
+                ip.setPen(self._ly_col(alpha))
+                ip.drawText(rr, L["flags"], txt)
             if synced and ms is not None:
                 self._ly_hits.append((QRect(rr).translated(a.topLeft()), ms))
         ip.setCompositionMode(QPainter.CompositionMode_DestinationIn)
@@ -13090,7 +13107,7 @@ class LyricsPainter:
         p.drawImage(a.topLeft(), img)
         src = {"lrc": tr_("Songtext aus .lrc-Datei"), "tag": tr_("Songtext aus der Musikdatei"),
                "lrclib": tr_("Songtext von LRCLIB")}.get(ly.get("src"), "")
-        if src:
+        if src and self._ly_src:
             f3 = QFont(self.font()); f3.setPointSizeF(max(7.5, f3.pointSizeF() - 1.5)); p.setFont(f3)
             p.setPen(self._ly_col(95))
             p.drawText(QRect(a.left(), a.bottom() + 6, a.width(), QFontMetrics(f3).height() + 2),
@@ -14522,6 +14539,380 @@ class MiniPlayer(QWidget):
 
     def mouseDoubleClickEvent(self, e):
         self.win.leave_mini()
+
+    def contextMenuEvent(self, e):
+        self.win.mini_menu(e.globalPos())
+
+
+class MiniCard(QWidget, LyricsPainter):
+    """Mini-Player mit großem Cover, auf Wunsch mit mitlaufendem Songtext daneben – in den Farben des Covers. Solange die
+    Maus nicht darüber ist, sieht man nur Cover, Titel und Fortschritt. Größe frei ziehbar."""
+    SIZES = {"lyrics": (760, 428), "cover": (300, 380)}
+    MIN = {"lyrics": (460, 270), "cover": (190, 230)}
+    _ly_grade = True
+
+    def __init__(self, win):
+        super().__init__(None, Qt.Tool | Qt.FramelessWindowHint | Qt.WindowStaysOnTopHint)
+        self.setAttribute(Qt.WA_AlwaysShowToolTips)
+        self.setAttribute(Qt.WA_TranslucentBackground)
+        self.setMouseTracking(True)
+        self.setWindowTitle(tr_("{0} – Mini-Player").format(APP_NAME))
+        self.win, self.mode = win, "cover"
+        self._ly_init(QColor("white"), 15)
+        self._hits, self._hot, self._down = {}, "", ""
+        self._pos = self._dur = 0
+        self._seek = None                          # Stelle unter der Maus, solange am Balken gezogen wird
+        self._track = None
+        self._key, self._cov, self._cov0, self._bg, self._bg0 = None, {}, None, None, None
+        self._fade, self._k = 1.0, 0.0
+        self._note, self._note_t = "", QTimer(self, singleShot=True, interval=1200)
+        self._note_t.timeout.connect(lambda: (setattr(self, "_note", ""), self.update()))
+        self._an_hover = QVariantAnimation(self); self._an_hover.setDuration(170)
+        self._an_hover.valueChanged.connect(lambda v: (setattr(self, "_k", float(v)), self.update()))
+        self._an_fade = QVariantAnimation(self); self._an_fade.setDuration(450)
+        self._an_fade.setStartValue(0.0); self._an_fade.setEndValue(1.0); self._an_fade.setEasingCurve(QEasingCurve.InOutSine)
+        self._an_fade.valueChanged.connect(lambda v: (setattr(self, "_fade", float(v)), self.update()))
+        self._size_t = QTimer(self, singleShot=True, interval=400)
+        self._size_t.timeout.connect(self._save_size)
+
+    # ── Ansicht und Größe ─────────────────────────────────────────────────
+    def set_mode(self, mode):
+        self._size_t.stop()
+        self.mode = mode
+        self.setMinimumSize(*self.MIN[mode])
+        try:
+            wd, ht = (int(x) for x in str(self.win.settings.value(f"mini/size_{mode}", "")).split("x"))
+        except ValueError:
+            wd, ht = self.SIZES[mode]
+        scr = (self.screen() or QGuiApplication.primaryScreen()).availableGeometry()
+        self.resize(max(self.MIN[mode][0], min(wd, scr.width())), max(self.MIN[mode][1], min(ht, scr.height())))
+        self.lyrics_reset(); self.lyrics_pos(self._pos)
+
+    def _save_size(self):
+        self.win.settings.setValue(f"mini/size_{self.mode}", f"{self.width()}x{self.height()}")
+
+    def resizeEvent(self, e):
+        super().resizeEvent(e)
+        self._ly_snap = True
+        self._ly_pt = max(10.5, min(26.0, self.height() * 0.041))
+        if self.isVisible():
+            self._size_t.start()
+
+    def hideEvent(self, e):
+        self._hot = self._down = ""; self._seek = None
+        self._an_hover.stop(); self._k = 0.0
+        super().hideEvent(e)
+
+    # ── Schnittstelle wie bei der schmalen Leiste ─────────────────────────
+    def refresh_style(self):
+        self._key = None
+        self.refresh()
+
+    def refresh(self):
+        w = self.win
+        self._track = t = w.cur["t"] if w.cur else None
+        self._dur = 0 if t and t.get("stream") else max(0, w.player.duration())
+        self._ly_src = False
+        key = (t.get("cover") or "") if t else ""
+        if key != self._key:
+            first, self._key = self._key is None, key
+            self._cov0, self._bg0 = self._cov.get("pm"), self._bg
+            self._cov = {}
+            try:
+                img = w.covers.get(key, 256).toImage() if key else None
+                self._bg = w._soft_image(img, 72) if img is not None else None
+            except Exception:
+                self._bg = None
+            if not first and self.isVisible():
+                self._an_fade.stop(); self._an_fade.start()
+            else:
+                self._cov0 = self._bg0 = None; self._fade = 1.0
+        self.update()
+
+    def set_pos(self, pos):
+        self._pos = pos
+        if self._seek is None and "seek" in self._hits:
+            self.update(self._hits["seek"].toAlignedRect().adjusted(-8, -4, 8, 22))
+
+    # ── Zeichnen ──────────────────────────────────────────────────────────
+    def _cover_pm(self, side):
+        """Cover in genau der gezeigten Größe (sauber verkleinert), nur neu gerechnet, wenn sich etwas ändert."""
+        dpr = self.devicePixelRatioF(); px = max(16, int(round(side * dpr)))
+        if self._cov.get("px") != px:
+            src = self.win.covers.get(self._key or "", 256 if px <= 256 else 640 if px <= 640 else 1000)
+            pm = src.scaled(px, px, Qt.KeepAspectRatioByExpanding, Qt.SmoothTransformation)
+            pm = pm.copy((pm.width() - px) // 2, (pm.height() - px) // 2, px, px)
+            pm.setDevicePixelRatio(dpr)
+            self._cov = {"px": px, "pm": pm}
+        return self._cov["pm"]
+
+    def _fonts(self):
+        k = max(0.0, min(1.0, (min(self.width() / (2.3 if self.mode == "lyrics" else 1.0), self.height()) - 200) / 260))
+        f1 = QFont(self.font()); f1.setPointSizeF(10.5 + 4.5 * k); f1.setWeight(QFont.DemiBold)
+        f2 = QFont(self.font()); f2.setPointSizeF(9 + 2 * k)
+        f3 = QFont(self.font()); f3.setPointSizeF(8.5 + k)
+        return f1, f2, f3
+
+    def _layout(self):
+        """Rechtecke für Cover, Texte, Balken und Songtext."""
+        W, H = self.width(), self.height()
+        f1, f2, f3 = self._fonts()
+        h1, h2, h3 = (QFontMetrics(f).height() for f in (f1, f2, f3))
+        gap = max(8, int(H * 0.035))
+        block = gap + h1 + 2 + h2 + gap + 4 + 4 + h3              # Titel, Interpret, Balken, Zeiten
+        if self.mode == "lyrics":
+            pad = max(18, int(W * 0.05))
+            side = int(min(W * 0.32, H - 2 * max(14, pad * 0.6) - block))
+            x, y = pad, int((H - side - block) / 2) + 4
+            lx = x + side + max(24, int(W * 0.07))
+            top = max(36, int(H * 0.11))
+            ly = QRect(lx, top, W - lx - pad, H - top - max(26, int(H * 0.09)))
+        else:
+            pad = max(16, int(W * 0.13))
+            top = max(34, int(H * 0.09))
+            side = int(min(W - 2 * pad, H - top - block - 12))
+            x, y = (W - side) // 2, max(top, int((H - side - block) / 2))
+            ly = None
+        cov = QRect(x, y, side, side)
+        tx, tw = (x, side) if self.mode == "lyrics" else (pad, W - 2 * pad)
+        y1 = cov.bottom() + 1 + gap
+        return {"cover": cov, "f": (f1, f2, f3), "title": QRect(tx, y1, tw, h1), "sub": QRect(tx, y1 + h1 + 2, tw, h2),
+                "bar": QRect(x, y1 + h1 + 2 + h2 + gap, side, 4), "times": QRect(x, y1 + h1 + h2 + gap + 11, side, h3),
+                "lyrics": ly}
+
+    @staticmethod
+    def _crop(img, r):
+        iw, ih, ta = img.width(), img.height(), r.width() / max(1.0, r.height())
+        if iw / ih > ta:
+            return QRectF((iw - ih * ta) / 2, 0, ih * ta, ih)
+        return QRectF(0, (ih - iw / ta) / 2, iw, iw / ta)
+
+    def paintEvent(self, e):
+        p = QPainter(self); p.setRenderHints(QPainter.Antialiasing | QPainter.SmoothPixmapTransform)
+        full = QRectF(self.rect()).adjusted(.5, .5, -.5, -.5)
+        clip = QPainterPath(); clip.addRoundedRect(full, 12, 12)
+        p.save(); p.setClipPath(clip)
+        p.fillRect(full, mix(QColor("#101216"), T.accent, 0.22))                  # ohne Cover: dunkler Akzentton
+        for img, o in ((self._bg0, 1.0 - self._fade), (self._bg, self._fade if self._bg0 is not None else 1.0)):
+            if img is not None and o > 0:
+                p.setOpacity(1.0 if img is self._bg0 else o); p.drawImage(full, img, self._crop(img, full))
+        p.setOpacity(1.0)
+        g = QLinearGradient(0, 0, 0, full.height())
+        g.setColorAt(0, QColor(0, 0, 0, 120)); g.setColorAt(0.65, QColor(0, 0, 0, 135)); g.setColorAt(1, QColor(0, 0, 0, 185))
+        p.fillRect(full, g); p.restore()
+        p.setPen(QPen(QColor(255, 255, 255, 45), 1)); p.setBrush(Qt.NoBrush); p.drawPath(clip)
+        L = self._L = self._layout()
+        self._hits = {}
+        k = self._k
+        # Cover
+        c = L["cover"]
+        cp = QPainterPath(); cp.addRoundedRect(QRectF(c), max(5, c.width() * 0.035), max(5, c.width() * 0.035))
+        p.save(); p.setClipPath(cp)
+        pm = self._cover_pm(c.width())
+        if self._cov0 is not None and self._fade < 1.0:
+            p.drawPixmap(c, self._cov0); p.setOpacity(self._fade)
+        p.drawPixmap(c, pm); p.setOpacity(1.0)
+        if k > 0:
+            p.fillRect(c, QColor(0, 0, 0, int(115 * k)))
+        p.restore()
+        # Titel, Interpret, Fortschritt
+        t, (f1, f2, f3) = self._track, L["f"]
+        sub = ""
+        if t:
+            sub = (self.win.stream_title or tr_("Internetradio")) if t.get("stream") else artist_album(t)
+        for r, f, a, txt in ((L["title"], f1, 255, disp(t["title"]) if t else tr_("Keine Wiedergabe")),
+                             (L["sub"], f2, 185, self._note or sub)):
+            p.setFont(f); p.setPen(QColor(255, 255, 255, a))
+            p.drawText(r, Qt.AlignHCenter | Qt.AlignVCenter, QFontMetrics(f).elidedText(txt, Qt.ElideRight, r.width()))
+        if self._dur > 0:
+            b = QRectF(L["bar"])
+            frac = max(0.0, min(1.0, self._seek if self._seek is not None else self._pos / self._dur))
+            p.setPen(Qt.NoPen); p.setBrush(QColor(255, 255, 255, 60)); p.drawRoundedRect(b, 2, 2)
+            p.setBrush(T.accent); p.drawRoundedRect(QRectF(b.x(), b.y(), max(4.0, b.width() * frac), b.height()), 2, 2)
+            self._hits["seek"] = b.adjusted(0, -8, 0, 8)
+            if k > 0:
+                p.setOpacity(k)
+                p.setBrush(QColor("white")); p.drawEllipse(QPointF(b.x() + b.width() * frac, b.center().y()), 5.5, 5.5)
+                p.setFont(f3); p.setPen(QColor(255, 255, 255, 200))
+                p.drawText(L["times"], Qt.AlignLeft | Qt.AlignVCenter, fmt_time(frac * self._dur / 1000))
+                p.drawText(L["times"], Qt.AlignRight | Qt.AlignVCenter, fmt_time(self._dur / 1000))
+                p.setOpacity(1.0)
+        # Songtext
+        self._ly_area = L["lyrics"]
+        if self._ly_area is not None and (not t or t.get("stream")):
+            self._ly_hits = []                                      # nichts zu suchen: Fläche bleibt ruhig
+        elif self._ly_area is not None and self._ly_area.width() > 60 and e.rect().intersects(self._ly_area):
+            self._ly_hits = []
+            self._ly_src = k > 0.5
+            self._paint_lyrics(p, self._ly_area, False)
+        elif self._ly_area is None:
+            self._ly_hits = []
+        self._paint_controls(p, c, k)
+
+    def _paint_controls(self, p, c, k):
+        big = max(34.0, min(64.0, c.width() * 0.235)); small = max(24.0, big * 0.62); off = big * 0.5 + small * 0.85
+        m = QPointF(c.x() + c.width() / 2, c.y() + c.height() / 2)
+        self._hits["play"] = QRectF(m.x() - big / 2, m.y() - big / 2, big, big)
+        self._hits["prev"] = QRectF(m.x() - off - small / 2, m.y() - small / 2, small, small)
+        self._hits["next"] = QRectF(m.x() + off - small / 2, m.y() - small / 2, small, small)
+        x = self.width() - 12
+        for name in ("close", "full", "text"):
+            if name == "text" and not self.win.feat("lyrics"):
+                continue
+            x -= 28; self._hits[name] = QRectF(x, 9, 26, 26)
+        if k <= 0:
+            return
+        p.save(); p.setOpacity(k)
+        r = self._hits["play"]
+        acc = QColor(T.accent)
+        p.setPen(Qt.NoPen); p.setBrush(acc.darker(118) if self._down == "play" else acc.lighter(114) if self._hot == "play" else acc)
+        p.drawEllipse(r); p.setBrush(T.on_acc)
+        u = big / 46.0
+        if self.win.player.playbackState() == QMediaPlayer.PlayingState:
+            p.drawRect(QRectF(m.x() - 6.5 * u, m.y() - 7.5 * u, 4.5 * u, 15 * u))
+            p.drawRect(QRectF(m.x() + 2 * u, m.y() - 7.5 * u, 4.5 * u, 15 * u))
+        else:
+            p.drawPolygon(QPolygonF([QPointF(m.x() - 4.5 * u, m.y() - 8.5 * u), QPointF(m.x() + 8.5 * u, m.y()),
+                                     QPointF(m.x() - 4.5 * u, m.y() + 8.5 * u)]))
+        icons = {"prev": "prev", "next": "next", "text": "lyrics", "full": "nowplaying", "close": "close"}
+        for name, icon in icons.items():
+            r = self._hits.get(name)
+            if r is None:
+                continue
+            if self._hot == name or name not in ("prev", "next"):
+                p.setBrush(QColor(255, 255, 255, 45) if self._hot == name else QColor(0, 0, 0, 50))
+                p.drawRoundedRect(r, *((r.width() / 2,) * 2 if name in ("prev", "next") else (5, 5)))
+            n = int(r.width() * (0.72 if name in ("prev", "next") else 0.6))
+            col = QColor(T.accent).lighter(135) if name == "text" and self.mode == "lyrics" else QColor("white")
+            ic = make_icon(icon, n, col)
+            ic.paint(p, QRect(int(r.center().x() - n / 2), int(r.center().y() - n / 2), n, n))
+        p.restore()
+
+    # ── Maus ──────────────────────────────────────────────────────────────
+    TIPS = {"play": "Wiedergabe / Pause", "prev": "Vorheriger Titel", "next": "Nächster Titel", "close": "Schließen",
+            "full": "Zurück zur Vollansicht"}
+
+    def _hit(self, pos):
+        if self._edges(pos):
+            return ""
+        return next((n for n, r in self._hits.items() if r.contains(QPointF(pos))), "")
+
+    def _edges(self, pos, m=6):
+        e = Qt.Edges()
+        if pos.x() < m: e |= Qt.LeftEdge
+        if pos.x() >= self.width() - m: e |= Qt.RightEdge
+        if pos.y() < m: e |= Qt.TopEdge
+        if pos.y() >= self.height() - m: e |= Qt.BottomEdge
+        return e
+
+    def _hover_to(self, on):
+        self._an_hover.stop()
+        self._an_hover.setStartValue(self._k); self._an_hover.setEndValue(1.0 if on else 0.0); self._an_hover.start()
+
+    def enterEvent(self, e):
+        self._hover_to(True); super().enterEvent(e)
+
+    def leaveEvent(self, e):
+        self._hot = ""
+        if self._seek is None:
+            self._hover_to(False)
+        super().leaveEvent(e)
+
+    def _frac(self, x):
+        b = self._L["bar"]
+        return max(0.0, min(1.0, (x - b.x()) / max(1, b.width())))
+
+    def mousePressEvent(self, e):
+        if e.button() != Qt.LeftButton:
+            return super().mousePressEvent(e)
+        pos = e.position().toPoint()
+        ed = self._edges(pos)
+        if ed and self.windowHandle():
+            self.windowHandle().startSystemResize(ed)
+            return
+        self._down = self._hit(pos)
+        if self._down == "seek":
+            self._seek = self._frac(pos.x())
+        elif not self._down and not self._ly_click(e) and self.windowHandle():
+            self.__dict__.setdefault("_mover", SystemMoveStarter()).press(self.windowHandle(), e.globalPosition(), self)
+        self.update()
+
+    def mouseMoveEvent(self, e):
+        pos = e.position().toPoint()
+        if self._seek is not None:
+            self._seek = self._frac(pos.x()); self.update()
+            return
+        if e.buttons() & Qt.LeftButton:
+            if not self._down and self.windowHandle() and "_mover" in self.__dict__:
+                self._mover.move(self.windowHandle(), e.globalPosition())
+            return
+        hot, ed = self._hit(pos), self._edges(pos)
+        if hot != self._hot:
+            self._hot = hot; self.update()
+        Lf, Rt, Tp, Bt = Qt.LeftEdge, Qt.RightEdge, Qt.TopEdge, Qt.BottomEdge
+        cur = (Qt.SizeFDiagCursor if ed in (Lf | Tp, Rt | Bt) else Qt.SizeBDiagCursor if ed in (Rt | Tp, Lf | Bt)
+               else Qt.SizeHorCursor if ed & (Lf | Rt) else Qt.SizeVerCursor if ed & (Tp | Bt)
+               else Qt.PointingHandCursor if hot or self._ly_line_at(pos) is not None else Qt.ArrowCursor)
+        if self.cursor().shape() != cur:
+            self.setCursor(cur)
+
+    def mouseReleaseEvent(self, e):
+        if "_mover" in self.__dict__:
+            self._mover.release()
+        down, self._down = self._down, ""
+        w = self.win
+        if self._seek is not None:
+            v, self._seek = int(self._seek * self._dur), None
+            self._pos = v
+            w._user_seek(v)
+            if not self.rect().contains(e.position().toPoint()):
+                self._hover_to(False)
+        elif down and down == self._hit(e.position().toPoint()):
+            {"play": w.toggle_play, "prev": w.prev_track, "next": w.next_track, "full": w.leave_mini, "close": w.close_mini,
+             "text": lambda: w.set_mini_mode("cover" if self.mode == "lyrics" else "lyrics")}[down]()
+        self.update()
+
+    def mouseDoubleClickEvent(self, e):
+        pos = e.position().toPoint()
+        if e.button() == Qt.LeftButton and not self._hit(pos) and self._ly_line_at(pos) is None:
+            self.win.leave_mini()
+        else:
+            self.mousePressEvent(e)
+
+    def contextMenuEvent(self, e):
+        self.win.mini_menu(e.globalPos())
+
+    def wheelEvent(self, e):
+        """Über dem Songtext scrollen, sonst die Lautstärke ändern."""
+        if self._ly_area is not None and self._ly_area.contains(e.position().toPoint()) and self._ly_wheel(e):
+            return
+        d = e.angleDelta().y()
+        if d:
+            v = self.win.vol
+            v.setValue(v.value() + (5 if d > 0 else -5))
+            self._note = tr_("Lautstärke {0} %").format(v.value()); self._note_t.start(); self.update()
+        e.accept()
+
+    def keyPressEvent(self, e):
+        if e.key() in (Qt.Key_Space, Qt.Key_MediaPlay, Qt.Key_MediaTogglePlayPause):
+            self.win.toggle_play()
+        else:
+            super().keyPressEvent(e)
+
+    def event(self, e):
+        if e.type() == QEvent.ToolTip:
+            n = self._hit(e.pos())
+            txt = (tr_("Songtext ausblenden") if self.mode == "lyrics" else tr_("Songtext anzeigen")) if n == "text" \
+                else tr_(self.TIPS[n]) if n in self.TIPS else ""
+            QToolTip.showText(e.globalPos(), txt, self) if txt else QToolTip.hideText()
+            return True
+        return super().event(e)
+
+    def closeEvent(self, e):
+        if e.spontaneous():                        # Alt+F4: wie der Schließen-Button
+            e.ignore(); QTimer.singleShot(0, self.win.close_mini)
+        else:
+            super().closeEvent(e)
 
 
 NAV_ICON, NAV_KIND, NAV_COUNT = Qt.UserRole + 10, Qt.UserRole + 11, Qt.UserRole + 12
@@ -16590,6 +16981,15 @@ class ThemePage(QWidget):
         self.np_side.currentIndexChanged.connect(
             lambda i: (win.settings.setValue("np/text_side", "left" if i else "right"), win.video.update()))
         form.addRow(tr_("Songtext und Infos"), self.np_side)
+        self.mini_box = QComboBox()
+        for key, label in win.mini_labels():
+            self.mini_box.addItem(label, key)
+        self.mini_box.setCurrentIndex(max(0, self.mini_box.findData(win.mini_mode())))
+        self.mini_box.currentIndexChanged.connect(lambda _i: win.set_mini_mode(self.mini_box.currentData()))
+        form.addRow(tr_("Mini-Player"), self.mini_box)
+        mnh = QLabel(tr_("Im Mini-Player wechselst du die Ansicht auch per Rechtsklick. Die Ansichten mit großem Cover lassen "
+                         "sich am Rand größer und kleiner ziehen."))
+        mnh.setObjectName("hint"); mnh.setWordWrap(True); form.addRow("", mnh)
         form.addRow(QLabel(tr_("<b>Buttons unten rechts</b>")))
         # Buttons unten rechts
         cw = QWidget(); cg = QGridLayout(cw); cg.setContentsMargins(0, 0, 0, 0); cg.setHorizontalSpacing(18)
@@ -18853,7 +19253,8 @@ class MainWindow(QMainWindow):
         splash_step(tr_("Baue die Oberfläche auf …"), 18)
         self._build_ui()
         _start_mark("  · Rest der Oberfläche")
-        self.mini = MiniPlayer(self)
+        self.mini_bar, self.mini_card = MiniPlayer(self), MiniCard(self)
+        self.mini = self.mini_bar                    # die gerade gewählte Variante
         _start_mark("  · Mini-Player")
         splash_step(tr_("Bereite die Wiedergabe vor …"), 32)
         self._build_player()
@@ -19045,7 +19446,7 @@ class MainWindow(QMainWindow):
         if getattr(self, "lyrics_panel", None):
             self.lyrics_panel.refresh_colors()
         if hasattr(self, "mini"):
-            self.mini.refresh_style()
+            self.mini_bar.refresh_style(); self.mini_card.update()
         if hasattr(self, "nav"):
             self.nav.itemDelegate()._icons.clear(); self.nav.viewport().update()
         self._update_corners()
@@ -23566,12 +23967,13 @@ class MainWindow(QMainWindow):
             return False
         return np or not self.settings.value("ui/backdrop_np_only", False, type=bool)
 
-    def _soft_image(self, img):
+    def _soft_image(self, img, blur=None):
         """Bild weichzeichnen: verkleinern (je stärker die Unschärfe, desto kleiner) und in Stufen weich hochziehen.
         Unschärfe 0 % → noch gut erkennbar, 100 % → nur noch Farbflächen."""
         if img is None or img.isNull():
             return None
-        blur = max(0, min(100, self.settings.value("ui/backdrop_blur", 40, type=int)))
+        if blur is None:
+            blur = max(0, min(100, self.settings.value("ui/backdrop_blur", 40, type=int)))
         n = max(8, int(round(8 * 16 ** ((100 - blur) / 100))))          # 128 … 8 Pixel
         s = img.scaled(max(n, 32) * 2, max(n, 32) * 2, Qt.KeepAspectRatioByExpanding, Qt.SmoothTransformation)
         s = s.scaled(n, n, Qt.IgnoreAspectRatio, Qt.SmoothTransformation)
@@ -24686,6 +25088,8 @@ class MainWindow(QMainWindow):
         self._update_lyrics_panel()
 
     def lyrics_reset(self):
+        if getattr(self, "mini_card", None) is not None:
+            self.mini_card.lyrics_reset()
         self.video.lyrics_reset()
         self.lyrics_panel.lyrics_reset()
 
@@ -24706,7 +25110,8 @@ class MainWindow(QMainWindow):
     def load_lyrics(self, t, force=False):
         self._lyrics_tok += 1
         tok = self._lyrics_tok
-        if (not t or not self.lyrics_on or t.get("stream")
+        wanted = self.lyrics_on or (getattr(self, "_mini_shown", False) and self.mini_mode() == "lyrics")
+        if (not t or not wanted or t.get("stream")
                 or Path(str(t.get("path", ""))).suffix.lower() in VIDEO_EXT):
             self.lyrics, self.lyrics_state, self._lyrics_path = None, "", None
             self.video.update()
@@ -24743,6 +25148,7 @@ class MainWindow(QMainWindow):
         if res and res.get("synced"):
             self.video.lyrics_pos(self.player.position())
             self.lyrics_panel.lyrics_pos(self.player.position())
+            self.mini_card.lyrics_pos(self.player.position())
 
     def save_lyrics_lrc(self):
         ly, t = self.lyrics, self.cur["t"] if self.cur else None
@@ -24897,6 +25303,8 @@ class MainWindow(QMainWindow):
                 self.lyrics_panel.lyrics_pos(pos)
         if self.mini.isVisible():
             self.mini.set_pos(pos)
+            if self.lyrics and self.mini is self.mini_card and self.mini_card.mode == "lyrics":
+                self.mini_card.lyrics_pos(pos)
         if getattr(self, "mpris", None) and abs(pos - self.mpris.pos_us / 1000 - (time.monotonic() - self.mpris.pos_time) * 1000 * self.mpris.playing) > 1500:
             self.mpris.set_position(pos)
         d0 = self.player.duration()
@@ -24971,8 +25379,8 @@ class MainWindow(QMainWindow):
             self.mpris.update_all()
 
     def show_window(self):
-        if getattr(self, "mini", None) and self.mini.isVisible():
-            self.mini.hide()
+        if getattr(self, "mini", None):
+            self._mini_hide()
         if self.isHidden() or self.isMinimized():
             self.showMaximized() if self._mini_was_max else self.showNormal()
         self.raise_(); self.activateWindow()
@@ -25022,19 +25430,105 @@ class MainWindow(QMainWindow):
         self.tray.setToolTip(f"{disp(t['title'])} – {disp(t['artist'])}" if t else APP_NAME)
 
     # ── Mini-Player ───────────────────────────────────────────────────────
+    MINI_MODES = ("bar", "lyrics", "cover")
+
+    def mini_mode(self):
+        """Gewählte Variante: „bar“ (schmale Leiste, Standard), „lyrics“ (Cover mit Songtext) oder „cover“."""
+        m = self.settings.value("mini/mode", "bar")
+        if m == "lyrics" and not self.feat("lyrics"):
+            return "cover"
+        return m if m in self.MINI_MODES else "bar"
+
+    def _mini_prepare(self):
+        m = self.mini_mode()
+        self.mini = self.mini_bar if m == "bar" else self.mini_card
+        if m == "bar":
+            self.mini.refresh_style()
+        else:
+            self.mini.set_mode(m)
+        self.mini.refresh(); self.mini.set_pos(self.player.position())
+        if m == "lyrics":
+            self.load_lyrics(self.cur["t"] if self.cur else None)       # auch wenn der Songtext im Player aus ist
+            self.mini.lyrics_reset(); self.mini.lyrics_pos(self.player.position())
+
+    def _mini_place(self, corner=None):
+        """Rechte untere Ecke an die gemerkte Stelle, sonst unten rechts auf den Bildschirm."""
+        if corner is None:
+            try:
+                x, y = (int(v) for v in str(self.settings.value("mini/corner", "")).split(","))
+                corner = QPoint(x, y)
+            except ValueError:
+                pass
+        scr = QGuiApplication.screenAt(corner - QPoint(20, 20)) if corner is not None else None
+        g = (scr or self.screen() or QGuiApplication.primaryScreen()).availableGeometry()
+        if scr is None:
+            corner = QPoint(g.right() - 24, g.bottom() - 24)
+        mw, mh = self.mini.width(), self.mini.height()
+        self.mini.move(max(g.left(), min(corner.x() - mw, g.right() + 1 - mw)),
+                       max(g.top(), min(corner.y() - mh, g.bottom() + 1 - mh)))
+
+    def _mini_remember(self):
+        g = self.mini.geometry()
+        self.settings.setValue("mini/corner", f"{g.x() + g.width()},{g.y() + g.height()}")
+
     def show_mini(self):
         if self._fs:
             self.toggle_fullscreen()
         self._mini_was_max = self.isMaximized()
-        self.mini.refresh_style(); self.mini.refresh(); self.mini.set_pos(self.player.position())
-        scr = (self.screen() or QGuiApplication.primaryScreen()).availableGeometry()
-        self.mini.move(scr.right() - self.mini.width() - 24, scr.bottom() - self.mini.height() - 24)
+        self._mini_shown = True                      # load_lyrics fragt danach, bevor das Fenster sichtbar ist
+        self._mini_prepare()
+        self._mini_place()
         self.mini.show()
         self.hide()
 
-    def leave_mini(self):
+    def set_mini_mode(self, mode):
+        """Andere Variante wählen; ist der Mini-Player offen, wechselt er gleich – die rechte untere Ecke bleibt stehen."""
+        if mode not in self.MINI_MODES:
+            return
+        self.settings.setValue("mini/mode", mode)
+        old = self.mini
+        if not old.isVisible():
+            return
+        g = old.geometry(); corner = QPoint(g.x() + g.width(), g.y() + g.height())
+        self._mini_prepare()
+        self._mini_place(corner)
+        self.mini.show()
+        if old is not self.mini:
+            old.hide()
+
+    def mini_menu(self, pos):
+        m = QMenu(self.mini)
+        grp = QActionGroup(m)
+        for key, label in self.mini_labels():
+            a = m.addAction(label); a.setCheckable(True); a.setChecked(key == self.mini_mode()); grp.addAction(a)
+            a.triggered.connect(lambda _=False, k=key: QTimer.singleShot(0, lambda: self.set_mini_mode(k)))
+        m.addSeparator()
+        m.addAction(make_icon("nowplaying", 14), tr_("Zurück zur Vollansicht"), self.leave_mini)
+        m.addAction(make_icon("close", 14), tr_("Schließen"), self.close_mini)
+        m.exec(pos)
+        m.deleteLater()
+
+    def mini_labels(self):
+        out = [("bar", tr_("Schmale Leiste")), ("lyrics", tr_("Cover mit Songtext")), ("cover", tr_("Nur Cover"))]
+        return [x for x in out if x[0] != "lyrics" or self.feat("lyrics")]
+
+    def _mini_hide(self):
+        if self.mini.isVisible():
+            self._mini_remember()
+        self._mini_shown = False
         self.mini.hide()
+
+    def leave_mini(self):
+        self._mini_hide()
         self.show_window()
+
+    def close_mini(self):
+        """Schließen im Mini-Player: dasselbe wie der Schließen-Button am Hauptfenster (beenden oder Systemleiste)."""
+        self._mini_hide()
+        if self.close_action() != "quit" and getattr(self, "tray", None) and self.tray.isVisible():
+            self.close()
+        else:                                        # das Hauptfenster ist versteckt, Qt beendet dann nicht von selbst
+            self.quit_app("Mini-Player geschlossen")
 
     # ── Tonspuren und Untertitel ──────────────────────────────────────────
     @staticmethod
@@ -25622,7 +26116,10 @@ class MainWindow(QMainWindow):
             import inspect
             caller = inspect.stack()[1].function if len(inspect.stack()) > 1 else "?"
             self._quit_why = f"Beenden aus NeoNote ({caller})"
+        hidden = self.isHidden()
         self.close()
+        if hidden:                       # Mini-Player oder Systemleiste: ohne sichtbares Fenster beendet Qt nicht von selbst
+            QApplication.instance().quit()
 
     def restart_app(self):
         """Neustart (z. B. nach dem mpv-Download): neue Instanz wartet, bis diese beendet ist."""
@@ -25870,7 +26367,8 @@ class MainWindow(QMainWindow):
             self.settings.setValue("window/closed_in_np", in_np)
         self.hide()
         QApplication.processEvents()
-        self.mini.close()
+        self._mini_hide()
+        self.mini_bar.close(); self.mini_card.close()
         if getattr(self, "_log_dlg", None) is not None:
             self._log_dlg.close()
         if getattr(self, "tray", None):

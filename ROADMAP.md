@@ -69,7 +69,7 @@ Planned ideas for upcoming versions. The focus is on **Linux** (KDE Plasma). The
 - [x] **Settings inside the player** – a page in the main window instead of a separate one, with tabs at the top, one card per setting and switches instead of check boxes
 - [x] **“Sound” tab** – equalizer, equal loudness (ReplayGain), output device and speed in one place; the small equalizer window stays for quick access
 - [x] **Collapsible navigation** – optionally only a narrow bar with icons on the left
-- [ ] **Mini player variants** – besides today's slim bar: a large cover with lyrics next to it, in the colors of the cover, or just the cover
+- [x] **Mini player variants** – besides today's slim bar: a large cover with lyrics next to it, in the colors of the cover, or just the cover
 - [x] **Covers from Windows Media Player** – recognize its `AlbumArt_{…}.jpg` pictures by the album ID in the music files, so every track gets the right cover even in folders with many albums
 
 ## Easier to install (independent of the version)
@@ -177,7 +177,7 @@ Geplante Ideen für kommende Versionen. Der Schwerpunkt liegt auf **Linux** (KDE
 - [x] **Einstellungen im Player** – als Seite im Hauptfenster statt in einem eigenen Fenster, mit Reitern oben, einer Karte je Einstellung und Schaltern statt Häkchen
 - [x] **Reiter „Klang“** – Equalizer, gleiche Lautstärke (ReplayGain), Ausgabegerät und Geschwindigkeit an einem Ort; das kleine Equalizer-Fenster bleibt für den schnellen Zugriff
 - [x] **Einklappbare Navigation** – auf Wunsch links nur eine schmale Leiste mit Symbolen
-- [ ] **Mini-Player-Varianten** – neben der heutigen schmalen Leiste: großes Cover mit Songtext daneben in den Farben des Covers, oder nur das Cover
+- [x] **Mini-Player-Varianten** – neben der heutigen schmalen Leiste: großes Cover mit Songtext daneben in den Farben des Covers, oder nur das Cover
 - [x] **Cover vom Windows Media Player** – dessen Bilder `AlbumArt_{…}.jpg` über die Albumkennung in den Musikdateien zuordnen, damit auch in Ordnern mit vielen Alben jeder Titel das richtige Cover bekommt
 
 ## Einfacher installieren (unabhängig von der Version)

@@ -1263,5 +1263,11 @@
  "Die Grafikkarte entlastet den Prozessor und spart bei 4K- und HEVC-Videos viel Strom. Ruckelt ein Video, bleibt das Bild schwarz oder stimmen die Farben nicht, stell hier „Nur Prozessor“ ein oder schalte die Option darunter aus. Bei Videos über mpv wirkt die Änderung ab dem nächsten Video, sonst nach einem Neustart von NeoNote.": "Ekran kartı 4K ve HEVC videolarda işlemcinin yükünü alır ve çok enerji tasarrufu sağlar. Bir video takılırsa, görüntü siyah kalırsa veya renkler yanlışsa burada «Yalnızca CPU»yu seçin ya da aşağıdaki seçeneği kapatın. mpv üzerinden videolarda değişiklik bir sonraki videodan itibaren, aksi halde NeoNote yeniden başlatıldıktan sonra geçerli olur.",
  "Der Equalizer braucht mpv. Unter Einstellungen → Klang kann NeoNote es herunterladen.": "Ekolayzer için mpv gerekli. NeoNote bunu Ayarlar → Ses altında indirebilir.",
  "Diese Ordner aus der Bibliothek entfernen?": "Bu klasörler kitaplıktan kaldırılsın mı?",
- "Deine Dateien bleiben erhalten.": "Dosyaların silinmez."
+ "Deine Dateien bleiben erhalten.": "Dosyaların silinmez.",
+ "Cover mit Songtext": "Kapak ve şarkı sözü",
+ "Nur Cover": "Yalnızca kapak",
+ "Schmale Leiste": "İnce çubuk",
+ "Songtext ausblenden": "Şarkı sözünü gizle",
+ "Lautstärke {0} %": "Ses %{0}",
+ "Im Mini-Player wechselst du die Ansicht auch per Rechtsklick. Die Ansichten mit großem Cover lassen sich am Rand größer und kleiner ziehen.": "Mini oynatıcıda görünümü sağ tıklayarak da değiştirebilirsin. Büyük kapaklı görünümler kenarından çekilerek büyütülüp küçültülebilir."
 }

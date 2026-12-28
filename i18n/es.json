@@ -1263,5 +1263,11 @@
  "Die Grafikkarte entlastet den Prozessor und spart bei 4K- und HEVC-Videos viel Strom. Ruckelt ein Video, bleibt das Bild schwarz oder stimmen die Farben nicht, stell hier „Nur Prozessor“ ein oder schalte die Option darunter aus. Bei Videos über mpv wirkt die Änderung ab dem nächsten Video, sonst nach einem Neustart von NeoNote.": "La tarjeta gráfica descarga a la CPU y ahorra mucha energía con vídeos 4K y HEVC. Si un vídeo da tirones, la imagen se queda en negro o los colores son incorrectos, elige aquí «Solo CPU» o desactiva la opción de abajo. Con vídeos en mpv, el cambio se aplica desde el siguiente vídeo; si no, después de reiniciar NeoNote.",
  "Der Equalizer braucht mpv. Unter Einstellungen → Klang kann NeoNote es herunterladen.": "El ecualizador necesita mpv. NeoNote puede descargarlo en Ajustes → Sonido.",
  "Diese Ordner aus der Bibliothek entfernen?": "¿Quitar estas carpetas de la biblioteca?",
- "Deine Dateien bleiben erhalten.": "Tus archivos se conservan."
+ "Deine Dateien bleiben erhalten.": "Tus archivos se conservan.",
+ "Cover mit Songtext": "Carátula con letra",
+ "Nur Cover": "Solo carátula",
+ "Schmale Leiste": "Barra estrecha",
+ "Songtext ausblenden": "Ocultar letra",
+ "Lautstärke {0} %": "Volumen {0} %",
+ "Im Mini-Player wechselst du die Ansicht auch per Rechtsklick. Die Ansichten mit großem Cover lassen sich am Rand größer und kleiner ziehen.": "En el minirreproductor también puedes cambiar de vista con clic derecho. Las vistas con carátula grande se pueden ampliar o reducir arrastrando el borde."
 }
