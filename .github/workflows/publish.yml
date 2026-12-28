@@ -16,6 +16,7 @@ jobs:
       version: ${{ steps.meta.outputs.version }}
       commit: ${{ steps.meta.outputs.commit }}
       prerelease: ${{ steps.meta.outputs.prerelease }}
+      flatpak: ${{ steps.rel.outputs.flatpak }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -26,12 +27,16 @@ jobs:
           echo "commit=$(tr -d '[:space:]' < commit.txt)" >> "$GITHUB_OUTPUT"
           if [ -e prerelease ]; then echo "prerelease=true" >> "$GITHUB_OUTPUT"; else echo "prerelease=false" >> "$GITHUB_OUTPUT"; fi
       - name: Release anlegen oder aktualisieren
+        id: rel
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -e
           VER=$(tr -d '[:space:]' < version.txt)
           TAG="v$VER"
+          # Flatpak nur bauen, wenn es an der Release noch fehlt (sonst Zähler auf 0 und ein leeres Update für alle)
+          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json assets --jq '.assets[].name' 2>/dev/null | grep -qx "NeoNote-$VER-x86_64.flatpak"; then
+            echo "flatpak=false" >> "$GITHUB_OUTPUT"; else echo "flatpak=true" >> "$GITHUB_OUTPUT"; fi
           TITLE="NeoNote Media Player $VER"
           if [ -e prerelease ]; then
             TITLE="NeoNote Media Player $VER (Beta)"; KIND="--prerelease --latest=false"
@@ -40,7 +45,15 @@ jobs:
           fi
           if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
             gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" --title "$TITLE" --notes-file notes.md $KIND
-            gh release upload "$TAG" files/* --repo "$GITHUB_REPOSITORY" --clobber
+            # Nur neue oder geänderte Dateien hochladen: Ersetzen setzt den Download-Zähler der Datei auf 0
+            gh api "repos/$GITHUB_REPOSITORY/releases/tags/$TAG" --jq '.assets[]|"\(.name) \(.digest)"' > /tmp/online.txt
+            for f in files/*; do
+              if grep -qxF "$(basename "$f") sha256:$(sha256sum "$f" | cut -d' ' -f1)" /tmp/online.txt; then
+                echo "unverändert: $f"
+              else
+                gh release upload "$TAG" "$f" --repo "$GITHUB_REPOSITORY" --clobber
+              fi
+            done
             # Anhänge, die nicht mehr zu dieser Release gehören, entfernen (das Flatpak hängt der nächste Schritt an)
             for a in $(gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json assets --jq '.assets[].name'); do
               case "$a" in *.flatpak) continue ;; esac
@@ -53,6 +66,7 @@ jobs:
 
   flatpak:
     needs: publish
+    if: needs.publish.outputs.flatpak == 'true'
     # Jede Version (auch Betas) als Flatpak: Bündel an der Release plus eigenes Repository für automatische Updates.
     # Stabile Versionen landen im Zweig „stable“, Betas in „beta“ – wer die Beta installiert, bekommt Beta-Updates.
     runs-on: ubuntu-latest
