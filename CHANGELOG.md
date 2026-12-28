@@ -12,6 +12,7 @@
 - **Covers from Windows Media Player:** its `AlbumArt_{…}.jpg` pictures are matched by the album ID in the music files. Even in folders with many albums, every track gets the right cover. Covers mixed up by earlier versions are corrected once in the background.
 - **Rename after searching several albums:** the result window now offers to rename and organize the files right away, with a preview.
 - **New pattern for renaming:** folder “Artist - Album”, files “No. - Artist - Title”.
+- **More synced lyrics:** when LRCLIB first returns plain lyrics, NeoNote now also looks for a version with timestamps. If there is none, the mini player highlights the approximate position.
 
 ### Bug fixes
 - **MP4 videos without tags** no longer show “Unknown artist”.

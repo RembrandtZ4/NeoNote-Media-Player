@@ -2512,11 +2512,17 @@ def lrclib_lookup(t):
 
     hit = get("get", artist_name=artist, track_name=title, album_name=album, duration=int(round(dur)) or None)
     res = usable(hit)
-    if res:
+    if res and not res.get("plain"):
         return res
-    hits = get("search", artist_name=artist, track_name=title) or []
+    first = res                                       # Treffer ohne Zeitangaben: erst nach einer Fassung mit Zeiten suchen
+    try:
+        hits = get("search", artist_name=artist, track_name=title) or []
+    except OnlineError:
+        if first:
+            return first
+        raise
     if not isinstance(hits, list):
-        return None
+        return first
     best = []
     for h in hits[:20]:
         hd = float(h.get("duration") or 0)
@@ -2528,9 +2534,9 @@ def lrclib_lookup(t):
     best.sort(key=lambda x: x[:2])
     for *_r, h in best:
         res = usable(h)
-        if res:
+        if res and (res.get("synced") or not first):
             return res
-    return None
+    return first
 
 
 def find_lyrics(t, online=True):
@@ -2575,16 +2581,23 @@ def _find_lyrics_online(t, online):
         if cached.get("none"):
             if time.time() - cached.get("ts", 0) < 14 * 86400 or not online:
                 return None                           # vor Kurzem nichts gefunden: nicht ständig nachfragen
+        elif cached.get("plain") and not cached.get("synced") and cached.get("v", 1) < 2 and online:
+            pass                                      # bis 1.4.1 gemerkter Text ohne Zeiten: einmal gründlicher suchen
         elif cached.get("synced") or cached.get("plain") or cached.get("instrumental"):
             if cached.get("synced"):
                 cached["synced"] = [tuple(x) for x in cached["synced"]]
             return cached
     if not online:
         return None
-    res = lrclib_lookup(t)
+    try:
+        res = lrclib_lookup(t)
+    except OnlineError:
+        if isinstance(cached, dict) and cached.get("plain"):
+            return cached                             # offline: der gemerkte Text ist besser als keiner
+        raise
     try:
         LYRICS_DIR.mkdir(parents=True, exist_ok=True)
-        atomic_write_text(cf, json.dumps({**res, "src": "lrclib"} if res else {"none": True, "ts": int(time.time())},
+        atomic_write_text(cf, json.dumps({**res, "src": "lrclib", "v": 2} if res else {"none": True, "ts": int(time.time())},
                                          ensure_ascii=False), backup=False)
     except Exception:
         pass
@@ -13062,6 +13075,9 @@ class LyricsPainter:
             if hi > lo and dur > 0 and time.monotonic() - self._ly_user > 4.0:
                 frac = min(1.0, max(0.0, (self.win.player.position() - dur * 0.1) / (dur * 0.8)))
                 want = lo + frac * (hi - lo)
+                if self._ly_grade:
+                    g0 = total * min(1.0, max(0.0, (self.win.player.position() / dur - 0.06) / 0.88))
+                    want = min(max(g0 - a.height() * 0.42, lo), hi)
                 if abs(want - self._ly_target) > 0.5:
                     self._ly_target = want
                     if not self._ly_anim.isActive():
@@ -13075,12 +13091,21 @@ class LyricsPainter:
         ip = QPainter(img); ip.setRenderHint(QPainter.Antialiasing); ip.setRenderHint(QPainter.TextAntialiasing)
         ip.setFont(L["font"])
         cur = self._ly_idx
+        guess = None                                       # Text ohne Zeiten: ungefähre Stelle nach dem Liedfortschritt
+        if self._ly_grade and not synced:
+            dur = self.win.player.duration() if hasattr(self.win, "player") else 0
+            if dur > 0:
+                guess = total * min(1.0, max(0.0, (self.win.player.position() / dur - 0.06) / 0.88))
+                soft = QFontMetrics(L["font"]).height() * 1.62
         for i, (y, h, ms, txt) in enumerate(rows):
             top = y - self._ly_scroll
             if top + h < 0 or top > a.height() or not txt:
                 continue
             if synced:
                 alpha = 255 if i == cur else self._ly_dim[1] if i > cur else self._ly_dim[0]
+            elif guess is not None:
+                off = max(0.0, abs(y + h / 2 - guess) / soft - 0.8)      # etwa zwei Zeilen hell, dann weich dunkler
+                alpha = int(255 - 165 * min(1.0, off / 1.8))
             else:
                 alpha = 225
             rr = QRect(0, int(top), a.width(), h)
@@ -13107,6 +13132,8 @@ class LyricsPainter:
         p.drawImage(a.topLeft(), img)
         src = {"lrc": tr_("Songtext aus .lrc-Datei"), "tag": tr_("Songtext aus der Musikdatei"),
                "lrclib": tr_("Songtext von LRCLIB")}.get(ly.get("src"), "")
+        if src and self._ly_grade and not synced:
+            src += " · " + tr_("ohne Zeitangaben, Stelle geschätzt")
         if src and self._ly_src:
             f3 = QFont(self.font()); f3.setPointSizeF(max(7.5, f3.pointSizeF() - 1.5)); p.setFont(f3)
             p.setPen(self._ly_col(95))
