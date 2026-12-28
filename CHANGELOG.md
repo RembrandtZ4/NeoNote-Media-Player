@@ -5,6 +5,7 @@
 ## 1.4.1 (in progress)
 
 ### Improvements
+- “Check library” and the rename preview: long names and paths are no longer cut off, a horizontal scroll bar appears when needed
 - **Update right from the settings:** when a new version is found, “Update now” and “What's new?” appear right below “Check for updates” (Settings ▸ System and About), with progress. Until now they were only in the bar at the top of the main window.
 - **Interface size:** Settings ▸ Appearance ▸ Interface size scales all of NeoNote evenly, from 80 to 150 %, on top of the system's scaling. It applies after a restart. Safe mode always starts at 100 %.
 - **Custom keyboard shortcuts:** ☰ ▸ Keyboard shortcuts… lists all shortcuts and lets you change, remove or reset them. New actions you can assign: stop, volume up and down, mute, shuffle, repeat and settings. Tooltips and menus show your own shortcuts.

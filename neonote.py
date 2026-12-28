@@ -8964,6 +8964,66 @@ class ReviewOverlay(QWidget):
         p.drawLine(QPointF(c.x() + d, c.y() - d), QPointF(c.x() - d, c.y() + d))
 
 
+class PathTree(QTreeWidget):
+    """Liste mit langen Namen und Pfaden: Die Spalten richten sich nach dem Inhalt. Passt nicht alles in die Breite,
+    erscheint unten ein Scrollbalken – abgeschnitten wird nichts."""
+
+    def __init__(self, caps=None):
+        super().__init__()
+        self.caps = caps or {}                 # Spalte → größte Breite beim Einpassen (von Hand geht mehr)
+        self._need = self._height = 0
+        self._busy = False
+        self.setRootIsDecorated(False); self.setUniformRowHeights(True)
+        self.setHorizontalScrollMode(QAbstractItemView.ScrollPerPixel)
+        self.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)       # schaltet _fit_last ein, wenn nötig
+        self.header().setStretchLastSection(False)
+        self.header().sectionResized.connect(lambda i, _o, _n: i < self.columnCount() - 1 and self._fit_last())
+        self.header().sectionHandleDoubleClicked.connect(lambda i: i == self.columnCount() - 1 and self._fit_last())
+
+    def fit(self, height=0):
+        """Nach dem Füllen aufrufen. height: feste Höhe der Liste; der Scrollbalken kommt bei Bedarf dazu."""
+        self._height = height
+        fm, last = self.fontMetrics(), self.columnCount() - 1
+        bold = self.font(); bold.setBold(True); hm = QFontMetrics(bold)
+        wide = [hm.horizontalAdvance(self.headerItem().text(c)) + 26 for c in range(last + 1)]
+        for i in range(self.topLevelItemCount()):
+            it = self.topLevelItem(i)
+            if it.isFirstColumnSpanned():
+                continue
+            for c in range(last + 1):
+                box = 26 if it.data(c, Qt.CheckStateRole) is not None else 0
+                wide[c] = max(wide[c], fm.horizontalAdvance(it.text(c)) + 18 + box)
+        self._need = wide[last]
+        self._busy = True
+        for c in range(last):
+            self.setColumnWidth(c, min(wide[c], self.caps.get(c, wide[c])))
+        self._busy = False
+        self.horizontalScrollBar().setValue(0)
+        self._fit_last()
+
+    def _fit_last(self):
+        if self._busy or not self.columnCount():
+            return
+        self._busy = True
+        last = self.columnCount() - 1
+        rest = self.viewport().width() - sum(self.columnWidth(c) for c in range(last))
+        bar = self._need > rest
+        self.setColumnWidth(last, max(self._need, rest))
+        self.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOn if bar else Qt.ScrollBarAlwaysOff)
+        if self._height:
+            self.setFixedHeight(self._height + (self.horizontalScrollBar().sizeHint().height() if bar else 0))
+        self._busy = False
+
+    def resizeEvent(self, e):
+        super().resizeEvent(e)
+        self._fit_last()
+
+    def scrollTo(self, index, hint=QAbstractItemView.EnsureVisible):
+        x = self.horizontalScrollBar().value()                # beim Anklicken nicht seitlich springen
+        super().scrollTo(index, hint)
+        self.horizontalScrollBar().setValue(x)
+
+
 class CheckPage(QWidget):
     """Ansicht „Bibliothek prüfen“."""
 
@@ -8984,7 +9044,7 @@ class CheckPage(QWidget):
         self.btn_run = QPushButton(tr_("Neu prüfen")); self.btn_run.clicked.connect(self.run)
         head.addWidget(t); head.addSpacing(10); head.addWidget(self.sub); head.addStretch(); head.addWidget(self.btn_run)
         lay.addLayout(head)
-        cards = QHBoxLayout(); cards.setSpacing(10)
+        self.card_grid = cards = QGridLayout(); cards.setSpacing(10)
         self.cards = {}
         for key, label in (("dups", tr_("Doppelte Titel")), ("nocover", tr_("Alben ohne Cover")),
                            ("tags", tr_("Lückenhafte Tags")), ("discs", tr_("CD-Nummern")),
@@ -8994,16 +9054,14 @@ class CheckPage(QWidget):
             b.setText(f"{label}\n–"); b.setMinimumHeight(64)
             b.clicked.connect(lambda _=False, k=key: self._jump(k))
             self.cards[key] = (b, label)
-            cards.addWidget(b, 1)
+        self._card_cols = 0; self._place_cards(5)
         lay.addLayout(cards)
         # doppelte Titel
         self.h_dups = self._section(lay, tr_("Doppelte Titel"),
                                     tr_("Die beste Fassung ist vorausgewählt (verlustfrei, höhere Bitrate, mehr Sterne, "
                                     "öfter gespielt). Häkchen bei allen, die du behalten willst."))
-        self.dups = QTreeWidget(); self.dups.setColumnCount(4)
+        self.dups = PathTree(); self.dups.setColumnCount(4)
         self.dups.setHeaderLabels([tr_("Behalten"), tr_("Qualität"), tr_("Bewertung · gespielt"), tr_("Datei")])
-        self.dups.setRootIsDecorated(False); self.dups.setUniformRowHeights(True)
-        self.dups.setMinimumHeight(220)
         self.box_dups = self._box(lay, self.dups)
         row = QHBoxLayout()
         b1 = QPushButton(tr_("Nicht behaltene ausblenden")); b1.clicked.connect(lambda: self._dups_apply(False))
@@ -9026,9 +9084,8 @@ class CheckPage(QWidget):
         self.h_tags = self._section(lay, tr_("Lückenhafte Tags"),
                                     tr_("Doppelklick zeigt den Titel in seinem Album – dort kannst du die Felder direkt "
                                     "bearbeiten (F2) oder per Rechtsklick online ergänzen."))
-        self.tags = QTreeWidget(); self.tags.setColumnCount(4)
+        self.tags = PathTree({0: 420, 1: 300}); self.tags.setColumnCount(4)
         self.tags.setHeaderLabels([tr_("Titel"), tr_("Interpret"), tr_("Es fehlt"), tr_("Datei")])
-        self.tags.setRootIsDecorated(False); self.tags.setUniformRowHeights(True); self.tags.setMinimumHeight(200)
         self.tags.itemDoubleClicked.connect(self._tag_open)
         self.box_tags = self._box(lay, self.tags)
         row = QHBoxLayout()
@@ -9039,9 +9096,8 @@ class CheckPage(QWidget):
                                      tr_("Einzelne Titel haben eine andere CD-Nummer als der Rest ihres Albums – meist "
                                          "fehlt sie in der Datei, dann gilt CD 1. Sie stehen dadurch an der falschen "
                                          "Stelle. Häkchen bei allen, die angeglichen werden sollen."))
-        self.discs = QTreeWidget(); self.discs.setColumnCount(4)
+        self.discs = PathTree({0: 420, 1: 460}); self.discs.setColumnCount(4)
         self.discs.setHeaderLabels([tr_("Titel"), tr_("Album"), tr_("CD"), tr_("Datei")])
-        self.discs.setRootIsDecorated(False); self.discs.setUniformRowHeights(True)
         self.discs.itemDoubleClicked.connect(self._tag_open)
         self.box_discs = self._box(lay, self.discs)
         row = QHBoxLayout()
@@ -9051,19 +9107,30 @@ class CheckPage(QWidget):
         self.h_missing = self._section(lay, tr_("Fehlende Dateien"),
                                        tr_("Dateien, auf die Bewertungen, Zähler oder Wiedergabelisten verweisen, die es aber "
                                        "nicht mehr gibt. Wurde eine verschoben, findet NeoNote sie oft wieder."))
-        self.missing = QTreeWidget(); self.missing.setColumnCount(3)
+        self.missing = PathTree(); self.missing.setColumnCount(3)
         self.missing.setHeaderLabels([tr_("Datei"), tr_("Benutzt in"), tr_("Neu gefunden")])
-        self.missing.setRootIsDecorated(False); self.missing.setUniformRowHeights(True)
-        self.missing.setMinimumHeight(160)
         self.box_missing = self._box(lay, self.missing)
         row = QHBoxLayout()
         b5 = QPushButton(tr_("Gefundene neu zuordnen")); b5.clicked.connect(self._missing_relink)
         b6 = QPushButton(tr_("Nicht gefundene vergessen")); b6.clicked.connect(self._missing_forget)
         row.addWidget(b5); row.addWidget(b6); row.addStretch(); self.box_missing.layout().addLayout(row)
         lay.addStretch()
-        for tv in (self.dups, self.tags, self.missing):
-            tv.header().setStretchLastSection(True)
         self.th = None
+
+    def _place_cards(self, cols):
+        """Kacheln nebeneinander, in schmalen Fenstern in zwei Reihen."""
+        if cols == self._card_cols:
+            return
+        self._card_cols = cols
+        for i, (b, _l) in enumerate(self.cards.values()):
+            self.card_grid.addWidget(b, i // cols, i % cols)
+        for x in range(5):
+            self.card_grid.setColumnStretch(x, 1 if x < cols else 0)
+
+    def resizeEvent(self, e):
+        super().resizeEvent(e)
+        widest = max(b.sizeHint().width() for b, _l in self.cards.values())
+        self._place_cards(5 if self.width() - 60 >= 5 * widest + 40 else 3)
 
     def _section(self, lay, title, hint):
         lay.addSpacing(10)
@@ -9130,7 +9197,6 @@ class CheckPage(QWidget):
                 it.setData(0, Qt.UserRole, t)
                 it.setToolTip(3, t["path"])
                 self.dups.addTopLevelItem(it)
-        self.dups.resizeColumnToContents(0); self.dups.resizeColumnToContents(1); self.dups.resizeColumnToContents(2)
         self.nocover.clear()
         ph = QIcon(CoverCache.placeholder(96))
         for a in res["nocover"]:
@@ -9140,7 +9206,6 @@ class CheckPage(QWidget):
         for t, miss in res["tags"][:2000]:
             it = QTreeWidgetItem([t["title"], t["artist"], ", ".join(miss), t["path"]])
             it.setData(0, Qt.UserRole, t); self.tags.addTopLevelItem(it)
-        self.tags.resizeColumnToContents(2)
         self.discs.clear()
         for t, new, a in res["discs"]:
             it = QTreeWidgetItem([f"{t.get('track') or ''}  {t['title']}".strip(), f"{disp(a['title'])} · {disp(a['artist'])}",
@@ -9149,21 +9214,15 @@ class CheckPage(QWidget):
             it.setCheckState(0, Qt.Checked)
             it.setData(0, Qt.UserRole, t); it.setData(2, Qt.UserRole, new); it.setToolTip(3, t["path"])
             self.discs.addTopLevelItem(it)
-        fm = self.discs.fontMetrics()                       # Spalten nach Inhalt, aber in vernünftigen Grenzen
-        for col, lo, hi in ((0, 160, 340), (1, 180, 380), (2, 60, 90)):
-            wd = max([fm.horizontalAdvance(self.discs.topLevelItem(i).text(col))
-                      for i in range(min(200, self.discs.topLevelItemCount()))] or [0]) + (48 if col == 0 else 24)
-            self.discs.setColumnWidth(col, max(lo, min(hi, wd)))
         self.missing.clear()
         for pth, where, found in res["missing"]:
             it = QTreeWidgetItem([pth, ", ".join(where), found or tr_("– nicht gefunden –")])
             it.setData(0, Qt.UserRole, (pth, found)); self.missing.addTopLevelItem(it)
-        self.missing.resizeColumnToContents(1)
         for tv in (self.dups, self.tags, self.discs, self.missing):   # so hoch wie nötig, höchstens 360 px
             n = tv.topLevelItemCount()
             if n:                                    # gilt für alle Zeilen – sonst stoßen die Häkchen aneinander
                 tv.topLevelItem(0).setSizeHint(1, QSize(0, 22))
-            tv.setFixedHeight(min(360, tv.header().sizeHint().height() + 6 + n * max(20, tv.sizeHintForRow(0))))
+            tv.fit(min(360, tv.header().sizeHint().height() + 6 + n * max(20, tv.sizeHintForRow(0))))
 
     def _dups_apply(self, trash):
         drop = []
@@ -15971,9 +16030,8 @@ class OrganizeDialog(QDialog):
                       tr_("{trackartist} setzt „Interpret - “ nur ein, wenn er vom Albuminterpreten abweicht (Sampler) "
                           "oder der Titel zu keinem Album gehört."))
         hint.setObjectName("hint"); hint.setWordWrap(True); v.addWidget(hint)
-        self.view = QTreeWidget(); self.view.setColumnCount(2); self.view.setRootIsDecorated(False)
-        self.view.setHeaderLabels([tr_("Bisher"), tr_("Neu")]); self.view.setUniformRowHeights(True)
-        self.view.header().setStretchLastSection(True); self.view.setColumnWidth(0, 380)
+        self.view = PathTree(); self.view.setColumnCount(2)
+        self.view.setHeaderLabels([tr_("Bisher"), tr_("Neu")])
         v.addWidget(self.view, 1)
         self.summary = QLabel(); self.summary.setObjectName("hint"); v.addWidget(self.summary)
         self.rm_empty = QCheckBox(tr_("Leer gewordene Ordner danach entfernen"))
@@ -16029,6 +16087,7 @@ class OrganizeDialog(QDialog):
             if t["path"] == cur:
                 it.setText(1, new + "   " + tr_("(läuft gerade – wird übersprungen)"))
             self.view.addTopLevelItem(it)
+        self.view.fit()
         unchanged = len(self.tracks) - len(pl)
         self.summary.setText(tr_("{0} Dateien werden umbenannt oder verschoben, {1} bleiben unverändert.").format(len(pl), unchanged)
                              + (" " + tr_("(Vorschau zeigt die ersten 500.)") if len(pl) > 500 else ""))
