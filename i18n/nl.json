@@ -1232,5 +1232,6 @@
  "„{0}“ hat jetzt kein Kürzel mehr.": "“{0}” heeft nu geen sneltoets meer.",
  "„{0}“ ist fest vergeben. Bitte ein anderes Kürzel wählen.": "“{0}” is gereserveerd. Kies een andere sneltoets.",
  "Quelle: Wikipedia (CC BY-SA). MusicBrainz ist gerade ausgelastet, weitere Infos folgen später.": "Bron: Wikipedia (CC BY-SA). MusicBrainz is nu overbelast, meer info volgt later.",
- "Infos zum Interpreten sind gerade nicht erreichbar. Beim nächsten Titel versucht NeoNote es wieder.": "Artiestinfo is nu niet beschikbaar. NeoNote probeert het bij het volgende nummer opnieuw."
+ "Infos zum Interpreten sind gerade nicht erreichbar. Beim nächsten Titel versucht NeoNote es wieder.": "Artiestinfo is nu niet beschikbaar. NeoNote probeert het bij het volgende nummer opnieuw.",
+ "Debian-Paket: NeoNote lädt neue Versionen selbst und installiert sie in einem Terminalfenster (dort wird nach deinem Passwort gefragt).": "Debian-pakket: NeoNote downloadt nieuwe versies zelf en installeert ze in een terminalvenster (daar wordt om je wachtwoord gevraagd)."
 }

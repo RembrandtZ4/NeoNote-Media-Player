@@ -9459,6 +9459,26 @@ def arch_package_source():
         return "zip"
 
 
+def deb_package_install():
+    """Linux: aus unserem .deb installiert (Debian, Ubuntu) – dann holt der Updater das neue .deb und gibt es apt."""
+    return (not IS_WIN and not FLATPAK_ID and str(Path(__file__).resolve()).startswith("/usr/share/neonote/")
+            and arch_package_source() == "deb" and shutil.which("apt-get") is not None)
+
+
+def update_cache_dir():
+    """Ablage für geladene Updates. Unter Linux nur für den Nutzer selbst: Das Paket wird mit Administratorrechten
+    installiert, in /tmp könnte es ein anderer Nutzer vorher austauschen."""
+    if IS_WIN:
+        import tempfile
+        d = Path(tempfile.gettempdir()) / "NeoNote-Update"
+        d.mkdir(parents=True, exist_ok=True)
+        return d
+    d = Path(os.environ.get("XDG_CACHE_HOME") or Path.home() / ".cache") / "neonote-update"
+    d.mkdir(parents=True, exist_ok=True)
+    d.chmod(0o700)
+    return d
+
+
 def linux_terminal(script):
     """Befehl für ein Terminalfenster, das „script“ (bash) ausführt – None, wenn keins gefunden wird."""
     cands = []
@@ -9474,12 +9494,33 @@ def linux_terminal(script):
     return None
 
 
-def linux_run_update(zip_path, version):
-    """Arch-Zip entpacken und install.sh in einem Terminal ausführen (makepkg fragt dort nach dem Passwort).
-    Danach startet das Skript NeoNote neu."""
+def linux_run_update(package, version):
+    """Update in einem Terminal installieren (dort wird nach dem Passwort gefragt), danach startet NeoNote neu."""
+    q = shlex.quote
+    if deb_package_install():
+        cmd = f"apt-get install -y {q(str(package))}"
+        cmd = (f"pkexec {cmd}" if shutil.which("pkexec") else f"sudo {cmd}" if shutil.which("sudo")
+               else f"su -c {q(cmd)}")
+        by_hand = f"sudo apt install {q(str(package))}"
+    else:
+        inst = unpack_arch_zip(package, version)
+        cmd, by_hand = f"cd {q(str(inst.parent))} && ./install.sh", str(inst)
+    title = tr_("NeoNote wird auf {0} aktualisiert").format(version)
+    fail = tr_("Das Update hat nicht geklappt. Enter schließt dieses Fenster.")
+    ok = tr_("Fertig – NeoNote startet neu.")
+    script = (f"printf '\\033]0;%s\\007' {q(title)}; echo {q(title)}; echo; {cmd} && "
+              f"{{ echo; echo {q(ok)}; neonote --quit >/dev/null 2>&1; "
+              f"setsid -f neonote --restart >/dev/null 2>&1; sleep 1.5; exit 0; }}; echo; read -r -p {q(fail)} _")
+    term = linux_terminal(script)
+    if not term:
+        raise RuntimeError(tr_("Kein Terminal gefunden. Bitte von Hand ausführen: {0}").format(by_hand))
+    subprocess.Popen(term, start_new_session=True)
+
+
+def unpack_arch_zip(zip_path, version):
+    """Arch-Zip entpacken → Pfad zu install.sh (die baut und installiert mit makepkg)."""
     import zipfile
-    base = Path(os.environ.get("XDG_CACHE_HOME") or Path.home() / ".cache") / "neonote-update"
-    target = base / version
+    target = update_cache_dir() / version
     if target.exists():
         shutil.rmtree(target, ignore_errors=True)
     target.mkdir(parents=True, exist_ok=True)
@@ -9493,17 +9534,7 @@ def linux_run_update(zip_path, version):
     if not inst.exists():
         raise FileNotFoundError("install.sh")
     inst.chmod(0o755)
-    q = shlex.quote
-    title = tr_("NeoNote wird auf {0} aktualisiert").format(version)
-    fail = tr_("Das Update hat nicht geklappt. Enter schließt dieses Fenster.")
-    ok = tr_("Fertig – NeoNote startet neu.")
-    script = (f"printf '\\033]0;%s\\007' {q(title)}; echo {q(title)}; echo; cd {q(str(inst.parent))} && ./install.sh && "
-              f"{{ echo; echo {q(ok)}; neonote --quit >/dev/null 2>&1; "
-              f"setsid -f neonote --restart >/dev/null 2>&1; sleep 1.5; exit 0; }}; echo; read -r -p {q(fail)} _")
-    cmd = linux_terminal(script)
-    if not cmd:
-        raise RuntimeError(tr_("Kein Terminal gefunden. Bitte von Hand ausführen: {0}").format(str(inst)))
-    subprocess.Popen(cmd, start_new_session=True)
+    return inst
 
 
 def installed_by_package():
@@ -9639,7 +9670,7 @@ class UpdateCheck(QThread):
 
 
 class UpdateDownload(QThread):
-    """Lädt den Windows-Installer herunter und prüft Größe und – falls GitHub sie liefert – die SHA-256-Prüfsumme."""
+    """Lädt das Update herunter und prüft Größe und – falls GitHub sie liefert – die SHA-256-Prüfsumme."""
     progress = Signal(int, int)
     done = Signal(str)
     failed = Signal(str)
@@ -9649,13 +9680,10 @@ class UpdateDownload(QThread):
         self.url, self.name, self.size, self.digest = url, name, size, digest
 
     def run(self):
-        import tempfile
         try:
             if not self.url.startswith("https://github.com/") and not self.url.startswith("https://objects.githubusercontent.com/"):
                 raise ValueError("unexpected download address")
-            d = Path(tempfile.gettempdir()) / "NeoNote-Update"
-            d.mkdir(parents=True, exist_ok=True)
-            out = d / os.path.basename(self.name)
+            out = update_cache_dir() / os.path.basename(self.name)
             part = out.with_suffix(out.suffix + ".part")
             h = hashlib.sha256()
             req = urllib.request.Request(self.url, headers={"User-Agent": f"{APP_NAME}/{APP_VERSION}"})
@@ -16859,6 +16887,8 @@ class SettingsDialog(QDialog):
                     if arch_package_install() and arch_package_source() == "aur" else
                     tr_("Arch-Paket: NeoNote lädt neue Versionen selbst und installiert sie in einem Terminalfenster "
                         "(dort wird nach deinem Passwort gefragt).") if arch_package_install() else
+                    tr_("Debian-Paket: NeoNote lädt neue Versionen selbst und installiert sie in einem Terminalfenster "
+                        "(dort wird nach deinem Passwort gefragt).") if deb_package_install() else
                     tr_("NeoNote zeigt neue Versionen nur an. Aktualisiert wird über die Paketverwaltung (z. B. „yay -Syu“ oder Discover)."))
         uh.setObjectName("hint"); uh.setWordWrap(True); sv.addWidget(uh)
         sv.addSpacing(8)
@@ -24360,14 +24390,17 @@ class MainWindow(QMainWindow):
         th.start()
 
     def _update_can_install(self, info):
-        """Kann NeoNote das Update selbst installieren? Windows-Installer oder Arch-Zip.
+        """Kann NeoNote das Update selbst installieren? Windows-Installer, Arch-Zip oder .deb.
         Aus dem AUR installiert: reguläre Versionen kommen per yay, Testversionen (nur als Zip) holt NeoNote selbst."""
         if arch_package_install() and arch_package_source() == "aur" and not is_beta(info["version"]):
             return False
-        return bool(((IS_WIN and getattr(sys, "frozen", False)) or arch_package_install())
+        return bool(((IS_WIN and getattr(sys, "frozen", False)) or arch_package_install() or deb_package_install())
                     and self._update_asset(info)[0])
 
     def _update_asset(self, info):
+        if deb_package_install():
+            name = f"neonote_{info['version']}_all.deb"
+            return (name, info["assets"][name]) if name in info["assets"] else (None, None)
         if not IS_WIN:                                 # Arch-Paket: die Zip der Release
             name = f"neonote-{info['version']}-linux-arch.zip"
             if name in info["assets"]:
@@ -24423,7 +24456,7 @@ class MainWindow(QMainWindow):
         can_install = self._update_can_install(info)
         if can_install:
             self.update_go.setText(tr_("Jetzt aktualisieren")); self.update_go.show()
-        elif not IS_WIN and installed_by_package():
+        elif not IS_WIN and installed_by_package() and not deb_package_install():
             self.update_go.hide()
         else:
             self.update_go.setText(tr_("Zur Downloadseite")); self.update_go.show()
@@ -24431,7 +24464,7 @@ class MainWindow(QMainWindow):
             self._update_ready()
         else:
             msg = tr_("NeoNote {0} ist verfügbar.").format(info["version"])
-            if not IS_WIN and installed_by_package() and not can_install:
+            if not IS_WIN and installed_by_package() and not can_install and not deb_package_install():
                 msg += " " + (tr_("Aktualisieren über Discover oder „flatpak update“.") if FLATPAK_ID else
                               tr_("Aktualisieren über die Paketverwaltung (z. B. „yay -Syu“)."))
             self.update_lbl.setText(msg)

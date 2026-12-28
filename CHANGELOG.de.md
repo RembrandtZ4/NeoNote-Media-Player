@@ -2,6 +2,11 @@
 
 🇬🇧 [English](CHANGELOG.md) | 🇩🇪 **Deutsch**
 
+## 1.4.2 (in Arbeit)
+
+### Neue Funktionen
+- **.deb-Paket** für Debian 13 und Ubuntu ab 24.10. So installiert, lädt NeoNote neue Versionen selbst und installiert sie auf Wunsch.
+
 ## 1.4.1 – 28.12.2026
 
 ### Verbesserungen

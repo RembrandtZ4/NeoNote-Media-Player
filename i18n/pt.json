@@ -1232,5 +1232,6 @@
  "„{0}“ hat jetzt kein Kürzel mehr.": "“{0}” não tem mais atalho.",
  "„{0}“ ist fest vergeben. Bitte ein anderes Kürzel wählen.": "“{0}” é reservado. Escolha outro atalho.",
  "Quelle: Wikipedia (CC BY-SA). MusicBrainz ist gerade ausgelastet, weitere Infos folgen später.": "Fonte: Wikipédia (CC BY-SA). O MusicBrainz está sobrecarregado agora; mais informações virão depois.",
- "Infos zum Interpreten sind gerade nicht erreichbar. Beim nächsten Titel versucht NeoNote es wieder.": "As informações do artista não estão disponíveis agora. O NeoNote tentará de novo na próxima faixa."
+ "Infos zum Interpreten sind gerade nicht erreichbar. Beim nächsten Titel versucht NeoNote es wieder.": "As informações do artista não estão disponíveis agora. O NeoNote tentará de novo na próxima faixa.",
+ "Debian-Paket: NeoNote lädt neue Versionen selbst und installiert sie in einem Terminalfenster (dort wird nach deinem Passwort gefragt).": "Pacote Debian: o NeoNote baixa as novas versões e as instala em uma janela de terminal (lá sua senha será pedida)."
 }
