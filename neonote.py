@@ -2819,8 +2819,8 @@ def fetch_artist_info(name, lang="de"):
     key = hashlib.sha1(f"{_norm(name)}|{lang}".encode()).hexdigest()[:20]
     cf = ARTIST_DIR / f"{key}.json"
     c = read_json_file(cf) if cf.exists() else None
-    # „nichts gefunden“ nur einen Tag merken: ist MusicBrainz überlastet, kommt manchmal eine leere Antwort
-    if isinstance(c, dict) and time.time() - c.get("ts", 0) < (1 if c.get("none") else 30) * 86400:
+    # „nichts gefunden“ und Unvollständiges nur einen Tag merken: ist MusicBrainz überlastet, kommt manchmal eine leere Antwort
+    if isinstance(c, dict) and time.time() - c.get("ts", 0) < (1 if c.get("none") or c.get("partial") else 30) * 86400:
         return c
     try:
         return _fetch_artist_info(name, lang, key, cf)
@@ -2884,7 +2884,7 @@ def _fetch_artist_info(name, lang, key, cf):
                                 pass
                         break
             except Exception:
-                pass
+                info["partial"] = True                          # Wikipedia nicht erreicht: bald wieder versuchen
         try:
             sim = json.loads(http_get(LB_SIMILAR.format(mbid)))
             rows = sim if isinstance(sim, list) else []
@@ -2892,7 +2892,7 @@ def _fetch_artist_info(name, lang, key, cf):
                 rows = [r for blk in rows for r in blk.get("data", [])]
             info["similar"] = [r.get("artist_name") or r.get("name") for r in rows if r.get("artist_name") or r.get("name")][:14]
         except Exception:
-            info["similar"] = []
+            info["similar"] = []; info["partial"] = True
     try:
         ARTIST_DIR.mkdir(parents=True, exist_ok=True)
         atomic_write_text(cf, json.dumps(info, ensure_ascii=False), backup=False)
