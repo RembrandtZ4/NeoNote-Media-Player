@@ -2593,6 +2593,7 @@ def _find_lyrics_online(t, online):
 ORGANIZE_LOG = DATA_DIR / "organize-last.json"
 ORGANIZE_PRESETS = ["{albumartist}/{album}/{track} {trackartist}{title}",
                     "{albumartist}/{album}/{track} {title}",
+                    "{albumartist} - {album}/{track} - {artist} - {title}",
                     "{albumartist}/{year} - {album}/{track} - {title}",
                     "{albumartist}/{album}/{disc}-{track} {title}",
                     "{genre}/{albumartist}/{album}/{track} {title}",
@@ -10258,6 +10259,7 @@ SHORTCUTS = [   # (Kennung, Name, Vorgabe) – einstellbar unter ☰ ▸ Tastenk
     ("open", tr_("Datei öffnen"), "Ctrl+O"),
     ("back", tr_("Eine Ansicht zurück"), "Alt+Left"),
     ("forward", tr_("Eine Ansicht vor"), "Alt+Right"),
+    ("nav", tr_("Navigation links ein-/ausklappen"), "Ctrl+B"),
     ("queue", tr_("Wiedergabeliste rechts ein-/ausblenden"), "Ctrl+L"),
     ("lyrics", tr_("Songtext"), "Ctrl+T"),
     ("info", tr_("Infos zum Interpreten"), "Ctrl+I"),
@@ -11864,6 +11866,10 @@ def make_icon(name, size=20, color=None):
         p.drawEllipse(QPointF(0, 0), .14 * s, .1 * s); p.restore()
         p.drawRect(QRectF(.44 * s, .18 * s, .07 * s, .55 * s))
         p.drawPolygon(QPolygonF([P(.44, .18), P(.76, .26), P(.76, .38), P(.51, .31)]))
+    elif name == "sidebar":                      # Fenster mit abgeteilter Spalte links
+        p.setPen(QPen(c, 1.5)); p.setBrush(Qt.NoBrush)
+        p.drawRoundedRect(QRectF(.12 * s, .18 * s, .76 * s, .64 * s), .1 * s, .1 * s)
+        p.drawLine(P(.38, .18), P(.38, .82))
     elif name == "menu":
         lp = QPen(c, 1.7); lp.setCapStyle(Qt.RoundCap); p.setPen(lp)
         for y in (.3, .5, .7):
@@ -14562,8 +14568,12 @@ class NavDelegate(QStyledItemDelegate):
             p.drawLine(r.left() + 12, y, r.right() - 12, y)
             p.restore()
             return
+        rail = self.win.nav_rail
         sel = bool(opt.state & QStyle.State_Selected) and kind != "header"
-        hov = bool(opt.state & QStyle.State_MouseOver) and kind != "header"
+        hov = bool(opt.state & QStyle.State_MouseOver) and (rail or kind != "header")
+        if rail and kind == "header":                     # eingeklappt: die Gruppe leuchtet für ihre Unterpunkte mit
+            cur = self.win.nav.currentIndex()
+            sel = cur.isValid() and cur.parent() == idx
         box = QRectF(r).adjusted(6, 2, -6, -2)
         win = self.parent().window() if self.parent() is not None else None
         drop = getattr(win, "_nav_drop", None)
@@ -14576,6 +14586,11 @@ class NavDelegate(QStyledItemDelegate):
             p.drawRoundedRect(box, 6, 6)
         elif hov:
             p.setPen(Qt.NoPen); p.setBrush(T.ov(0.05)); p.drawRoundedRect(box, 6, 6)
+        if rail:
+            c = r.center()
+            p.drawPixmap(c.x() - 8 + r.width() % 2, c.y() - 8, self.icon(idx.data(NAV_ICON) or "list", T.accent if sel else T.ov(0.80)))
+            p.restore()
+            return
         text = idx.data(Qt.DisplayRole) or ""
         f = QFont(opt.font)
         if kind == "header":
@@ -17367,6 +17382,8 @@ class SettingsDialog(QDialog):
         nh = QLabel(tr_("Häkchen = in der Leiste anzeigen. Die Reihenfolge änderst du per Ziehen oder mit den Pfeilen, "
                     "einen Namen per Doppelklick. Einträge direkt unter „Automatische Listen“ erscheinen als Unterpunkte."))
         nh.setObjectName("hint"); nh.setWordWrap(True)
+        self.nav_rail = QCheckBox(tr_("Navigation einklappen – nur die Symbole zeigen (Button links oben)"))
+        self.nav_rail.setChecked(win.nav_rail); nv.addWidget(self.nav_rail); nv.addSpacing(4)
         nv.addWidget(nh)
         row = QHBoxLayout()
         self.navlist = QListWidget(); self.navlist.setObjectName("navcfg")
@@ -17572,6 +17589,7 @@ class SettingsDialog(QDialog):
         w.settings.setValue("video/restore_on_start", self.v_restore.isChecked())
         w.update_sleep_guard()
         w.apply_nav_layout(self._layout_from_list(), save=True)
+        w.set_nav_rail(self.nav_rail.isChecked())
         w._prepare_next()
         if getattr(w, "tray", None):
             w.tray.setVisible(self.s_tray.isChecked())
@@ -18625,7 +18643,7 @@ class MainWindow(QMainWindow):
             return
         self.np_mode = True
         self._np_geometry(True)
-        widgets = [self.cmdbar, self.nav, self.qpanel, self.update_bar]
+        widgets = [self.cmdbar, self.nav, self.qpanel, self.update_bar, self.btn_nav]
         if not self.frameless:
             widgets.append(self.topbar)
         for w in widgets:
@@ -18647,7 +18665,7 @@ class MainWindow(QMainWindow):
         self._fs_timer.stop()
         self._np_hide_timer.stop()
         self._sync_overlay()
-        for w in (self.topbar, self.nav, self.controls):
+        for w in (self.topbar, self.nav, self.controls, self.btn_nav):
             w.show()
         self.cmdbar.setVisible(bool(self.theme_dict.get("cmdbar", True)))
         self._update_right_panel()
@@ -18658,6 +18676,9 @@ class MainWindow(QMainWindow):
         self._update_mode_btn()
         self._np_geometry(False)
         self._layout_controls()
+        if getattr(self, "_nav_fit_later", False):
+            self._nav_fit_later = False
+            QTimer.singleShot(0, self._nav_fit)
         self.render()
 
     LIB_MIN, NP_MIN = (720, 480), (320, 280)
@@ -19547,6 +19568,72 @@ class MainWindow(QMainWindow):
             {"artist": "artists", "genre": "genres", "album": "albums"}.get(st.split(":")[0], st.split(":")[0])
         if nk in self.nav_items:
             self.nav.setCurrentItem(self.nav_items[nk])
+        self._nav_rail_rows()
+
+    NAV_RAIL_W = 48
+
+    def _nav_limits(self):
+        self.nav.setMinimumWidth(self.NAV_RAIL_W if self.nav_rail else 150)
+        self.nav.setMaximumWidth(self.NAV_RAIL_W if self.nav_rail else 16777215)
+        self.nav.setVerticalScrollBarPolicy(Qt.ScrollBarAlwaysOff if self.nav_rail else Qt.ScrollBarAsNeeded)
+
+    def set_nav_rail(self, on):
+        """Navigation links einklappen (nur Symbole) oder in voller Breite zeigen; die alte Breite kommt zurück."""
+        on = bool(on)
+        if on == self.nav_rail:
+            return
+        sizes = self.split.sizes()
+        if on and sizes[0] >= 150:
+            self.settings.setValue("layout/nav_width", sizes[0])
+        self.nav_rail = on
+        self.settings.setValue("nav/rail", on)
+        self.nav.setUpdatesEnabled(False)
+        self._nav_limits()
+        self._nav_fit()
+        self.split.handle(1).setEnabled(not on)
+        self._nav_rail_rows()
+        self.nav.doItemsLayout()
+        self.nav.setUpdatesEnabled(True)
+        if self.nav.currentItem() is not None and not self.nav.currentItem().isHidden():
+            self.nav.scrollToItem(self.nav.currentItem())
+        self._split_timer.start()
+
+    def _nav_fit(self):
+        """Breite der Navigation setzen; Platz geht an die Bibliothek bzw. kommt von dort."""
+        if self.np_mode:                                 # „Wird gespielt“: erst beim Zurückkehren
+            self._nav_fit_later = True
+            return
+        a, b, c = self.split.sizes()
+        new = self.NAV_RAIL_W if self.nav_rail else max(150, self.settings.value("layout/nav_width", 215, type=int))
+        self.split.setSizes([new, max(320, a + b - new), c])
+
+    def _nav_rail_rows(self):
+        """Eingeklappt: Unterpunkte ausblenden (sie kommen als Menü) und Namen als Kurzinfo zeigen."""
+        rail = self.nav_rail
+        for i in range(self.nav.topLevelItemCount()):
+            top = self.nav.topLevelItem(i)
+            top.setToolTip(0, top.text(0) if rail else "")
+            for k in range(top.childCount()):
+                top.child(k).setHidden(rail)
+
+    def _nav_group_menu(self, item):
+        """Eingeklappt: Unterpunkte einer Gruppe („Wiedergabelisten“, „Automatische Listen“, Jellyfin) als Menü."""
+        m = QMenu(self)
+        m.setAttribute(Qt.WA_DeleteOnClose)
+        head = m.addAction(item.text(0)); head.setEnabled(False)
+        m.addSeparator()
+        for k in range(item.childCount()):
+            c = item.child(k); st = c.data(0, Qt.UserRole); icon = c.data(0, NAV_ICON)
+            a = m.addAction(c.text(0).replace("&", "&&"), lambda c=st: self._nav_open(c))
+            if icon:
+                a.setIcon(make_icon(icon, 14))
+            f = a.font(); f.setBold(st == self.state); a.setFont(f)
+        if item.data(0, Qt.UserRole) == "playlists":
+            if item.childCount():
+                m.addSeparator()
+            m.addAction(make_icon("plus", 14), tr_("Neue Wiedergabeliste…"), self.new_playlist)
+        r = self.nav.visualItemRect(item)
+        m.popup(self.nav.viewport().mapToGlobal(QPoint(self.nav.viewport().width() + 2, r.top())))
 
     def apply_nav_layout(self, layout, save=True):
         if save:
@@ -19576,6 +19663,7 @@ class MainWindow(QMainWindow):
         root.setExpanded(True)
         if self.state in self.nav_items:
             self.nav.setCurrentItem(self.nav_items[self.state])
+        self._nav_rail_rows()
 
     def refresh_playlists_nav(self):
         if "playlists" not in self.nav_items:
@@ -19599,11 +19687,14 @@ class MainWindow(QMainWindow):
         root.setExpanded(True)
         if cur.startswith(("playlist:", "smart:")) and cur in self.nav_items:
             self.nav.setCurrentItem(self.nav_items[cur])
+        self._nav_rail_rows()
 
     def _nav_menu(self, pos):
         it = self.nav.itemAt(pos)
         if not it or not (it.data(0, Qt.UserRole) or "").startswith(("playlist", "auto:", "radio", "smart:")):
             m = QMenu(self)
+            m.addAction(tr_("Navigation ausklappen") if self.nav_rail else tr_("Navigation einklappen (nur Symbole)"),
+                        lambda: self.set_nav_rail(not self.nav_rail))
             m.addAction(tr_("Leiste anpassen…"), lambda: self.open_settings(SettingsDialog.TAB_NAV))
             m.exec(self.nav.viewport().mapToGlobal(pos))
             return
@@ -19640,6 +19731,8 @@ class MainWindow(QMainWindow):
         elif st == "radio":
             m.addAction(tr_("Sender hinzufügen…"), self.radio.add_station)
         m.addSeparator()
+        m.addAction(tr_("Navigation ausklappen") if self.nav_rail else tr_("Navigation einklappen (nur Symbole)"),
+                    lambda: self.set_nav_rail(not self.nav_rail))
         m.addAction(tr_("Leiste anpassen…"), lambda: self.open_settings(SettingsDialog.TAB_NAV))
         m.exec(self.nav.viewport().mapToGlobal(pos))
 
@@ -20117,7 +20210,7 @@ class MainWindow(QMainWindow):
             return self._nav_drag_event(ev)
         if getattr(self, "nav", None) is not None and obj is self.nav.viewport() and ev.type() == QEvent.MouseButtonPress:
             it = self.nav.itemAt(ev.position().toPoint())
-            if it is not None and it.data(0, Qt.UserRole) == "playlists" and \
+            if it is not None and it.data(0, Qt.UserRole) == "playlists" and not self.nav_rail and \
                     ev.position().x() > self.nav.viewport().width() - 40:
                 QTimer.singleShot(0, self.new_playlist)
                 return True
@@ -20977,6 +21070,8 @@ class MainWindow(QMainWindow):
 
         top = DragBar(self); top.setObjectName("topbar"); self.topbar = top
         tl = QHBoxLayout(top); tl.setContentsMargins(8, 7, 6, 7); tl.setSpacing(4)
+        self.btn_nav = self._icon_btn("sidebar", 16, tr_("Navigation links ein-/ausklappen (Strg+B)"),
+                                      lambda: self.set_nav_rail(not self.nav_rail), obj="navbtn")
         self.btn_back = self._icon_btn("chev_left", 16, tr_("Zurück (Alt+←)"), self.go_back, obj="navbtn")
         self.btn_fwd = self._icon_btn("chev_right", 16, tr_("Vor (Alt+→)"), self.go_forward, obj="navbtn")
         self.crumb = CrumbLabel(self._fit_crumbs); self.crumb.setObjectName("crumb"); self.crumb.setTextFormat(Qt.RichText)
@@ -20989,7 +21084,7 @@ class MainWindow(QMainWindow):
         self._search_timer = QTimer(self, singleShot=True, interval=200)
         self._search_timer.timeout.connect(self.render)
         self.search.textChanged.connect(lambda: self._search_timer.start())
-        tl.addWidget(self.btn_back); tl.addWidget(self.btn_fwd); tl.addSpacing(8)
+        tl.addWidget(self.btn_nav); tl.addWidget(self.btn_back); tl.addWidget(self.btn_fwd); tl.addSpacing(8)
         # Meldungen und Fortschritt, wenn die Befehlsleiste ausgeblendet ist (sonst stehen sie dort)
         self._top_prog = QWidget(); tpl = QHBoxLayout(self._top_prog); tpl.setContentsMargins(0, 0, 0, 0); tpl.setSpacing(4)
         self.top_status = TickerLabel(); self.top_status.setObjectName("dim"); self.top_status.hide()
@@ -21126,8 +21221,12 @@ class MainWindow(QMainWindow):
         self.nav = QTreeWidget(); self.nav.setObjectName("nav"); self.nav.setHeaderHidden(True)
         self.nav.setIndentation(0); self.nav.setRootIsDecorated(False); self.nav.setItemsExpandable(False)
         self.nav.setMouseTracking(True); self.nav.setUniformRowHeights(False)
+        nh = self.nav.header()                        # Spalte immer genau so breit wie die Leiste, auch eingeklappt
+        nh.setMinimumSectionSize(20); nh.setStretchLastSection(False); nh.setSectionResizeMode(0, QHeaderView.Stretch)
+        self.nav.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
         self.nav.setItemDelegate(NavDelegate(self, self.nav))
         self.nav_items = {}
+        self.nav_rail = self.settings.value("nav/rail", False, type=bool)      # True: nur die Symbole (eingeklappt)
         self.build_nav()
         self.nav.viewport().installEventFilter(self)
         self.nav.viewport().setAcceptDrops(True)
@@ -21266,13 +21365,14 @@ class MainWindow(QMainWindow):
         ql.addWidget(self.qsplit, 1)
         split.addWidget(qpanel)
         split.setStretchFactor(0, 0); split.setStretchFactor(1, 1); split.setStretchFactor(2, 0)
-        self.nav.setMinimumWidth(150); self.qpanel.setMinimumWidth(200); self.stack.setMinimumWidth(320)
+        self._nav_limits(); self.qpanel.setMinimumWidth(200); self.stack.setMinimumWidth(320)
         state = self.settings.value("layout/splitter")
         if not (state and split.restoreState(state)):
             split.setSizes([215, 865, 280])
         self._split_timer = QTimer(self, singleShot=True, interval=600)
         self._split_timer.timeout.connect(lambda: self.settings.setValue("layout/splitter", self.split.saveState()))
         split.splitterMoved.connect(lambda *_: self._split_timer.start())
+        split.handle(1).setEnabled(not self.nav_rail)
         root.addWidget(split, 1)
 
         self._ctl_mover = SystemMoveStarter()
@@ -21309,6 +21409,7 @@ class MainWindow(QMainWindow):
                 "chapter_next": lambda: self.step_chapter(1), "chapter_prev": lambda: self.step_chapter(-1),
                 "fullscreen": self.toggle_fullscreen, "search": self.search.setFocus, "open": self.open_dialog,
                 "back": self.go_back, "forward": self.go_forward,
+                "nav": lambda: self.set_nav_rail(not self.nav_rail),
                 "queue": lambda: self.set_queue_visible(not self.queue_visible), "lyrics": self.toggle_lyrics,
                 "info": self.toggle_info, "equalizer": self.open_equalizer, "mini": self.show_mini,
                 "vis": self.cycle_vis_style, "ontop": lambda: self.set_on_top(not self.on_top, notify=True),
@@ -21394,7 +21495,9 @@ class MainWindow(QMainWindow):
     def reset_panel_sizes(self):
         """Doppelklick auf einen Teiler: Standardbreiten wiederherstellen."""
         total = sum(self.split.sizes())
-        self.split.setSizes([215, max(320, total - 215 - 280), 280])
+        nav = self.NAV_RAIL_W if self.nav_rail else 215
+        self.settings.setValue("layout/nav_width", 215)
+        self.split.setSizes([nav, max(320, total - nav - 280), 280])
         self.settings.setValue("layout/splitter", self.split.saveState())
 
     def _save_header_later(self):
@@ -21772,9 +21875,15 @@ class MainWindow(QMainWindow):
             self.navigate(self.history[self.hpos], push=False)
 
     def _nav_clicked(self, item, _col):
-        st = item.data(0, Qt.UserRole)
-        kind = item.data(0, NAV_KIND)
-        if kind in ("sep", None) and not st:
+        if item.data(0, NAV_KIND) == "sep":
+            return
+        if self.nav_rail and item.data(0, NAV_KIND) == "header":
+            self._nav_group_menu(item)
+            return
+        self._nav_open(item.data(0, Qt.UserRole))
+
+    def _nav_open(self, st):
+        if not st:
             return
         if st == "queue":
             if not self.queue_visible:

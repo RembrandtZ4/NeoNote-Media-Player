@@ -1233,5 +1233,10 @@
  "„{0}“ ist fest vergeben. Bitte ein anderes Kürzel wählen.": "“{0}” è riservata. Scegli un'altra scorciatoia.",
  "Quelle: Wikipedia (CC BY-SA). MusicBrainz ist gerade ausgelastet, weitere Infos folgen später.": "Fonte: Wikipedia (CC BY-SA). MusicBrainz è sovraccarico al momento, altre informazioni arriveranno più tardi.",
  "Infos zum Interpreten sind gerade nicht erreichbar. Beim nächsten Titel versucht NeoNote es wieder.": "Le informazioni sull'artista non sono disponibili al momento. NeoNote riproverà con il prossimo brano.",
- "{0}-Paket: NeoNote lädt neue Versionen selbst und installiert sie in einem Terminalfenster (dort wird nach deinem Passwort gefragt).": "Pacchetto {0}: NeoNote scarica da solo le nuove versioni e le installa in una finestra del terminale (lì ti verrà chiesta la password)."
+ "{0}-Paket: NeoNote lädt neue Versionen selbst und installiert sie in einem Terminalfenster (dort wird nach deinem Passwort gefragt).": "Pacchetto {0}: NeoNote scarica da solo le nuove versioni e le installa in una finestra del terminale (lì ti verrà chiesta la password).",
+ "Navigation ausklappen": "Espandi navigazione",
+ "Navigation einklappen (nur Symbole)": "Comprimi navigazione (solo icone)",
+ "Navigation einklappen – nur die Symbole zeigen (Button links oben)": "Comprimi la navigazione – mostra solo le icone (pulsante in alto a sinistra)",
+ "Navigation links ein-/ausklappen": "Comprimi/espandi la navigazione a sinistra",
+ "Navigation links ein-/ausklappen (Strg+B)": "Comprimi/espandi la navigazione a sinistra (Ctrl+B)"
 }

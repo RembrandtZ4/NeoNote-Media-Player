@@ -1233,5 +1233,10 @@
  "„{0}“ ist fest vergeben. Bitte ein anderes Kürzel wählen.": "„{0}” jest zarezerwowany. Wybierz inny skrót.",
  "Quelle: Wikipedia (CC BY-SA). MusicBrainz ist gerade ausgelastet, weitere Infos folgen später.": "Źródło: Wikipedia (CC BY-SA). MusicBrainz jest teraz przeciążony, więcej informacji pojawi się później.",
  "Infos zum Interpreten sind gerade nicht erreichbar. Beim nächsten Titel versucht NeoNote es wieder.": "Informacje o wykonawcy są teraz niedostępne. NeoNote spróbuje ponownie przy następnym utworze.",
- "{0}-Paket: NeoNote lädt neue Versionen selbst und installiert sie in einem Terminalfenster (dort wird nach deinem Passwort gefragt).": "Pakiet {0}: NeoNote sam pobiera nowe wersje i instaluje je w oknie terminala (tam pojawi się prośba o hasło)."
+ "{0}-Paket: NeoNote lädt neue Versionen selbst und installiert sie in einem Terminalfenster (dort wird nach deinem Passwort gefragt).": "Pakiet {0}: NeoNote sam pobiera nowe wersje i instaluje je w oknie terminala (tam pojawi się prośba o hasło).",
+ "Navigation ausklappen": "Rozwiń nawigację",
+ "Navigation einklappen (nur Symbole)": "Zwiń nawigację (tylko ikony)",
+ "Navigation einklappen – nur die Symbole zeigen (Button links oben)": "Zwiń nawigację – pokazuj tylko ikony (przycisk w lewym górnym rogu)",
+ "Navigation links ein-/ausklappen": "Zwiń/rozwiń nawigację po lewej",
+ "Navigation links ein-/ausklappen (Strg+B)": "Zwiń/rozwiń nawigację po lewej (Ctrl+B)"
 }

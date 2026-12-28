@@ -1233,5 +1233,10 @@
  "„{0}“ ist fest vergeben. Bitte ein anderes Kürzel wählen.": "« {0} » est réservé. Choisis un autre raccourci.",
  "Quelle: Wikipedia (CC BY-SA). MusicBrainz ist gerade ausgelastet, weitere Infos folgen später.": "Source : Wikipédia (CC BY-SA). MusicBrainz est surchargé en ce moment, d'autres infos suivront plus tard.",
  "Infos zum Interpreten sind gerade nicht erreichbar. Beim nächsten Titel versucht NeoNote es wieder.": "Les infos sur l'artiste sont indisponibles pour le moment. NeoNote réessaiera au prochain titre.",
- "{0}-Paket: NeoNote lädt neue Versionen selbst und installiert sie in einem Terminalfenster (dort wird nach deinem Passwort gefragt).": "Paquet {0} : NeoNote télécharge lui-même les nouvelles versions et les installe dans une fenêtre de terminal (ton mot de passe y sera demandé)."
+ "{0}-Paket: NeoNote lädt neue Versionen selbst und installiert sie in einem Terminalfenster (dort wird nach deinem Passwort gefragt).": "Paquet {0} : NeoNote télécharge lui-même les nouvelles versions et les installe dans une fenêtre de terminal (ton mot de passe y sera demandé).",
+ "Navigation ausklappen": "Déplier la navigation",
+ "Navigation einklappen (nur Symbole)": "Replier la navigation (icônes seules)",
+ "Navigation einklappen – nur die Symbole zeigen (Button links oben)": "Replier la navigation – n'afficher que les icônes (bouton en haut à gauche)",
+ "Navigation links ein-/ausklappen": "Replier/déplier la navigation à gauche",
+ "Navigation links ein-/ausklappen (Strg+B)": "Replier/déplier la navigation à gauche (Ctrl+B)"
 }

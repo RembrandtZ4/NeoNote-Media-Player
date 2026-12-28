@@ -5,8 +5,10 @@
 ## 1.5 (in Arbeit)
 
 ### Neue Funktionen
+- **Einklappbare Navigation:** Der Button oben links (oder Strg+B) verkleinert die Navigation auf eine schmale Leiste mit Symbolen. Die Namen erscheinen als Kurzinfo, Wiedergabelisten, automatische Listen und Jellyfin öffnen sich als kleines Menü. Die Breite wird gemerkt, Standard bleibt die breite Ansicht.
 - **Cover vom Windows Media Player:** Dessen Bilder `AlbumArt_{…}.jpg` werden über die Albumkennung in den Musikdateien zugeordnet. Auch in Ordnern mit vielen Alben bekommt jeder Titel das richtige Cover. Von früheren Versionen vertauschte Cover werden einmal im Hintergrund gerichtet.
 - **Umbenennen nach der Suche über mehrere Alben:** Das Ergebnisfenster bietet jetzt an, die Dateien gleich umzubenennen und einzusortieren, mit Vorschau.
+- **Neues Muster beim Umbenennen:** Ordner „Interpret - Album“, Dateien „Nummer - Interpret - Titel“.
 
 ### Behobene Fehler
 - **MP4-Videos ohne Angaben** zeigen nicht mehr „Unbekannter Interpret“.

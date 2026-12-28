@@ -5,8 +5,10 @@
 ## 1.5 (in progress)
 
 ### New features
+- **Collapsible navigation:** the button at the top left (or Ctrl+B) reduces the navigation to a narrow bar with icons. Names appear as tooltips; playlists, automatic lists and Jellyfin open as a small menu. The width is remembered, and the default stays wide.
 - **Covers from Windows Media Player:** its `AlbumArt_{…}.jpg` pictures are matched by the album ID in the music files. Even in folders with many albums, every track gets the right cover. Covers mixed up by earlier versions are corrected once in the background.
 - **Rename after searching several albums:** the result window now offers to rename and organize the files right away, with a preview.
+- **New pattern for renaming:** folder “Artist - Album”, files “No. - Artist - Title”.
 
 ### Bug fixes
 - **MP4 videos without tags** no longer show “Unknown artist”.

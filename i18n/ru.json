@@ -1233,5 +1233,10 @@
  "„{0}“ ist fest vergeben. Bitte ein anderes Kürzel wählen.": "«{0}» зарезервировано. Выбери другое сочетание.",
  "Quelle: Wikipedia (CC BY-SA). MusicBrainz ist gerade ausgelastet, weitere Infos folgen später.": "Источник: Википедия (CC BY-SA). MusicBrainz сейчас перегружен, остальные сведения появятся позже.",
  "Infos zum Interpreten sind gerade nicht erreichbar. Beim nächsten Titel versucht NeoNote es wieder.": "Сведения об исполнителе сейчас недоступны. NeoNote попробует снова на следующем треке.",
- "{0}-Paket: NeoNote lädt neue Versionen selbst und installiert sie in einem Terminalfenster (dort wird nach deinem Passwort gefragt).": "Пакет {0}: NeoNote сам загружает новые версии и устанавливает их в окне терминала (там потребуется ввести пароль)."
+ "{0}-Paket: NeoNote lädt neue Versionen selbst und installiert sie in einem Terminalfenster (dort wird nach deinem Passwort gefragt).": "Пакет {0}: NeoNote сам загружает новые версии и устанавливает их в окне терминала (там потребуется ввести пароль).",
+ "Navigation ausklappen": "Развернуть навигацию",
+ "Navigation einklappen (nur Symbole)": "Свернуть навигацию (только значки)",
+ "Navigation einklappen – nur die Symbole zeigen (Button links oben)": "Свернуть навигацию – показывать только значки (кнопка слева вверху)",
+ "Navigation links ein-/ausklappen": "Свернуть/развернуть навигацию слева",
+ "Navigation links ein-/ausklappen (Strg+B)": "Свернуть/развернуть навигацию слева (Ctrl+B)"
 }
