@@ -11,6 +11,7 @@
 - **Eigene Tastenkürzel:** ☰ ▸ Tastenkürzel… zeigt alle Kürzel und lässt dich sie ändern, entfernen oder zurücksetzen. Neu belegbar sind Stopp, Lauter, Leiser, Stumm, Zufall, Wiederholen und Einstellungen. Tooltips und Menüs zeigen deine eigenen Kürzel.
 
 ### Behobene Fehler
+- **Mini-Player:** Der Play-Button wird unten nicht mehr angeschnitten, und Vor/Zurück behalten ihre Größe. Am deutlichsten war das bei größerer Systemschrift, z. B. unter GNOME.
 - **Cover in gemischten Ordnern:** Liegen mehrere Alben in einem Ordner, bekommt ein Album ohne eigenes Cover nicht mehr das Bild eines anderen. Nach dem Album benannte Bilder werden weiterhin genommen.
 - Infos zum Interpreten laden nicht mehr minutenlang, wenn MusicBrainz überlastet ist: NeoNote gibt früher auf und zeigt so lange den Wikipedia-Artikel
 - Infos zum Interpreten: keine Verwechslung mehr mit ähnlich heißenden Interpreten; bei gleichem Namen entscheiden die Alben aus deiner Sammlung

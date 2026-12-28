@@ -11,6 +11,7 @@
 - **Custom keyboard shortcuts:** ☰ ▸ Keyboard shortcuts… lists all shortcuts and lets you change, remove or reset them. New actions you can assign: stop, volume up and down, mute, shuffle, repeat and settings. Tooltips and menus show your own shortcuts.
 
 ### Bug fixes
+- **Mini player:** the play button is no longer cut off at the bottom and previous/next keep their size. This was most visible with a larger system font, e.g. on GNOME.
 - **Covers in mixed folders:** if several albums share a folder, an album without its own cover no longer gets a picture that belongs to another one. Pictures named after the album are still used.
 - Artist info no longer waits for minutes when MusicBrainz is overloaded: NeoNote gives up sooner and shows the Wikipedia article in the meantime
 - Artist info: no more mix-ups with artists of a similar name; if several share the same name, your own albums decide

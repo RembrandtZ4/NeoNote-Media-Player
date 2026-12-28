@@ -14062,7 +14062,19 @@ class MiniPlayer(QWidget):
             QToolButton {{ background: transparent; border: none; border-radius: 4px; padding: 3px; }}
             QToolButton:hover {{ background: {css(T.ov(0.1))}; }}
         """ + common_rules())
+        self._fit_height()
         self.update()
+
+    def _fit_height(self):
+        """Höher als 100 px, wenn die Schrift des Systems es braucht – sonst werden die Buttons gequetscht."""
+        for x in (self.title, self.artist, self.seek, self.b_prev, self.b_next, self.b_full, self.play):
+            x.ensurePolished()
+        self.layout().invalidate()
+        self.setFixedSize(420, max(100, self.layout().sizeHint().height()))
+
+    def showEvent(self, e):
+        self._fit_height()
+        super().showEvent(e)
 
     def refresh(self):
         w = self.win
