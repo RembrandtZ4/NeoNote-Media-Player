@@ -16,6 +16,7 @@
 - **MP4 videos without tags** no longer show “Unknown artist”.
 - **Renaming files without a title tag** also removes additions such as “(site.com)”.
 - **Countries in the artist info** appear in the interface language.
+- **“Now playing” stays in front,** even when the library finishes updating in the background.
 
 ## 1.4.1 – 2026-12-28
 

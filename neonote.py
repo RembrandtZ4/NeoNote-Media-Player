@@ -19146,6 +19146,10 @@ class MainWindow(QMainWindow):
             w.hide()
         self.crumb.setText("")          # oben nur Zurück/Vor und die Fensterknöpfe
         self.stack.setCurrentWidget(self.video)
+        if self._settings_page is not None:      # Einstellungsseite war offen: beim Zurückkommen neu aufbauen
+            sp = self._settings_page
+            self._settings_scroll = (self.state, sp._pages[sp.tabs.currentIndex()][0].verticalScrollBar().value())
+            self._drop_settings_page()
         self.video.set_np_mode(True)
         self._update_np_vis()
         self._update_mode_btn()
@@ -20922,9 +20926,8 @@ class MainWindow(QMainWindow):
             self._settings_dlg = d
 
             def closed(_r=0):
-                self._settings_dlg = self._settings_page          # die Seite im Hauptfenster kann noch offen sein
+                self._settings_dlg = self._settings_page
                 self._dialog_closed_at = time.monotonic()
-                self.reload_settings_page()
             d.finished.connect(closed)
             fg = self.frameGeometry()
             scr = (self.screen() or QGuiApplication.primaryScreen()).availableGeometry()
@@ -20961,7 +20964,7 @@ class MainWindow(QMainWindow):
     def reload_settings_page(self):
         """Seite mit dem aktuellen Stand neu aufbauen, Reiter und Scrollposition bleiben."""
         page = self._settings_page
-        if page is None or not self.state.startswith("settings:") or QApplication.activeModalWidget() is not None:
+        if page is None or self.np_mode or not self.state.startswith("settings:") or QApplication.activeModalWidget() is not None:
             return
         bar = page._pages[page.tabs.currentIndex()][0].verticalScrollBar().value()
         self.setUpdatesEnabled(False)
@@ -21865,7 +21868,7 @@ class MainWindow(QMainWindow):
         self.radio = RadioPage(self)
         self.stack.addWidget(self.radio)
         _start_mark("  · Radio")
-        self._settings_page = None
+        self._settings_page = self._settings_dlg = None
         self.check = CheckPage(self)
         self.stack.addWidget(self.check)
         _start_mark("  · Bibliothek prüfen")
@@ -22597,6 +22600,8 @@ class MainWindow(QMainWindow):
         self.render()
 
     def render(self):
+        if self.np_mode:                         # „Wird gespielt“ bleibt vorn, auch wenn z. B. der Ordner-Scan fertig wird;
+            return                               # beim Verlassen wird die Ansicht ohnehin frisch aufgebaut
         st = self.state
         # Jellyfin-Ansichten heißen „jf:…“ und zeigen die zweite Bibliothek mit denselben Ansichten
         self._src = "jf" if st.startswith("jf:") else "local"
@@ -22641,6 +22646,10 @@ class MainWindow(QMainWindow):
         if st.startswith("settings:"):
             self.nav.setCurrentItem(None)
             self._show_settings_page(st[9:])
+            was, self._settings_scroll = getattr(self, "_settings_scroll", None), None
+            if was and was[0] == st:
+                sb = self._settings_page._pages[self._settings_page.tabs.currentIndex()][0].verticalScrollBar()
+                QTimer.singleShot(60, sb, lambda: sb.setValue(was[1]))
             self.count_label.setText("")
             return
         self._drop_settings_page()

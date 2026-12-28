@@ -16,6 +16,7 @@
 - **MP4-Videos ohne Angaben** zeigen nicht mehr „Unbekannter Interpret“.
 - **Umbenennen von Dateien ohne Titel-Tag** entfernt jetzt auch Zusätze wie „(seite.com)“.
 - **Länder in den Infos zum Interpreten** erscheinen in der Sprache der Oberfläche.
+- **„Wird gespielt“ bleibt vorn,** auch wenn im Hintergrund die Bibliothek fertig eingelesen wird.
 
 ## 1.4.1 – 28.12.2026
 
