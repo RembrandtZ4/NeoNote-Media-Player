@@ -14,6 +14,7 @@
 - **Umbenennen nach der Suche über mehrere Alben:** Das Ergebnisfenster bietet jetzt an, die Dateien gleich umzubenennen und einzusortieren, mit Vorschau.
 - **Neues Muster beim Umbenennen:** Ordner „Interpret - Album“, Dateien „Nummer - Interpret - Titel“.
 - **Songtexte öfter mitlaufend:** Findet NeoNote bei LRCLIB nur einen einfachen Text, sucht es jetzt zusätzlich nach einer Fassung mit Zeitangaben. Gibt es keine, hebt der Mini-Player die ungefähre Stelle hervor.
+- **Update-Suche direkt nach der Installation:** Wer eine ältere Setup-Datei erwischt hat, bekommt die neueste Version gleich nach dem ersten Start angeboten, nicht erst am nächsten Tag.
 
 ### Behobene Fehler
 - **MP4-Videos ohne Angaben** zeigen nicht mehr „Unbekannter Interpret“.

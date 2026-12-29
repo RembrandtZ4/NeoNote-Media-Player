@@ -19837,7 +19837,9 @@ class MainWindow(QMainWindow):
         elif self.folders() and (self.settings.value("library/scan_on_start", True, type=bool)
                                  or self.settings.value("library/watch", True, type=bool)):
             QTimer.singleShot(2500, lambda: self.rescan(quiet=True))   # erst, wenn das Fenster steht
-        QTimer.singleShot(8000, self._auto_update_check)
+        # frisch installiert (egal ob neu oder über eine andere Version): gleich nachsehen, sonst in Ruhe nach dem Start
+        fresh = self.settings.value("update/checked_version", "") != APP_VERSION
+        QTimer.singleShot(2500 if fresh else 8000, self._auto_update_check)
 
     def _relayout_covers(self):
         """Albumspalte schmaler/breiter gezogen: Cover passt sich an, die Blöcke werden passend hoch."""
@@ -26402,7 +26404,8 @@ class MainWindow(QMainWindow):
             return
         last = float(self.settings.value("update/last_check", 0) or 0)
         gap = {"start": 0, "daily": 20 * 3600, "weekly": 6.5 * 86400}.get(mode, 20 * 3600)
-        if time.time() - last >= gap:
+        fresh = self.settings.value("update/checked_version", "") != APP_VERSION      # wer eine alte Setup-Datei erwischt hat
+        if fresh or time.time() - last >= gap:
             self.check_updates(manual=False)
 
     def check_updates(self, manual=False, report=None):
@@ -26430,6 +26433,7 @@ class MainWindow(QMainWindow):
 
         def ok(info):
             self.settings.setValue("update/last_check", time.time())
+            self.settings.setValue("update/checked_version", APP_VERSION)
             if not is_newer(info["version"]):
                 if report:
                     report(tr_("NeoNote ist auf dem neuesten Stand ({0}).").format(version_label()))
