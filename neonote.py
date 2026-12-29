@@ -11131,6 +11131,7 @@ class EqPanel(QWidget):
         self._quiet(match)
         if not self.c_on.isChecked():
             self.c_on.blockSignals(True); self.c_on.setChecked(True); self.c_on.blockSignals(False)
+            self.c_on._slide(True)
         self._changed()
 
     def _quiet(self, data):
@@ -16914,6 +16915,8 @@ class SwitchBox(QCheckBox):
         if not self.bare:
             return super().paintEvent(e)
         p = QPainter(self); p.setRenderHint(QPainter.Antialiasing)
+        if self._an.state() != QVariantAnimation.Running:      # immer der echte Stand, auch wenn er still gesetzt wurde
+            self._pos = 1.0 if self.isChecked() else 0.0
         k = self._pos if self._pos is not None else (1.0 if self.isChecked() else 0.0)
         if not self.isEnabled():
             p.setOpacity(0.4)
