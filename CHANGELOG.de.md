@@ -20,6 +20,7 @@
 - **Umbenennen von Dateien ohne Titel-Tag** entfernt jetzt auch Zusätze wie „(seite.com)“.
 - **Länder in den Infos zum Interpreten** erscheinen in der Sprache der Oberfläche.
 - **Beenden aus der Systemleiste** schließt NeoNote auch dann vollständig, wenn das Hauptfenster gerade versteckt ist.
+- **Kein Knacken mehr beim Verstellen des Equalizers:** Die Regler wirken jetzt weich auf die laufende Musik.
 - **„Wird gespielt“ bleibt vorn,** auch wenn im Hintergrund die Bibliothek fertig eingelesen wird.
 
 ## 1.4.1 – 28.12.2026

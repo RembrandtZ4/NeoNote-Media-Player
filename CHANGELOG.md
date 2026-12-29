@@ -20,6 +20,7 @@
 - **Renaming files without a title tag** also removes additions such as “(site.com)”.
 - **Countries in the artist info** appear in the interface language.
 - **Quitting from the system tray** also closes NeoNote completely when the main window is hidden.
+- **No more crackling when adjusting the equalizer:** the sliders now act smoothly on the playing music.
 - **“Now playing” stays in front,** even when the library finishes updating in the background.
 
 ## 1.4.1 – 2026-12-28

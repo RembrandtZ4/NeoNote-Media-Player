@@ -3996,18 +3996,28 @@ def eq_custom_load(st):
         return {}
 
 
+def eq_values(gains, preamp):
+    """Stellwerte der Filterkette: Vorverstärkung in dB, dann je Band dB."""
+    return [float(preamp)] + eq_solve(gains)
+
+
+def eq_graph(values, limit=1.0, limiter_level=True):
+    """Filterkette mit festen Namen: So lassen sich die Werte bei laufender Musik umstellen (af-command), ohne die Kette
+    neu aufzubauen – das knackt sonst bei jeder Änderung."""
+    n = len(values) - 1
+    parts = [f"volume@pre=volume={values[0]:.2f}dB:precision=double"]
+    parts += [f"equalizer@b{i}=f={f}:t=o:w={eq_width(n):.4f}:g={g:.3f}" for i, (f, g) in enumerate(zip(eq_bands(n), values[1:]))]
+    parts.append(f"alimiter@lim=limit={limit:.2f}" + (":level=false" if limiter_level else ""))
+    return f"@nneq:lavfi=[{','.join(parts)}]"
+
+
+def eq_limit(gains, preamp):
+    """Bei Anhebung schützt der Begrenzer vor Übersteuerung, sonst lässt er alles unverändert durch."""
+    return 0.95 if preamp > 0 or any(g > 0 for g in gains) else 1.0
+
+
 def eq_filter(enabled, gains, preamp, limiter_level=True):
-    if not enabled:
-        return ""
-    parts = []
-    if preamp:
-        parts.append(f"volume=volume={preamp}dB")
-    n = len(gains)
-    parts += [f"equalizer=f={f}:t=o:w={eq_width(n):.4f}:g={g:.2f}" for f, g in zip(eq_bands(n), eq_solve(gains))
-              if abs(g) >= 0.05]
-    if parts and (preamp > 0 or any(g > 0 for g in gains)):
-        parts.append("alimiter=limit=0.95" + (":level=false" if limiter_level else ""))
-    return f"lavfi=[{','.join(parts)}]" if parts else ""
+    return eq_graph(eq_values(gains, preamp), eq_limit(gains, preamp), limiter_level) if enabled else ""
 
 
 class _MpvMeta:
@@ -4386,6 +4396,11 @@ class MpvBackend(QObject):
         self._paused = True
         self._idle = True
         self._limiter_level = True
+        self._af_key = None           # Aufbau der laufenden Filterkette (ohne Stellwerte)
+        self._eq_now = self._eq_goal = None       # Stellwerte jetzt und Ziel, dazu die Grenze des Begrenzers
+        self._eq_stale = False        # laufende Werte weichen von der Beschreibung ab, die mpv beim Spulen neu aufbaut
+        self._eq_ramp = QTimer(self, interval=15)
+        self._eq_ramp.timeout.connect(self._eq_step)
         self._vis_ok = True
         self._tracks = []
         self._has_vid = False
@@ -4394,7 +4409,7 @@ class MpvBackend(QObject):
         self._pending_load = None     # Video wartet, bis der Render-Kontext steht
         self._ev.connect(self._on_ev)
         props = [("time-pos", "pos"), ("duration", "dur"), ("pause", "pause"),
-                 ("idle-active", "idle"), ("metadata", "meta")]
+                 ("idle-active", "idle"), ("metadata", "meta"), ("audio-params", "aparams")]
         if video:
             props += [("track-list", "tracks"), ("video-params", "vparams"), ("chapter-list", "chapters")]
         for prop, tag in props:
@@ -4420,6 +4435,9 @@ class MpvBackend(QObject):
             if abs(ms - self._last_pos_emit) >= 100 or ms < self._last_pos_emit:
                 self._last_pos_emit = ms
                 self.positionChanged.emit(ms)
+        elif tag == "aparams":
+            if v and self._eq_stale and self._eq_now:         # anderes Tonformat: mpv hat die Kette mit alten Werten neu gebaut
+                self._eq_send(self._eq_now, True)
         elif tag == "dur":
             self._dur = int((v or 0) * 1000)
             self.durationChanged.emit(self._dur)
@@ -4500,6 +4518,7 @@ class MpvBackend(QObject):
             self.m.command("playlist-clear")
         except Exception:
             pass
+        self._eq_sync()
         self.m.loadfile(src, "replace")
         self._set_status(QMediaPlayer.LoadingMedia)
         self._update_state()
@@ -4521,6 +4540,7 @@ class MpvBackend(QObject):
             return
         if self._idle and self._src:
             self._explicit = True
+            self._eq_sync()
             self.m.loadfile(self._src, "replace")
         self._started = True
         self.m.pause = False
@@ -4542,6 +4562,7 @@ class MpvBackend(QObject):
         self.positionChanged.emit(0)
 
     def setPosition(self, ms):
+        self._eq_sync()
         try:
             self.m.command("seek", max(0, ms) / 1000.0, "absolute+exact")
         except Exception:
@@ -4790,30 +4811,98 @@ class MpvBackend(QObject):
         return 0.0 if db != db or db < -60 else max(0.0, min(1.0, (db + 48) / 44))
 
     def set_filter(self, enabled, gains, preamp, bitperfect=False):
+        """Equalizer und Pegelmessung. Ändern sich nur Stellwerte, wird die laufende Kette weich nachgeführt."""
         self._filter_args = (enabled, gains, preamp)
         self._bitperfect = bitperfect
         if bitperfect:                             # nichts darf die Samples anfassen
+            self._eq_ramp.stop(); self._af_key = self._eq_now = self._eq_goal = None; self._eq_stale = False
             try:
                 self.m.command("af", "clr", "")
             except Exception:
                 pass
             return
-        af = eq_filter(enabled, gains, preamp, self._limiter_level)
-        if self._vis_ok:
-            vis = self.vis_band_graph() if getattr(self, "_bands_on", False) else self.VIS_AF
-            af = f"{af},{vis}" if af else vis
+        vis = (self.vis_band_graph() if getattr(self, "_bands_on", False) else self.VIS_AF) if self._vis_ok else ""
+        goal = (eq_values(gains, preamp), eq_limit(gains, preamp)) if enabled else None
+        flat = ([0.0] * (len(gains) + 1), 1.0)
+        live = self._eq_now is not None and self._af_key is not None and self._af_key[1] == vis
+        if live and (goal is None or len(goal[0]) == len(self._eq_now[0])):
+            self._eq_goal = goal or ([0.0] * len(self._eq_now[0]), 1.0)     # aus: auf neutral, die Kette bleibt bis zum Spulen
+            self._eq_off = goal is None
+            if self._eq_goal != self._eq_now:
+                self._eq_ramp.start()
+            return
+        if self._af_key == ("", vis) and goal is None:
+            return
+        self._eq_off = False
+        playing = self._started and not self._paused and not self._idle
+        if goal is not None and self._eq_now is None and playing:
+            self._af_build(flat, vis)              # neutral einfügen, dann weich auf die Werte
+            self._eq_goal = goal
+            self._eq_ramp.start()
+        else:
+            self._af_build(goal, vis)
+
+    def _af_build(self, values, vis):
+        """Filterkette neu aufbauen (hörbar, wenn gerade etwas läuft – deshalb nur, wo es nicht anders geht)."""
+        self._eq_ramp.stop()
+        eq = eq_graph(values[0], values[1], self._limiter_level) if values else ""
+        af = ",".join(x for x in (eq, vis) if x)
         try:
             self.m.command("af", "set", af) if af else self.m.command("af", "clr", "")
         except Exception:
+            self._af_key = self._eq_now = None
             if self._limiter_level:                # ältere FFmpeg-Versionen kennen „level“ nicht
                 self._limiter_level = False
-                self.set_filter(enabled, gains, preamp)
             elif getattr(self, "_bands_on", False):    # Bänder-Messung nicht möglich → nur Gesamtpegel
                 self._bands_on = False
-                self.set_filter(enabled, gains, preamp)
             elif self._vis_ok:                     # astats nicht verfügbar → ohne Waveform weiter
                 self._vis_ok = False
-                self.set_filter(enabled, gains, preamp)
+            else:
+                return
+            self.set_filter(*self._filter_args)
+            return
+        self._af_key = ("nneq" if values else "", vis)
+        self._eq_now = self._eq_goal = values
+        self._eq_stale = False
+
+    def _eq_send(self, values, everything=False):
+        """Stellwerte an die laufende Kette geben. False: Es läuft gerade keine (nichts geladen)."""
+        old = self._eq_now
+        try:
+            for i, v in enumerate(values[0]):
+                if everything or abs(v - old[0][i]) > 0.001:
+                    if i:
+                        self.m.command("af-command", "nneq", "g", f"{v:.3f}", f"equalizer@b{i - 1}")
+                    else:
+                        self.m.command("af-command", "nneq", "volume", f"{v:.2f}dB", "volume@pre")
+            if everything or values[1] != old[1]:
+                self.m.command("af-command", "nneq", "limit", f"{values[1]:.2f}", "alimiter@lim")
+        except Exception:
+            return False
+        self._eq_now, self._eq_stale = values, True
+        return True
+
+    def _eq_step(self):
+        """Ein Schritt in Richtung Ziel: höchstens 1,5 dB alle 15 ms, damit auch große Sprünge weich klingen."""
+        if self._eq_now is None or self._eq_goal is None:
+            self._eq_ramp.stop()
+            return
+        now, goal = self._eq_now, self._eq_goal
+        lim = [0.5] + [1.5] * (len(now[0]) - 1)                 # die Vorverstärkung wirkt sofort auf alles → feiner
+        vals = [n + max(-m, min(m, g - n)) for n, g, m in zip(now[0], goal[0], lim)]
+        done = all(abs(v - g) < 0.001 for v, g in zip(vals, goal[0]))
+        # Begrenzer: vor dem Anheben einschalten, erst am Ziel wieder öffnen
+        nxt = (list(goal[0]), goal[1]) if done else (vals, min(now[1], goal[1]))
+        if not self._eq_send(nxt):
+            self._af_build(None if getattr(self, "_eq_off", False) else goal, self._af_key[1] if self._af_key else "")
+        elif done:
+            self._eq_ramp.stop()
+
+    def _eq_sync(self):
+        """Vor Spulen oder Laden: mpv baut die Kette dann neu auf – vorher die Beschreibung auf den aktuellen Stand bringen."""
+        if self._af_key is None or self._eq_goal is None or not (self._eq_stale or self._eq_ramp.isActive()):
+            return
+        self._af_build(None if getattr(self, "_eq_off", False) else self._eq_goal, self._af_key[1])
 
     def set_replaygain(self, mode):
         try:
