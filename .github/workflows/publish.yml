@@ -26,6 +26,17 @@ jobs:
           echo "version=$(tr -d '[:space:]' < version.txt)" >> "$GITHUB_OUTPUT"
           echo "commit=$(tr -d '[:space:]' < commit.txt)" >> "$GITHUB_OUTPUT"
           if [ -e prerelease ]; then echo "prerelease=true" >> "$GITHUB_OUTPUT"; else echo "prerelease=false" >> "$GITHUB_OUTPUT"; fi
+      - name: Dateien zusätzlich ohne Versionsnummer (feste Links auf die neueste Version)
+        if: steps.meta.outputs.prerelease != 'true'
+        # …/releases/latest/download/NeoNote-Setup.exe führt damit immer zur neuesten stabilen Version
+        run: |
+          VER=$(tr -d '[:space:]' < version.txt)
+          fest() { if [ -e "files/$1" ]; then cp "files/$1" "files/$2"; fi; }
+          fest "NeoNote-Setup-$VER.exe" NeoNote-Setup.exe
+          fest "neonote-$VER-linux-arch.zip" neonote-linux-arch.zip
+          fest "neonote_${VER}_all.deb" neonote_all.deb
+          fest "neonote-$VER-1.noarch.rpm" neonote.noarch.rpm
+          ls -la files
       - name: Release anlegen oder aktualisieren
         id: rel
         env:
@@ -138,6 +149,10 @@ jobs:
         run: |
           command -v gh >/dev/null || (dnf install -y gh || apt-get install -y gh)
           gh release upload "v$VER" "NeoNote-$VER-x86_64.flatpak" --repo "$GITHUB_REPOSITORY" --clobber
+          if [ "$CHANNEL" = stable ]; then       # dazu mit festem Namen, siehe oben
+            cp "NeoNote-$VER-x86_64.flatpak" NeoNote-x86_64.flatpak
+            gh release upload "v$VER" NeoNote-x86_64.flatpak --repo "$GITHUB_REPOSITORY" --clobber
+          fi
       - name: Repository veröffentlichen (Zweig flatpak-repo → GitHub Pages)
         if: env.KEYID != ''
         run: |
