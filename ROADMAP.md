@@ -75,6 +75,8 @@ Planned ideas for upcoming versions. The focus is on **Linux** (KDE Plasma). The
 - [ ] **Drop files onto the mini player** – music and folders start playing right away, like in the main window, without leaving the mini player
 - [ ] **Save and share themes** – keep your own color combinations as presets with names and pass them on as a file
 - [ ] **Back up and restore NeoNote** – save all settings, playlists, ratings and listening statistics to one file, for a new computer or a fresh installation; passwords and logins are left out
+- [ ] **Accent color follows the cover** – sliders, buttons and selection softly take on the color of the playing album; optional, your own color stays the default
+- [ ] **Play button on covers** – appears under the mouse in the album view and starts the album right away
 
 ## Easier to install (independent of the version)
 - [ ] **Flathub** listing
@@ -84,6 +86,9 @@ Planned ideas for upcoming versions. The focus is on **Linux** (KDE Plasma). The
 - [x] **.deb and .rpm packages** – for Debian 13, Ubuntu 26.04 and current Fedora versions ([#3](https://github.com/RembrandtZ4/NeoNote-Media-Player/issues/3))
 
 ## Later
+- [ ] **Large header for albums and artists** (planned for 1.6) – big cover in front of a blurred version of it, with title, year, playing time and a play button; shrinks while scrolling
+- [ ] **Light and dark automatically** (planned for 1.6) – follow the setting of KDE, GNOME or Windows, with a theme of your own for day and night if you like
+- [ ] **Smooth transitions** between the views (planned for 1.6)
 - [ ] **Online videos and music via yt-dlp**
 - [ ] **Better support for professional video formats**
 - [ ] **Native Wayland on KDE** as an experimental setting, with KDE's own blur (sharper with fractional scaling, correct cursor when dragging)
@@ -186,6 +191,8 @@ Geplante Ideen für kommende Versionen. Der Schwerpunkt liegt auf **Linux** (KDE
 - [ ] **Dateien auf den Mini-Player ziehen** – Musik und Ordner spielen sofort los wie im Hauptfenster, ohne den Mini-Player zu verlassen
 - [ ] **Designs speichern und teilen** – eigene Farb-Kombinationen unter einem Namen sichern und als Datei weitergeben
 - [ ] **NeoNote sichern und wiederherstellen** – alle Einstellungen, Wiedergabelisten, Bewertungen und die Hörstatistik in einer Datei, für einen neuen Rechner oder eine Neuinstallation; Passwörter und Anmeldungen bleiben außen vor
+- [ ] **Akzentfarbe folgt dem Cover** – Regler, Buttons und Auswahl nehmen weich die Farbe des laufenden Albums an; auf Wunsch, die eigene Farbe bleibt Standard
+- [ ] **Play-Button auf den Covern** – erscheint in der Albumansicht unter der Maus und spielt das Album direkt ab
 
 ## Einfacher installieren (unabhängig von der Version)
 - [ ] **Aufnahme in Flathub**
@@ -195,6 +202,9 @@ Geplante Ideen für kommende Versionen. Der Schwerpunkt liegt auf **Linux** (KDE
 - [x] **.deb- und .rpm-Pakete** – für Debian 13, Ubuntu 26.04 und aktuelle Fedora-Versionen ([#3](https://github.com/RembrandtZ4/NeoNote-Media-Player/issues/3))
 
 ## Später
+- [ ] **Großer Kopfbereich bei Alben und Interpreten** (geplant für 1.6) – großes Cover vor seiner weichgezeichneten Fassung, mit Titel, Jahr, Spielzeit und „Abspielen“-Button; wird beim Scrollen schmal
+- [ ] **Hell und dunkel automatisch** (geplant für 1.6) – der Einstellung von KDE, GNOME oder Windows folgen, auf Wunsch mit je einem eigenen Design für Tag und Nacht
+- [ ] **Weiche Übergänge** zwischen den Ansichten (geplant für 1.6)
 - [ ] **Online-Videos und -Musik über yt-dlp**
 - [ ] **Bessere Unterstützung für Profi-Videoformate**
 - [ ] **Natives Wayland unter KDE** als experimentelle Einstellung, mit dem Weichzeichner von KDE (schärfer bei krummer Skalierung, richtiger Mauszeiger beim Ziehen)
