@@ -86,7 +86,7 @@ Planned ideas for upcoming versions. The focus is on **Linux** (KDE Plasma). The
 - [x] **.deb and .rpm packages** – for Debian 13, Ubuntu 26.04 and current Fedora versions ([#3](https://github.com/RembrandtZ4/NeoNote-Media-Player/issues/3))
 
 ## Later
-- [ ] **Large header for albums and artists** (planned for 1.6) – big cover in front of a blurred version of it, with title, year, playing time and a play button; shrinks while scrolling
+- [ ] **Large header for albums and artists** (planned for 1.6) – big cover in front of a blurred version of it, with title, year, playing time and a play button; shrinks while scrolling; optional, the classic view stays available
 - [ ] **Light and dark automatically** (planned for 1.6) – follow the setting of KDE, GNOME or Windows, with a theme of your own for day and night if you like
 - [ ] **Smooth transitions** between the views (planned for 1.6)
 - [ ] **Online videos and music via yt-dlp**
@@ -202,7 +202,7 @@ Geplante Ideen für kommende Versionen. Der Schwerpunkt liegt auf **Linux** (KDE
 - [x] **.deb- und .rpm-Pakete** – für Debian 13, Ubuntu 26.04 und aktuelle Fedora-Versionen ([#3](https://github.com/RembrandtZ4/NeoNote-Media-Player/issues/3))
 
 ## Später
-- [ ] **Großer Kopfbereich bei Alben und Interpreten** (geplant für 1.6) – großes Cover vor seiner weichgezeichneten Fassung, mit Titel, Jahr, Spielzeit und „Abspielen“-Button; wird beim Scrollen schmal
+- [ ] **Großer Kopfbereich bei Alben und Interpreten** (geplant für 1.6) – großes Cover vor seiner weichgezeichneten Fassung, mit Titel, Jahr, Spielzeit und „Abspielen“-Button; wird beim Scrollen schmal; abschaltbar, die klassische Ansicht bleibt erhalten
 - [ ] **Hell und dunkel automatisch** (geplant für 1.6) – der Einstellung von KDE, GNOME oder Windows folgen, auf Wunsch mit je einem eigenen Design für Tag und Nacht
 - [ ] **Weiche Übergänge** zwischen den Ansichten (geplant für 1.6)
 - [ ] **Online-Videos und -Musik über yt-dlp**
