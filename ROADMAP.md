@@ -73,6 +73,8 @@ Planned ideas for upcoming versions. The focus is on **Linux** (KDE Plasma). The
 - [x] **Mini player variants** – besides today's slim bar: a large cover with lyrics next to it, in the colors of the cover, or just the cover
 - [x] **Covers from Windows Media Player** – recognize its `AlbumArt_{…}.jpg` pictures by the album ID in the music files, so every track gets the right cover even in folders with many albums
 - [ ] **Drop files onto the mini player** – music and folders start playing right away, like in the main window, without leaving the mini player
+- [ ] **Save and share themes** – keep your own color combinations as presets with names and pass them on as a file
+- [ ] **Back up and restore NeoNote** – save all settings, playlists, ratings and listening statistics to one file, for a new computer or a fresh installation; passwords and logins are left out
 
 ## Easier to install (independent of the version)
 - [ ] **Flathub** listing
@@ -95,7 +97,6 @@ Planned ideas for upcoming versions. The focus is on **Linux** (KDE Plasma). The
 - [ ] **Podcasts** – subscribe, download new episodes automatically, resume where you left off
 - [ ] **Rip CDs** like in WMP12, with track names from MusicBrainz
 - [ ] **Compact or roomy view** – row height and spacing in lists
-- [ ] **Save and share themes** – keep your own color combinations as presets and pass them on as a file
 - [ ] **Adjustable corner rounding** – windows and controls from square to strongly rounded
 - [ ] **Media streaming (server)** – share the library in the home network so TVs and receivers can browse and play it, like WMP12
 - [ ] **Sync** music to phone, USB stick or MP3 player – optionally automatic by playlist
@@ -183,6 +184,8 @@ Geplante Ideen für kommende Versionen. Der Schwerpunkt liegt auf **Linux** (KDE
 - [x] **Mini-Player-Varianten** – neben der heutigen schmalen Leiste: großes Cover mit Songtext daneben in den Farben des Covers, oder nur das Cover
 - [x] **Cover vom Windows Media Player** – dessen Bilder `AlbumArt_{…}.jpg` über die Albumkennung in den Musikdateien zuordnen, damit auch in Ordnern mit vielen Alben jeder Titel das richtige Cover bekommt
 - [ ] **Dateien auf den Mini-Player ziehen** – Musik und Ordner spielen sofort los wie im Hauptfenster, ohne den Mini-Player zu verlassen
+- [ ] **Designs speichern und teilen** – eigene Farb-Kombinationen unter einem Namen sichern und als Datei weitergeben
+- [ ] **NeoNote sichern und wiederherstellen** – alle Einstellungen, Wiedergabelisten, Bewertungen und die Hörstatistik in einer Datei, für einen neuen Rechner oder eine Neuinstallation; Passwörter und Anmeldungen bleiben außen vor
 
 ## Einfacher installieren (unabhängig von der Version)
 - [ ] **Aufnahme in Flathub**
@@ -205,7 +208,6 @@ Geplante Ideen für kommende Versionen. Der Schwerpunkt liegt auf **Linux** (KDE
 - [ ] **Podcasts** – abonnieren, neue Folgen automatisch laden, an der letzten Stelle weiterhören
 - [ ] **CDs rippen** wie im WMP12, mit Titeln von MusicBrainz
 - [ ] **Kompakte oder großzügige Ansicht** – Zeilenhöhe und Abstände in den Listen
-- [ ] **Designs speichern und teilen** – eigene Farb-Kombinationen als Vorlage sichern und als Datei weitergeben
 - [ ] **Eckenrundung einstellbar** – Fenster und Bedienelemente von eckig bis stark gerundet
 - [ ] **Medienstreaming (Server)** – die Bibliothek im Heimnetz freigeben, damit Fernseher und Receiver darin stöbern und abspielen können, wie beim WMP12
 - [ ] **Synchronisieren** – Musik auf Handy, USB-Stick oder MP3-Player kopieren, auf Wunsch automatisch nach Wiedergabeliste
