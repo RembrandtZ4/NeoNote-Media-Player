@@ -72,6 +72,7 @@ Planned ideas for upcoming versions. The focus is on **Linux** (KDE Plasma). The
 - [x] **Collapsible navigation** – optionally only a narrow bar with icons on the left
 - [x] **Mini player variants** – besides today's slim bar: a large cover with lyrics next to it, in the colors of the cover, or just the cover
 - [x] **Covers from Windows Media Player** – recognize its `AlbumArt_{…}.jpg` pictures by the album ID in the music files, so every track gets the right cover even in folders with many albums
+- [ ] **Drop files onto the mini player** – music and folders start playing right away, like in the main window, without leaving the mini player
 
 ## Easier to install (independent of the version)
 - [ ] **Flathub** listing
@@ -181,6 +182,7 @@ Geplante Ideen für kommende Versionen. Der Schwerpunkt liegt auf **Linux** (KDE
 - [x] **Einklappbare Navigation** – auf Wunsch links nur eine schmale Leiste mit Symbolen
 - [x] **Mini-Player-Varianten** – neben der heutigen schmalen Leiste: großes Cover mit Songtext daneben in den Farben des Covers, oder nur das Cover
 - [x] **Cover vom Windows Media Player** – dessen Bilder `AlbumArt_{…}.jpg` über die Albumkennung in den Musikdateien zuordnen, damit auch in Ordnern mit vielen Alben jeder Titel das richtige Cover bekommt
+- [ ] **Dateien auf den Mini-Player ziehen** – Musik und Ordner spielen sofort los wie im Hauptfenster, ohne den Mini-Player zu verlassen
 
 ## Einfacher installieren (unabhängig von der Version)
 - [ ] **Aufnahme in Flathub**
