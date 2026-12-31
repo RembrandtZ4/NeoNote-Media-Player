@@ -15340,6 +15340,11 @@ class MiniPlayer(MiniDrop, QWidget):
         live = bool(t and t.get("stream"))
         self.seek.setRange(0, 0 if live else w.player.duration()); self.seek.setEnabled(w.player.duration() > 0 and not live)
 
+    def note(self, text):
+        """Kurze Meldung anstelle des Interpreten."""
+        self.artist.setText(self.artist.fontMetrics().elidedText(text, Qt.ElideRight, 290))
+        QTimer.singleShot(max(1200, 45 * len(text)), self, self.refresh)
+
     def set_pos(self, pos):
         if not self.seek.isSliderDown():
             self.seek.setValue(pos)
@@ -21897,7 +21902,7 @@ class MainWindow(QMainWindow):
         mini = mini if mini is not None and mini.isVisible() else None
         if not files:
             self.flash(tr_("Keine abspielbaren Dateien gefunden."))
-            if mini is not None and mini is self.mini_card:
+            if mini is not None:
                 mini.note(tr_("Keine abspielbaren Dateien gefunden."))
             return
         if mini is not None and Path(files[0]).suffix.lower() in VIDEO_EXT:
