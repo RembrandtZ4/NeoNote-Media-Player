@@ -1280,5 +1280,15 @@
  "Voreinstellung umbenennen": "Rinomina preset",
  "Voreinstellung „{0}“ löschen?": "Eliminare il preset “{0}”?",
  "„{0}“ gibt es schon. Ersetzen?": "“{0}” esiste già. Sostituire?",
- "„{0}“ ist eine eingebaute Voreinstellung. Bitte wähle einen anderen Namen.": "“{0}” è un preset integrato. Scegli un altro nome."
+ "„{0}“ ist eine eingebaute Voreinstellung. Bitte wähle einen anderen Namen.": "“{0}” è un preset integrato. Scegli un altro nome.",
+ "Album@einzeln": "Album",
+ "Interpret@einzeln": "Artista",
+ "1 Album": "1 album",
+ "{0} Alben": "{0} album",
+ "Abspielen": "Riproduci",
+ "Zufällig abspielen": "Riproduci in ordine casuale",
+ "Weitere Aktionen": "Altre azioni",
+ "Akzentfarbe folgt dem Albumcover": "Il colore di risalto segue la copertina",
+ "Regler, Buttons und Auswahl nehmen die Farbe des laufenden Albums an. Ohne Cover oder bei Schwarz-Weiß-Covern gilt deine Akzentfarbe.": "Cursori, pulsanti e selezione prendono il colore dell'album in riproduzione. Senza copertina o con copertine in bianco e nero vale il tuo colore di risalto.",
+ "Großer Kopfbereich bei Alben und Interpreten": "Intestazione grande per album e artisti"
 }

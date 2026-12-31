@@ -1280,5 +1280,15 @@
  "Voreinstellung umbenennen": "Voorinstelling hernoemen",
  "Voreinstellung „{0}“ löschen?": "Voorinstelling ‘{0}’ verwijderen?",
  "„{0}“ gibt es schon. Ersetzen?": "‘{0}’ bestaat al. Vervangen?",
- "„{0}“ ist eine eingebaute Voreinstellung. Bitte wähle einen anderen Namen.": "‘{0}’ is een ingebouwde voorinstelling. Kies een andere naam."
+ "„{0}“ ist eine eingebaute Voreinstellung. Bitte wähle einen anderen Namen.": "‘{0}’ is een ingebouwde voorinstelling. Kies een andere naam.",
+ "Album@einzeln": "Album",
+ "Interpret@einzeln": "Artiest",
+ "1 Album": "1 album",
+ "{0} Alben": "{0} albums",
+ "Abspielen": "Afspelen",
+ "Zufällig abspielen": "Willekeurig afspelen",
+ "Weitere Aktionen": "Meer acties",
+ "Akzentfarbe folgt dem Albumcover": "Accentkleur volgt de albumhoes",
+ "Regler, Buttons und Auswahl nehmen die Farbe des laufenden Albums an. Ohne Cover oder bei Schwarz-Weiß-Covern gilt deine Akzentfarbe.": "Schuifregelaars, knoppen en selectie krijgen de kleur van het album dat speelt. Zonder hoes of bij zwart-withoezen geldt je eigen accentkleur.",
+ "Großer Kopfbereich bei Alben und Interpreten": "Grote kop bij albums en artiesten"
 }

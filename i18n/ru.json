@@ -1280,5 +1280,15 @@
  "Voreinstellung umbenennen": "Переименовать предустановку",
  "Voreinstellung „{0}“ löschen?": "Удалить предустановку «{0}»?",
  "„{0}“ gibt es schon. Ersetzen?": "«{0}» уже есть. Заменить?",
- "„{0}“ ist eine eingebaute Voreinstellung. Bitte wähle einen anderen Namen.": "«{0}» — встроенная предустановка. Выбери другое имя."
+ "„{0}“ ist eine eingebaute Voreinstellung. Bitte wähle einen anderen Namen.": "«{0}» — встроенная предустановка. Выбери другое имя.",
+ "Album@einzeln": "Альбом",
+ "Interpret@einzeln": "Исполнитель",
+ "1 Album": "1 альбом",
+ "{0} Alben": "Альбомов: {0}",
+ "Abspielen": "Воспроизвести",
+ "Zufällig abspielen": "Воспроизвести в случайном порядке",
+ "Weitere Aktionen": "Другие действия",
+ "Akzentfarbe folgt dem Albumcover": "Цвет акцента по обложке альбома",
+ "Regler, Buttons und Auswahl nehmen die Farbe des laufenden Albums an. Ohne Cover oder bei Schwarz-Weiß-Covern gilt deine Akzentfarbe.": "Ползунки, кнопки и выделение принимают цвет играющего альбома. Без обложки или с чёрно-белой обложкой используется твой цвет акцента.",
+ "Großer Kopfbereich bei Alben und Interpreten": "Большой заголовок у альбомов и исполнителей"
 }

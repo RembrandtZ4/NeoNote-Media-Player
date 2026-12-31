@@ -72,14 +72,14 @@ Planned ideas for upcoming versions. The focus is on **Linux** (KDE Plasma). The
 - [x] **Collapsible navigation** – optionally only a narrow bar with icons on the left
 - [x] **Mini player variants** – besides today's slim bar: a large cover with lyrics next to it, in the colors of the cover, or just the cover
 - [x] **Covers from Windows Media Player** – recognize its `AlbumArt_{…}.jpg` pictures by the album ID in the music files, so every track gets the right cover even in folders with many albums
-- [ ] **Drop files onto the mini player** – music and folders start playing right away, like in the main window, without leaving the mini player
+- [x] **Drop files onto the mini player** – music and folders start playing right away, like in the main window, without leaving the mini player
 - [ ] **Save and share themes** – keep your own color combinations as presets with names and pass them on as a file
 - [ ] **Back up and restore NeoNote** – save all settings, playlists, ratings and listening statistics to one file, for a new computer or a fresh installation; passwords and logins are left out
-- [ ] **Accent color follows the cover** – sliders, buttons and selection softly take on the color of the playing album; optional, your own color stays the default
-- [ ] **Play button on covers** – appears under the mouse in the album view and starts the album right away
-- [ ] **Large header for albums and artists** – big cover in front of a blurred version of it, with title, year, playing time and a play button; shrinks while scrolling; optional, the classic view stays available
+- [x] **Accent color follows the cover** – sliders, buttons and selection softly take on the color of the playing album; optional, your own color stays the default
+- [x] **Play button on covers** – appears under the mouse in the album view and starts the album right away
+- [x] **Large header for albums and artists** – big cover in front of a blurred version of it, with title, year, playing time and a play button; shrinks while scrolling; optional, the classic view stays available
 - [ ] **Light and dark automatically** – follow the setting of KDE, GNOME or Windows, with a theme of your own for day and night if you like
-- [ ] **Smooth transitions** between the views
+- [x] **Smooth transitions** between the views
 
 ## Easier to install (independent of the version)
 - [ ] **Flathub** listing
@@ -188,14 +188,14 @@ Geplante Ideen für kommende Versionen. Der Schwerpunkt liegt auf **Linux** (KDE
 - [x] **Einklappbare Navigation** – auf Wunsch links nur eine schmale Leiste mit Symbolen
 - [x] **Mini-Player-Varianten** – neben der heutigen schmalen Leiste: großes Cover mit Songtext daneben in den Farben des Covers, oder nur das Cover
 - [x] **Cover vom Windows Media Player** – dessen Bilder `AlbumArt_{…}.jpg` über die Albumkennung in den Musikdateien zuordnen, damit auch in Ordnern mit vielen Alben jeder Titel das richtige Cover bekommt
-- [ ] **Dateien auf den Mini-Player ziehen** – Musik und Ordner spielen sofort los wie im Hauptfenster, ohne den Mini-Player zu verlassen
+- [x] **Dateien auf den Mini-Player ziehen** – Musik und Ordner spielen sofort los wie im Hauptfenster, ohne den Mini-Player zu verlassen
 - [ ] **Designs speichern und teilen** – eigene Farb-Kombinationen unter einem Namen sichern und als Datei weitergeben
 - [ ] **NeoNote sichern und wiederherstellen** – alle Einstellungen, Wiedergabelisten, Bewertungen und die Hörstatistik in einer Datei, für einen neuen Rechner oder eine Neuinstallation; Passwörter und Anmeldungen bleiben außen vor
-- [ ] **Akzentfarbe folgt dem Cover** – Regler, Buttons und Auswahl nehmen weich die Farbe des laufenden Albums an; auf Wunsch, die eigene Farbe bleibt Standard
-- [ ] **Play-Button auf den Covern** – erscheint in der Albumansicht unter der Maus und spielt das Album direkt ab
-- [ ] **Großer Kopfbereich bei Alben und Interpreten** – großes Cover vor seiner weichgezeichneten Fassung, mit Titel, Jahr, Spielzeit und „Abspielen“-Button; wird beim Scrollen schmal; abschaltbar, die klassische Ansicht bleibt erhalten
+- [x] **Akzentfarbe folgt dem Cover** – Regler, Buttons und Auswahl nehmen weich die Farbe des laufenden Albums an; auf Wunsch, die eigene Farbe bleibt Standard
+- [x] **Play-Button auf den Covern** – erscheint in der Albumansicht unter der Maus und spielt das Album direkt ab
+- [x] **Großer Kopfbereich bei Alben und Interpreten** – großes Cover vor seiner weichgezeichneten Fassung, mit Titel, Jahr, Spielzeit und „Abspielen“-Button; wird beim Scrollen schmal; abschaltbar, die klassische Ansicht bleibt erhalten
 - [ ] **Hell und dunkel automatisch** – der Einstellung von KDE, GNOME oder Windows folgen, auf Wunsch mit je einem eigenen Design für Tag und Nacht
-- [ ] **Weiche Übergänge** zwischen den Ansichten
+- [x] **Weiche Übergänge** zwischen den Ansichten
 
 ## Einfacher installieren (unabhängig von der Version)
 - [ ] **Aufnahme in Flathub**

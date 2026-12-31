@@ -1280,5 +1280,15 @@
  "Voreinstellung umbenennen": "Ön ayarı yeniden adlandır",
  "Voreinstellung „{0}“ löschen?": "“{0}” ön ayarı silinsin mi?",
  "„{0}“ gibt es schon. Ersetzen?": "“{0}” zaten var. Değiştirilsin mi?",
- "„{0}“ ist eine eingebaute Voreinstellung. Bitte wähle einen anderen Namen.": "“{0}” yerleşik bir ön ayar. Lütfen başka bir ad seç."
+ "„{0}“ ist eine eingebaute Voreinstellung. Bitte wähle einen anderen Namen.": "“{0}” yerleşik bir ön ayar. Lütfen başka bir ad seç.",
+ "Album@einzeln": "Albüm",
+ "Interpret@einzeln": "Sanatçı",
+ "1 Album": "1 albüm",
+ "{0} Alben": "{0} albüm",
+ "Abspielen": "Çal",
+ "Zufällig abspielen": "Karışık çal",
+ "Weitere Aktionen": "Diğer işlemler",
+ "Akzentfarbe folgt dem Albumcover": "Vurgu rengi albüm kapağına uyar",
+ "Regler, Buttons und Auswahl nehmen die Farbe des laufenden Albums an. Ohne Cover oder bei Schwarz-Weiß-Covern gilt deine Akzentfarbe.": "Kaydırıcılar, düğmeler ve seçim çalan albümün rengini alır. Kapak yoksa veya kapak siyah beyazsa kendi vurgu rengin kullanılır.",
+ "Großer Kopfbereich bei Alben und Interpreten": "Albümlerde ve sanatçılarda büyük başlık"
 }

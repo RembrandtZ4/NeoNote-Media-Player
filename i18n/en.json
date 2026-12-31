@@ -1280,5 +1280,15 @@
  "Voreinstellung umbenennen": "Rename preset",
  "Voreinstellung „{0}“ löschen?": "Delete the preset “{0}”?",
  "„{0}“ gibt es schon. Ersetzen?": "“{0}” already exists. Replace it?",
- "„{0}“ ist eine eingebaute Voreinstellung. Bitte wähle einen anderen Namen.": "“{0}” is a built-in preset. Please choose another name."
+ "„{0}“ ist eine eingebaute Voreinstellung. Bitte wähle einen anderen Namen.": "“{0}” is a built-in preset. Please choose another name.",
+ "Album@einzeln": "Album",
+ "Interpret@einzeln": "Artist",
+ "1 Album": "1 album",
+ "{0} Alben": "{0} albums",
+ "Abspielen": "Play",
+ "Zufällig abspielen": "Shuffle play",
+ "Weitere Aktionen": "More actions",
+ "Akzentfarbe folgt dem Albumcover": "Accent color follows the album cover",
+ "Regler, Buttons und Auswahl nehmen die Farbe des laufenden Albums an. Ohne Cover oder bei Schwarz-Weiß-Covern gilt deine Akzentfarbe.": "Sliders, buttons and selection take on the color of the playing album. Without a cover, or with black-and-white covers, your own accent color is used.",
+ "Großer Kopfbereich bei Alben und Interpreten": "Large header for albums and artists"
 }

@@ -1280,5 +1280,15 @@
  "Voreinstellung umbenennen": "Zmień nazwę ustawienia",
  "Voreinstellung „{0}“ löschen?": "Usunąć ustawienie „{0}”?",
  "„{0}“ gibt es schon. Ersetzen?": "„{0}” już istnieje. Zastąpić?",
- "„{0}“ ist eine eingebaute Voreinstellung. Bitte wähle einen anderen Namen.": "„{0}” to wbudowane ustawienie. Wybierz inną nazwę."
+ "„{0}“ ist eine eingebaute Voreinstellung. Bitte wähle einen anderen Namen.": "„{0}” to wbudowane ustawienie. Wybierz inną nazwę.",
+ "Album@einzeln": "Album",
+ "Interpret@einzeln": "Wykonawca",
+ "1 Album": "1 album",
+ "{0} Alben": "Albumy: {0}",
+ "Abspielen": "Odtwórz",
+ "Zufällig abspielen": "Odtwórz losowo",
+ "Weitere Aktionen": "Więcej działań",
+ "Akzentfarbe folgt dem Albumcover": "Kolor akcentu dopasowany do okładki",
+ "Regler, Buttons und Auswahl nehmen die Farbe des laufenden Albums an. Ohne Cover oder bei Schwarz-Weiß-Covern gilt deine Akzentfarbe.": "Suwaki, przyciski i zaznaczenie przyjmują kolor odtwarzanego albumu. Bez okładki lub przy czarno-białej okładce obowiązuje twój kolor akcentu.",
+ "Großer Kopfbereich bei Alben und Interpreten": "Duży nagłówek albumów i wykonawców"
 }

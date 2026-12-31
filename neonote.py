@@ -12891,8 +12891,13 @@ class RootWidget(QWidget):
     """Fensterfläche: Hintergrund mit Deckkraft und runden Ecken selbst gezeichnet –
     so wirkt der Deckkraft-Regler sofort, ohne alle Stylesheets neu zu setzen."""
 
+    only_children = False                      # beim Abfotografieren für Überblendungen: ohne Hintergrund
+
     def paintEvent(self, _e):
-        p = QPainter(self)
+        if not self.only_children:
+            self.paint_surface(QPainter(self))
+
+    def paint_surface(self, p):
         w = self.window()
         if getattr(w, "_fs", False):
             p.fillRect(self.rect(), QColor(0, 0, 0))
@@ -12936,6 +12941,286 @@ class RootWidget(QWidget):
         p.drawRoundedRect(QRectF(self.rect()).adjusted(0.5, 0.5, -0.5, -0.5), r, r)
 
 
+class ViewFader(QWidget):
+    """Weiche Überblendung: zeigt für einen Moment das alte Bild eines Bereichs und blendet zum neuen über. Darunter ist
+    schon alles fertig umgestellt. Der Glas-Hintergrund wird dabei nur einmal gezeichnet, sonst würde er kurz dunkler."""
+
+    def __init__(self, root, area, old, new, ms):
+        super().__init__(root)
+        self.root, self.old, self.new, self.k = root, old, new, 0.0
+        self.setAttribute(Qt.WA_TransparentForMouseEvents)
+        self.setAttribute(Qt.WA_NoSystemBackground)
+        self.setGeometry(area)
+        self.an = QVariantAnimation(self); self.an.setDuration(ms); self.an.setEasingCurve(QEasingCurve.InOutSine)
+        self.an.setStartValue(0.0); self.an.setEndValue(1.0)
+        self.an.valueChanged.connect(lambda v: (setattr(self, "k", float(v)), self.update()))
+        self.an.finished.connect(self.stop)
+        self.show(); self.raise_(); self.an.start()
+
+    def stop(self):
+        self.an.stop(); self.hide(); self.deleteLater()
+
+    @staticmethod
+    def snap(root, area):
+        """Inhalt eines Bereichs ohne den Fensterhintergrund. Das Bild ist so groß wie das ganze Fenster: Bei 125 % Skalierung
+        läge ein ausgeschnittener Bereich sonst zwischen zwei Pixeln, und die Schrift würde beim Überblenden springen."""
+        dpr = root.devicePixelRatioF()
+        pm = QPixmap(max(1, math.ceil(root.width() * dpr)), max(1, math.ceil(root.height() * dpr)))
+        pm.setDevicePixelRatio(dpr); pm.fill(Qt.transparent)
+        root.only_children = True
+        try:
+            root.render(pm, area.topLeft(), QRegion(area), QWidget.DrawChildren)
+        finally:
+            root.only_children = False
+        return pm
+
+    def paintEvent(self, e):
+        p = QPainter(self)
+        p.setCompositionMode(QPainter.CompositionMode_Clear); p.fillRect(e.rect(), Qt.black)
+        p.setCompositionMode(QPainter.CompositionMode_SourceOver)
+        p.translate(-self.x(), -self.y())
+        p.save(); self.root.paint_surface(p); p.restore()
+        p.setOpacity(1.0 - self.k); p.drawPixmap(0, 0, self.old)
+        p.setOpacity(self.k); p.drawPixmap(0, 0, self.new)
+
+
+class HeroHeader(QWidget):
+    """Großer Kopfbereich auf der Seite eines Albums oder Interpreten: Cover vor seiner weichgezeichneten Fassung, Titel,
+    Angaben und „Abspielen“. Beim Scrollen wird er schmal."""
+    FULL, SLIM = 222, 78
+
+    def __init__(self, win):
+        super().__init__()
+        self.win = win
+        self.info = None                       # Angaben zur gezeigten Seite, siehe show_page
+        self.k = 1.0                           # 1 = groß, 0 = schmal
+        self._hits, self._hot, self._down = {}, "", ""
+        self._bg = self._bg_key = None
+        self._pm = {}
+        self.setMouseTracking(True)
+        self.setAttribute(Qt.WA_AlwaysShowToolTips)
+        self._an = QVariantAnimation(self); self._an.setDuration(210); self._an.setEasingCurve(QEasingCurve.InOutCubic)
+        self._an.valueChanged.connect(lambda v: self._set_k(float(v)))
+        self.setFixedHeight(self.FULL)
+        self.hide()
+
+    # ── Inhalt ────────────────────────────────────────────────────────────
+    def show_page(self, info):
+        """info: kind (album/artist), title, sub, link, meta, cover, image, tracks, albums."""
+        same = self.info is not None and (self.info["kind"], self.info["key"]) == (info["kind"], info["key"])
+        self.info = info
+        self.setAccessibleName(info["title"])
+        ident = (info["image"] or info["cover"], self.win.covers.gen)
+        if ident != self._bg_key:
+            self._bg_key, self._pm = ident, {}
+            try:
+                img = QImage(info["image"]) if info["image"] else self.win.covers.get(info["cover"], 256).toImage()
+                self._bg = self.win._soft_image(img, 72)
+            except Exception:
+                self._bg = None
+        if not same:
+            self._an.stop(); self._set_k(0.0 if self._cramped() else 1.0)
+        self.show(); self.update()
+
+    def _cramped(self):
+        """Niedriges Fenster: gleich schmal, damit die Titel Platz haben."""
+        par = self.parentWidget()
+        return par is not None and par.height() < 430
+
+    def _set_k(self, k):
+        self.k = k
+        self.setFixedHeight(int(round(self.SLIM + (self.FULL - self.SLIM) * k)))
+        self.update()
+
+    def follow_scroll(self, view):
+        """Schmal, sobald gescrollt wird, wieder groß ganz oben. Nur wenn die Liste dann noch lang genug zum Scrollen ist –
+        sonst würde sich beides gegenseitig hin- und herschieben."""
+        if not self.isVisible():
+            return
+        bar = view.verticalScrollBar()
+        gone = (self.FULL - self.SLIM) * (1.0 - self.k)               # so viel Platz hat die Liste schon dazubekommen
+        long_enough = bar.maximum() + gone > (self.FULL - self.SLIM) + 80
+        end = 0.0 if self._cramped() or (long_enough and bar.value() > (30 if self.k > 0.5 else 0)) else 1.0
+        if self._an.state() == QVariantAnimation.Running:
+            if self._an.endValue() == end:
+                return
+            self._an.stop()
+        if end == self.k:
+            return
+        if not self.win.settings.value("ui/animations", True, type=bool):
+            self._set_k(end)
+            return
+        self._an.setStartValue(float(self.k)); self._an.setEndValue(end); self._an.start()
+
+    # ── Zeichnen ──────────────────────────────────────────────────────────
+    def _picture(self, side):
+        dpr = self.devicePixelRatioF(); px = max(16, int(round(side * dpr)))
+        pm = self._pm.get(px)
+        if pm is None:
+            src = QPixmap(self.info["image"]) if self.info["image"] else QPixmap()
+            if src.isNull():
+                src = self.win.covers.get(self.info["cover"], 256 if px <= 256 else 640)
+            pm = src.scaled(px, px, Qt.KeepAspectRatioByExpanding, Qt.SmoothTransformation)
+            pm = pm.copy((pm.width() - px) // 2, max(0, (pm.height() - px) // (4 if self.info["image"] else 2)), px, px)
+            pm.setDevicePixelRatio(dpr)
+            if len(self._pm) > 3:
+                self._pm.clear()
+            self._pm[px] = pm
+        return pm
+
+    def color(self):
+        """Farbe des „Abspielen“-Buttons: mit „Akzentfarbe folgt dem Cover“ die des gezeigten Albums."""
+        if self.win.accent_follows():
+            c = cover_accent(self.win.covers, self.info["cover"])
+            if c is not None:
+                return c
+        return QColor(T.accent)
+
+    def _text(self, p, r, size, weight, alpha, text, link=""):
+        f = QFont(self.font()); f.setPointSizeF(size); f.setWeight(weight)
+        if link and self._hot == link:
+            f.setUnderline(True)
+        fm = QFontMetrics(f)
+        text = fm.elidedText(text, Qt.ElideRight, int(r.width()))
+        p.setFont(f); p.setPen(QColor(255, 255, 255, alpha))
+        p.drawText(r, Qt.AlignLeft | Qt.AlignVCenter | Qt.TextSingleLine, text)
+        if link:
+            self._hits[link] = QRectF(r.x(), r.y(), min(r.width(), fm.horizontalAdvance(text) + 2), r.height())
+
+    def _buttons(self, p, x, y, h, right=False):
+        """„Abspielen“, zufällig, Menü. right: rechtsbündig bis x."""
+        f = QFont(self.font()); f.setPointSizeF(10.5 if h > 32 else 10); f.setWeight(QFont.DemiBold)
+        label = tr_("Abspielen"); w = QFontMetrics(f).horizontalAdvance(label) + h + 22
+        total = w + 2 * (h + 8)
+        if right:
+            x -= total
+        col = self.color(); on = on_color(col)
+        r = QRectF(x, y, w, h); self._hits["play"] = r
+        p.setPen(Qt.NoPen)
+        p.setBrush(col.darker(115) if self._down == "play" else col.lighter(112) if self._hot == "play" else col)
+        p.drawRoundedRect(r, h / 2, h / 2)
+        cx, cy, u = r.x() + h * 0.62, r.center().y(), h / 36.0
+        p.setBrush(on); p.drawPolygon(QPolygonF([QPointF(cx - 5 * u, cy - 7 * u), QPointF(cx + 7 * u, cy), QPointF(cx - 5 * u, cy + 7 * u)]))
+        p.setFont(f); p.setPen(on); p.drawText(QRectF(r.x() + h * 0.62 + 14, y, w, h), Qt.AlignLeft | Qt.AlignVCenter, label)
+        x += w + 8
+        for name in ("shuffle", "more"):
+            r = QRectF(x, y, h, h); self._hits[name] = r
+            p.setPen(Qt.NoPen)
+            p.setBrush(QColor(255, 255, 255, 80 if self._down == name else 66 if self._hot == name else 38)); p.drawEllipse(r)
+            if name == "shuffle":
+                n = int(h * 0.5)
+                make_icon("shuffle", n, QColor("white")).paint(p, QRect(int(r.center().x() - n / 2), int(r.center().y() - n / 2), n, n))
+            else:
+                p.setBrush(QColor("white"))
+                for j in (-1, 0, 1):
+                    p.drawEllipse(QPointF(r.center().x() + 6.5 * j, r.center().y()), 1.9, 1.9)
+            x += h + 8
+        return total
+
+    def paintEvent(self, _e):
+        if not self.info:
+            return
+        p = QPainter(self); p.setRenderHints(QPainter.Antialiasing | QPainter.SmoothPixmapTransform)
+        r = QRectF(self.rect()).adjusted(8, 4, -8, -6); k = self.k
+        clip = QPainterPath(); clip.addRoundedRect(r, 9, 9)
+        p.save(); p.setClipPath(clip)
+        p.fillRect(r, mix(QColor("#12151b"), T.accent, 0.25))
+        if self._bg is not None:
+            iw = self._bg.width(); ih = min(self._bg.height(), iw * r.height() / max(1.0, r.width()))
+            p.setOpacity(0.9); p.drawImage(r, self._bg, QRectF(0, (self._bg.height() - ih) / 2, iw, ih)); p.setOpacity(1.0)
+        g = QLinearGradient(r.left(), 0, r.right(), 0)
+        g.setColorAt(0, QColor(8, 10, 16, 165)); g.setColorAt(0.55, QColor(8, 10, 16, 135)); g.setColorAt(1, QColor(8, 10, 16, 105))
+        p.fillRect(r, g); p.restore()
+        # Bild: Cover eckig, Interpretenfoto rund
+        pad = 9 + 8 * k; side = r.height() - 2 * pad
+        c = QRectF(r.x() + pad, r.y() + pad, side, side); rad = side / 2 if self.info["image"] else 3 + 3 * k
+        p.setPen(Qt.NoPen)
+        for i in range(int(7 * k), 0, -1):
+            p.setBrush(QColor(0, 0, 0, 14)); p.drawRoundedRect(c.adjusted(-i, -i + 3, i, i + 3), rad + i, rad + i)
+        cp = QPainterPath(); cp.addRoundedRect(c, rad, rad)
+        p.save(); p.setClipPath(cp); p.drawPixmap(c, self._picture(side), QRectF(self._picture(side).rect())); p.restore()
+        p.setPen(QPen(QColor(255, 255, 255, 40), 1)); p.setBrush(Qt.NoBrush); p.drawPath(cp)
+        self._hits = {}
+        x = c.right() + 14 + 10 * k; i = self.info
+        # groß und schmal blenden beim Wechseln ineinander über; anklickbar ist die Fassung, die gerade überwiegt
+        for full in ((False, True) if k > 0.5 else (True, False)):
+            o = max(0.0, (k - 0.45) / 0.55) if full else max(0.0, 1.0 - k / 0.45)
+            if o <= 0:
+                continue
+            p.setOpacity(o); self._hits = {}
+            W = r.right() - x - 16
+            if full:
+                y = c.y()
+                self._text(p, QRectF(x, y, W, 18), 8.5, QFont.DemiBold, 165, i["kicker"])
+                self._text(p, QRectF(x, y + 18, W, 44), 23 if W > 380 else 18, QFont.Bold, 255, i["title"])
+                if i["sub"]:
+                    self._text(p, QRectF(x, y + 63, W, 24), 12, QFont.DemiBold, 235, i["sub"], "link" if i["link"] else "")
+                self._text(p, QRectF(x, y + (88 if i["sub"] else 64), W, 20), 9.8, QFont.Normal, 185, i["meta"])
+                self._buttons(p, x, c.bottom() - 37, 36)
+            else:
+                bw = self._buttons(p, r.right() - 14, r.center().y() - 16, 32, right=True)
+                W -= bw + 12
+                if W > 40:
+                    self._text(p, QRectF(x, r.center().y() - 25, W, 26), 13.5, QFont.Bold, 255, i["title"])
+                    self._text(p, QRectF(x, r.center().y() + 1, W, 20), 9.8, QFont.Normal, 200, i["sub"] or i["meta"], "link" if i["link"] else "")
+        p.setOpacity(1.0)
+
+    # ── Maus ──────────────────────────────────────────────────────────────
+    def _hit(self, pos):
+        return next((n for n, r in self._hits.items() if r.contains(QPointF(pos))), "")
+
+    def mouseMoveEvent(self, e):
+        n = self._hit(e.position())
+        if n != self._hot:
+            self._hot = n; self.setCursor(Qt.PointingHandCursor) if n else self.unsetCursor(); self.update()
+
+    def leaveEvent(self, e):
+        self._hot = ""; self.update(); super().leaveEvent(e)
+
+    def mousePressEvent(self, e):
+        if e.button() == Qt.LeftButton:
+            self._down = self._hit(e.position()); self.update()
+
+    def mouseReleaseEvent(self, e):
+        n, self._down = self._down, ""
+        self.update()
+        if e.button() != Qt.LeftButton or not n or n != self._hit(e.position()):
+            return
+        w, tracks = self.win, self.info["tracks"]
+        if n == "play":
+            w.play_tracks(tracks, 0)
+        elif n == "shuffle":
+            w.play_tracks(random.sample(tracks, len(tracks)), 0)
+        elif n == "link":
+            w.navigate(self.info["link"])
+        elif n == "more":
+            r = self._hits["more"]
+            self._menu(QPoint(int(r.left()), int(r.bottom()) + 4))
+
+    def mouseDoubleClickEvent(self, e):
+        if e.button() == Qt.LeftButton and self._hit(e.position()):
+            self.mousePressEvent(e)
+
+    def contextMenuEvent(self, e):
+        self._menu(e.pos())
+
+    def viewport(self):                        # damit das Menü der Listen auch hier passt
+        return self
+
+    def _menu(self, pos):
+        i, w = self.info, self.win
+        w._track_menu(self, list(i["tracks"]), pos, album=i["albums"][0] if i["kind"] == "album" else None,
+                      group=i["albums"] if i["kind"] == "artist" else None,
+                      rename=("artist", i["key"]) if i["kind"] == "artist" and w._src != "jf" and i["key"] != VARIOUS else None)
+
+    def event(self, e):
+        if e.type() == QEvent.ToolTip:
+            t = {"shuffle": tr_("Zufällig abspielen"), "more": tr_("Weitere Aktionen")}.get(self._hit(e.pos()), "")
+            QToolTip.showText(e.globalPos(), t, self) if t else QToolTip.hideText()
+            return True
+        return super().event(e)
+
+
 class MouseNavFilter(QObject):
     """Daumentasten der Maus (Zurück/Vor) überall im Fenster."""
 
@@ -12944,6 +13229,10 @@ class MouseNavFilter(QObject):
         self.win = win
 
     def eventFilter(self, obj, ev):
+        if ev.type() == QEvent.Show and self.win._cov_acc_used and isinstance(obj, QWidget) and obj.isWindow() \
+                and obj is not self.win:
+            self.win.tint_window(obj)                       # Akzentfarbe des Covers auch in Dialogen und Menüs
+            return False
         if ev.type() == QEvent.Enter:
             # Größenpfeil vom Fensterrand zurücksetzen, sobald die Maus ins Fensterinnere wandert
             # (das Innere erbt sonst den Pfeil, weil der Rand kein „Verlassen“ meldet)
@@ -14958,7 +15247,34 @@ class StatusLabel(QLabel):
         super().setText(text); self.changed.emit(text, True)
 
 
-class MiniPlayer(QWidget):
+class MiniDrop:
+    """Dateien und Ordner auf den Mini-Player ziehen: spielt sofort los, der Mini-Player bleibt (außer bei Videos)."""
+    _dropping = False
+
+    def dragEnterEvent(self, e):
+        if any(u.isLocalFile() for u in e.mimeData().urls()):
+            e.acceptProposedAction()
+            self._dropping = True; self.update()
+
+    def dragLeaveEvent(self, e):
+        self._dropping = False; self.update()
+
+    def dropEvent(self, e):
+        self._dropping = False; self.update()
+        paths = [u.toLocalFile() for u in e.mimeData().urls() if u.isLocalFile()]
+        if paths:
+            e.acceptProposedAction()
+            QTimer.singleShot(0, self.win, lambda: self.win.open_files(paths))
+
+    def _paint_drop(self, p, r, radius):
+        """Rahmen in der Akzentfarbe, solange etwas darüber gehalten wird."""
+        if self._dropping:
+            p.setRenderHint(QPainter.Antialiasing)
+            p.setPen(QPen(T.accent, 2)); p.setBrush(T.acc(0.16))
+            p.drawRoundedRect(QRectF(r).adjusted(1.5, 1.5, -1.5, -1.5), radius, radius)
+
+
+class MiniPlayer(MiniDrop, QWidget):
     """Kleiner Player, der über anderen Fenstern liegt."""
 
     def __init__(self, win):
@@ -14967,6 +15283,7 @@ class MiniPlayer(QWidget):
         self.win = win
         self.setAttribute(Qt.WA_TranslucentBackground)
         self.setWindowTitle(tr_("{0} – Mini-Player").format(APP_NAME))
+        self.setAcceptDrops(True)
         self.setFixedSize(420, 100)
         lay = QHBoxLayout(self); lay.setContentsMargins(10, 10, 10, 10); lay.setSpacing(12)
         self.cover = QLabel(); self.cover.setFixedSize(80, 80)
@@ -15032,6 +15349,7 @@ class MiniPlayer(QWidget):
         c = QColor(T.solid); c.setAlphaF(max(0.85, T.alpha))
         p.setPen(QPen(T.ov(0.16), 1)); p.setBrush(c)
         p.drawRoundedRect(QRectF(self.rect()).adjusted(.5, .5, -.5, -.5), 8, 8)
+        self._paint_drop(p, self.rect(), 8)
 
     def mousePressEvent(self, e):
         if e.button() == Qt.LeftButton and self.windowHandle():
@@ -15054,7 +15372,7 @@ class MiniPlayer(QWidget):
         self.win.mini_menu(e.globalPos())
 
 
-class MiniCard(QWidget, LyricsPainter):
+class MiniCard(MiniDrop, QWidget, LyricsPainter):
     """Mini-Player mit großem Cover, auf Wunsch mit mitlaufendem Songtext daneben – in den Farben des Covers. Solange die
     Maus nicht darüber ist, sieht man nur Cover, Titel und Fortschritt. Größe frei ziehbar."""
     SIZES = {"lyrics": (760, 428), "cover": (300, 380)}
@@ -15066,6 +15384,7 @@ class MiniCard(QWidget, LyricsPainter):
         self.setAttribute(Qt.WA_AlwaysShowToolTips)
         self.setAttribute(Qt.WA_TranslucentBackground)
         self.setMouseTracking(True)
+        self.setAcceptDrops(True)
         self.setWindowTitle(tr_("{0} – Mini-Player").format(APP_NAME))
         self.win, self.mode = win, "cover"
         self._ly_init(QColor("white"), 15)
@@ -15112,6 +15431,10 @@ class MiniCard(QWidget, LyricsPainter):
         self._hot = self._down = ""; self._seek = None
         self._an_hover.stop(); self._k = 0.0
         super().hideEvent(e)
+
+    def note(self, text):
+        """Kurze Meldung anstelle des Interpreten."""
+        self._note = text; self._note_t.start(max(1200, 45 * len(text))); self.update()
 
     # ── Schnittstelle wie bei der schmalen Leiste ─────────────────────────
     def refresh_style(self):
@@ -15258,6 +15581,7 @@ class MiniCard(QWidget, LyricsPainter):
         elif self._ly_area is None:
             self._ly_hits = []
         self._paint_controls(p, c, k)
+        self._paint_drop(p, self.rect(), 11)
 
     def _paint_controls(self, p, c, k):
         big = max(34.0, min(64.0, c.width() * 0.235)); small = max(24.0, big * 0.62); off = big * 0.5 + small * 0.85
@@ -15400,7 +15724,7 @@ class MiniCard(QWidget, LyricsPainter):
         if d:
             v = self.win.vol
             v.setValue(v.value() + (5 if d > 0 else -5))
-            self._note = tr_("Lautstärke {0} %").format(v.value()); self._note_t.start(); self.update()
+            self._note = tr_("Lautstärke {0} %").format(v.value()); self._note_t.start(1200); self.update()
         e.accept()
 
     def keyPressEvent(self, e):
@@ -16068,6 +16392,66 @@ class ButtonReorder(QObject):
         self._anim(b, here, slot)
 
 
+_COVER_ACC = {}
+
+
+def cover_accent(covers, key):
+    """Akzentfarbe aus einem Albumcover: der kräftigste Farbton, Sättigung und Helligkeit immer gleich, damit alles lesbar
+    bleibt. None ohne Cover und bei (fast) farblosen Covern."""
+    if not key or not cover_path(key).exists():
+        return None
+    ck = (key, T.dark, covers.gen)
+    if ck in _COVER_ACC:
+        return _COVER_ACC[ck]
+    res = None
+    try:
+        img = covers.get(key, 64).toImage().scaled(28, 28, Qt.IgnoreAspectRatio, Qt.SmoothTransformation)
+        bins, n = {}, img.width() * img.height()
+        for y in range(img.height()):
+            for x in range(img.width()):
+                c = QColor(img.pixel(x, y)); h, sat, val = c.hsvHue(), c.hsvSaturation(), c.value()
+                if h < 0 or sat < 55 or val < 45:
+                    continue
+                b = bins.setdefault(h // 20, [0.0, 0.0, 0.0, 0]); w = sat * val; a = math.radians(h)
+                b[0] += w; b[1] += math.cos(a) * w; b[2] += math.sin(a) * w; b[3] += 1
+        if bins and sum(b[3] for b in bins.values()) >= n * 0.05:
+            b = max(bins.values(), key=lambda b: b[0])
+            hue = int(math.degrees(math.atan2(b[2], b[1]))) % 360
+            res = QColor.fromHsv(hue, 150, 226) if T.dark else QColor.fromHsv(hue, 190, 178)
+    except Exception:
+        res = None
+    if len(_COVER_ACC) > 200:
+        _COVER_ACC.clear()
+    _COVER_ACC[ck] = res
+    return res
+
+
+def on_color(c):
+    """Schrift bzw. Symbol auf einer Farbfläche: dunkel auf hellen Farben, sonst weiß."""
+    return QColor("#15171a") if QColor(c).lightnessF() > 0.66 else QColor("white")
+
+
+COVER_BTN = 34                                        # Durchmesser des Play-Buttons auf den Covern
+
+
+def cover_button_rect(cover):
+    """Lage des Play-Buttons auf einem Cover: unten rechts."""
+    c = QRectF(cover)
+    return QRectF(c.right() - COVER_BTN - 5, c.bottom() - COVER_BTN - 5, COVER_BTN, COVER_BTN)
+
+
+def draw_cover_button(p, r, hot=False, down=False):
+    p.save(); p.setRenderHint(QPainter.Antialiasing)
+    p.setPen(Qt.NoPen)
+    for i in (3, 2, 1):                                # weicher Schatten, damit er sich von jedem Cover abhebt
+        p.setBrush(QColor(0, 0, 0, 26)); p.drawEllipse(r.adjusted(-i, -i + 1, i, i + 1))
+    p.setBrush(T.accent.darker(115) if down else T.accent.lighter(114) if hot else T.accent); p.drawEllipse(r)
+    c, u = r.center(), r.width() / 34.0
+    p.setBrush(T.on_acc)
+    p.drawPolygon(QPolygonF([QPointF(c.x() - 4 * u, c.y() - 7 * u), QPointF(c.x() + 7.5 * u, c.y()), QPointF(c.x() - 4 * u, c.y() + 7 * u)]))
+    p.restore()
+
+
 class GridView(QListView):
     """Kachelansicht. Tippen springt wie im WMP12 zum Eintrag und zeigt ihn oben statt am unteren Rand."""
 
@@ -16094,6 +16478,56 @@ class GridView(QListView):
             self.doItemsLayout()
             if self.viewport().width() != w:         # Bildlaufleiste kam/ging: noch einmal
                 self._relayout.start()
+
+    # ── Play-Button auf den Covern ────────────────────────────────────────
+    play_item = Signal(str, str)                       # Art, Schlüssel
+    btn_hot, btn_down = False, None                    # Maus über dem Button; gedrückt gehalten (Zeile)
+
+    def button_rect(self, idx):
+        """Play-Button der Kachel in Fensterkoordinaten der Liste, None bei Überschriften."""
+        if not idx.isValid() or idx.data(ROLE_KIND) == "sep":
+            return None
+        return cover_button_rect(tile_cover_rect(self.visualRect(idx).adjusted(3, 3, -3, -3)))
+
+    def _over_button(self, pos):
+        idx = self.indexAt(pos)
+        r = self.button_rect(idx)
+        return idx if r is not None and r.contains(QPointF(pos)) else None
+
+    def _set_hot(self, on):
+        if on != self.btn_hot:
+            self.btn_hot = on
+            self.viewport().setCursor(Qt.PointingHandCursor) if on else self.viewport().unsetCursor()
+            self.viewport().update()
+
+    def mouseMoveEvent(self, e):
+        if self.btn_down is None:
+            self._set_hot(not e.buttons() and self._over_button(e.position().toPoint()) is not None)
+            super().mouseMoveEvent(e)
+
+    def leaveEvent(self, e):
+        self._set_hot(False); super().leaveEvent(e)
+
+    def mousePressEvent(self, e):
+        idx = self._over_button(e.position().toPoint()) if e.button() == Qt.LeftButton and not e.modifiers() else None
+        if idx is not None:                            # nur abspielen: Auswahl bleibt, die Kachel öffnet sich nicht
+            self.btn_down = idx.row(); self.viewport().update()
+            return
+        super().mousePressEvent(e)
+
+    def mouseReleaseEvent(self, e):
+        if self.btn_down is None:
+            return super().mouseReleaseEvent(e)
+        row, self.btn_down = self.btn_down, None
+        idx = self._over_button(e.position().toPoint())
+        self.viewport().update()
+        if idx is not None and idx.row() == row:
+            self.play_item.emit(idx.data(ROLE_KIND) or "", idx.data(ROLE_KEY) or "")
+
+    def mouseDoubleClickEvent(self, e):
+        if e.button() == Qt.LeftButton and self._over_button(e.position().toPoint()) is not None:
+            return
+        super().mouseDoubleClickEvent(e)
 
     can_drag = None          # Funktion: dürfen gerade Interpreten gezogen werden?
     tracks_of = None         # Funktion: Titel der markierten Kacheln (zum Ziehen auf Wiedergabelisten)
@@ -16129,6 +16563,11 @@ class GridView(QListView):
             self.scrollTo(m.index(r - 1, 0), QAbstractItemView.PositionAtTop)
         else:
             self.scrollTo(idx, QAbstractItemView.PositionAtTop)
+
+
+def tile_cover_rect(r):
+    """Lage des Covers in einer Kachel."""
+    return QRect(r.left() + 16, r.top() + (r.height() - ART) // 2, ART, ART)
 
 
 class TileDelegate(QStyledItemDelegate):
@@ -16254,10 +16693,14 @@ class TileDelegate(QStyledItemDelegate):
             p.drawPixmap(r.topLeft(), tile)
         else:
             self._paint_content(p, r, opt, idx, kind, keys, dpr)
+        view = self.parent()
+        if hov or getattr(view, "btn_down", None) == idx.row():
+            draw_cover_button(p, cover_button_rect(tile_cover_rect(r)), hov and getattr(view, "btn_hot", False),
+                              getattr(view, "btn_down", None) == idx.row())
         p.restore()
 
     def _paint_content(self, p, r, opt, idx, kind, keys, dpr):
-        cr = QRect(r.left() + 16, r.top() + (r.height() - ART) // 2, ART, ART)
+        cr = tile_cover_rect(r)
         stack = self._stack(kind, keys, dpr)
         if stack is not None:
             p.drawPixmap(cr.topLeft() - QPoint(self.STACK_M, self.STACK_M), stack)
@@ -16357,14 +16800,16 @@ class TrackModel(QAbstractItemModel):
         self.orig = list(orig) if orig is not None else list(range(len(tracks)))
         self.endResetModel()
 
-    def set_groups(self, groups):
+    def set_groups(self, groups, plain=False):
+        """plain: ohne Überschrift und Füllzeilen (Albumseite mit großem Kopfbereich)."""
         self.beginResetModel()
-        self.flat = False
+        self.flat, self.plain = False, plain
         rows, tracks, gr = [], [], []
         self._src_groups = groups
-        min_rows = math.ceil((self.block_h or (T.cover + 14)) / ROWH)
+        min_rows = 0 if plain else math.ceil((self.block_h or (T.cover + 14)) / ROWH)
         for g, (a, tl) in enumerate(groups):
-            rows.append(("head", a, None, 0, g, -1))
+            if not plain:
+                rows.append(("head", a, None, 0, g, -1))
             first = len(rows)
             for k, t in enumerate(tl):
                 rows.append(("track", a, t, k, g, len(tracks)))
@@ -16515,6 +16960,13 @@ class TrackDelegate(QStyledItemDelegate):
                 p.restore()
                 return
             self._paint_cover_slice(p, opt.rect, a, k, opt.font)
+            view = self.win.tracks
+            if _g >= 0 and _g in (view.btn_group, view.btn_down):      # Play-Button: der Teil, der in diese Zeile fällt
+                r, br = opt.rect, view.block_button(opt.rect.width())
+                if br is not None and br.top() - 4 < (k + 1) * r.height() and br.bottom() + 5 > k * r.height():
+                    p.save(); p.setClipRect(r); p.translate(r.left(), r.top() - k * r.height())
+                    draw_cover_button(p, br, view.btn_hot, view.btn_down == _g)
+                    p.restore()
             return
         if kind == "pad":
             return
@@ -16694,6 +17146,42 @@ class TrackView(QTreeView):
         self.setDragEnabled(True)              # Titel auf Wiedergabelisten links ziehen
         self._drop_row = -1
 
+    # ── Play-Button auf den Covern ────────────────────────────────────────
+    btn_group, btn_hot, btn_down = -1, False, None      # Album unter der Maus, Maus über dem Button, gedrückt gehalten
+
+    @staticmethod
+    def block_button(W):
+        """Play-Button innerhalb des Album-Blocks; None, wenn das Cover dafür zu klein ist."""
+        S = album_block(W)[0]
+        return cover_button_rect(QRect(10, 6, S, S)) if S >= 64 else None
+
+    def _cover_hit(self, pos):
+        """(Album-Nummer, Maus über dem Button?) an dieser Stelle."""
+        idx = self.indexAt(pos)
+        row = self._group_at(idx)
+        if not row:
+            return -1, False
+        rect = self.visualRect(idx); br = self.block_button(rect.width())
+        q = QPointF(pos.x() - rect.left(), row[3] * rect.height() + pos.y() - rect.top())
+        return row[4], br is not None and br.contains(q)
+
+    def _set_button(self, group, hot):
+        if (group, hot) != (self.btn_group, self.btn_hot):
+            if hot != self.btn_hot:
+                self.viewport().setCursor(Qt.PointingHandCursor) if hot else self.viewport().unsetCursor()
+            self.btn_group, self.btn_hot = group, hot
+            self.viewport().update()
+
+    def mouseReleaseEvent(self, e):
+        if self.btn_down is None:
+            return super().mouseReleaseEvent(e)
+        g, self.btn_down = self.btn_down, None
+        self.viewport().update()
+        if self._cover_hit(e.position().toPoint()) == (g, True):
+            a = next((r[1] for r in self.model().rows if r[4] == g), None)
+            if a:
+                self.play_album.emit(a)
+
     def startDrag(self, actions):
         start_track_drag(self, self.selected_tracks())
 
@@ -16864,6 +17352,9 @@ class TrackView(QTreeView):
 
     def mouseMoveEvent(self, e):
         pos = e.position().toPoint()
+        if self.btn_down is not None:
+            return
+        self._set_button(*(self._cover_hit(pos) if not e.buttons() else (-1, False)))
         in_cover = not self.model().flat and self.columnAt(pos.x()) == COL.get("cover", 0)
         if in_cover != getattr(self, "_hover_cover", False):
             self._hover_cover = in_cover
@@ -16880,9 +17371,15 @@ class TrackView(QTreeView):
         if getattr(self, "_link_cursor", False):
             self.viewport().unsetCursor(); self._link_cursor = False
         self._hover_cover = False
+        self._set_button(-1, False)
         super().leaveEvent(e)
 
     def mousePressEvent(self, e):
+        if e.button() == Qt.LeftButton and not e.modifiers():
+            g, on = self._cover_hit(e.position().toPoint())
+            if on:
+                self.btn_down = g; self.viewport().update()
+                return
         if e.button() == Qt.LeftButton and not e.modifiers():
             link = self._info_link_at(e.position().toPoint())
             if link and link != self.win.state:
@@ -16903,6 +17400,8 @@ class TrackView(QTreeView):
         super().mousePressEvent(e)
 
     def mouseDoubleClickEvent(self, e):
+        if self._cover_hit(e.position().toPoint())[1]:
+            return
         row = self._group_at(self.indexAt(e.position().toPoint()))
         if row:
             self.play_album.emit(row[1])
@@ -17367,6 +17866,13 @@ class ThemePage(QWidget):
         form.addRow(QLabel(tr_("<b>Farben</b>")))
         self.acc_row, self.acc_btns = self._swatches(ACCENTS, "accent")
         form.addRow(tr_("Akzentfarbe"), self.acc_row)
+        self.acc_cover = SwitchBox(tr_("Akzentfarbe folgt dem Albumcover"))
+        self.acc_cover.setChecked(win.accent_follows())
+        self.acc_cover.toggled.connect(win.set_accent_follows)
+        form.addRow("", self.acc_cover)
+        ach = QLabel(tr_("Regler, Buttons und Auswahl nehmen die Farbe des laufenden Albums an. Ohne Cover oder bei "
+                         "Schwarz-Weiß-Covern gilt deine Akzentfarbe."))
+        ach.setObjectName("hint"); ach.setWordWrap(True); form.addRow("", ach)
         self.bg_row, self.bg_btns = self._swatches(BACKGROUNDS, "bg")
         form.addRow(tr_("Hintergrund"), self.bg_row)
         reset = QPushButton(tr_("Standardfarben"))
@@ -17431,6 +17937,10 @@ class ThemePage(QWidget):
         self.cov.addItems([n for n, _ in COVER_SIZES]); self.cov.setCurrentIndex(self.t["cover"])
         self.cov.currentIndexChanged.connect(lambda i: self._set("cover", i))
         form.addRow(tr_("Covergröße in Titellisten"), self.cov)
+        self.hero_sw = SwitchBox(tr_("Großer Kopfbereich bei Alben und Interpreten"))
+        self.hero_sw.setChecked(win.settings.value("ui/hero", True, type=bool))
+        self.hero_sw.toggled.connect(lambda v: (win.settings.setValue("ui/hero", v), win.render()))
+        form.addRow("", self.hero_sw)
         self.navsel = QComboBox(); self.navsel.addItems([tr_("Neutral (grau)"), tr_("Akzentfarbe")])
         self.navsel.setCurrentIndex(int(self.t.get("navsel", 0)))
         self.navsel.currentIndexChanged.connect(lambda i: self._set("navsel", i))
@@ -19844,6 +20354,8 @@ class MainWindow(QMainWindow):
     def _relayout_covers(self):
         """Albumspalte schmaler/breiter gezogen: Cover passt sich an, die Blöcke werden passend hoch."""
         m = self.track_model
+        if self._hero_album:                         # Cover-Spalte ist gerade ausgeblendet
+            return
         ci = next(i for i, c in enumerate(COLUMNS) if c[0] == "cover")
         eff = album_block(self.tracks.header().sectionSize(ci))[2]
         if m.flat or not m._src_groups:
@@ -19902,10 +20414,119 @@ class MainWindow(QMainWindow):
         alle Widgets neu)."""
         app = QApplication.instance()
         a, m = app_style(), main_style()
+        self._qss_acc = T.accent.name()                     # mit dieser Akzentfarbe sind die Stile gebaut
+        self._tint_main = False
         if a != getattr(self, "_qss_app", None):
             app.setStyleSheet(a); self._qss_app = a
         if m != getattr(self, "_qss_main", None):
             self.setStyleSheet(m); self._qss_main = m
+
+    # ── Akzentfarbe folgt dem Cover ───────────────────────────────────────
+    _cov_acc = None                        # Farbe des laufenden Albums, None = eigene Akzentfarbe
+    _cov_acc_used = False                  # in dieser Sitzung schon einmal umgefärbt
+
+    def accent_follows(self):
+        return self.settings.value("ui/accent_cover", False, type=bool)
+
+    def _live_theme(self, d):
+        return dict(d, accent=self._cov_acc) if self._cov_acc else d
+
+    def set_accent_follows(self, on):
+        self.settings.setValue("ui/accent_cover", bool(on))
+        self._update_cover_accent()
+
+    def _accent_later(self):
+        """Nach einem Titelwechsel kurz warten: erst soll die Musik in Ruhe starten, und beim Durchklicken zählt nur der letzte."""
+        t = getattr(self, "_acc_timer", None)
+        if t is None:
+            t = self._acc_timer = QTimer(self, singleShot=True, interval=350)
+            t.timeout.connect(self._update_cover_accent)
+        t.start()
+
+    def _update_cover_accent(self):
+        t = self.cur["t"] if self.cur else None
+        c = cover_accent(self.covers, t.get("cover") if t else "") if self.accent_follows() else None
+        name = c.name() if c is not None else None
+        if name == self._cov_acc:
+            return
+        root = getattr(self, "central", None)
+        fade = (root is not None and self.isVisible() and not self.isMinimized() and not self.np_mode
+                and self.settings.value("ui/animations", True, type=bool))
+        self._stop_fader()
+        old = ViewFader.snap(root, root.rect()) if fade else None
+        self._cov_acc, self._cov_acc_used = name, True
+        T.update(self._live_theme(self.theme_dict))
+        self._tint()
+        self.covers.clear_placeholders()
+        self._refresh_accent_parts()
+        if fade:
+            self._fader = ViewFader(root, root.rect(), old, ViewFader.snap(root, root.rect()), 420)
+        for w in QApplication.topLevelWidgets():
+            if w.isVisible() and w is not self:
+                self.tint_window(w); w.update()
+        self.update()
+
+    def _tint(self):
+        """Stile im Hauptfenster nachziehen. Das App-Stylesheet bleibt unangetastet, denn das dauert am längsten; seine
+        Regeln gelten so lange vom Fenster aus. In „Wird gespielt“ nur die Steuerleiste, der Rest folgt beim Verlassen."""
+        on = T.accent.name() != getattr(self, "_qss_acc", "")
+        QApplication.instance().setPalette(build_palette())
+        if self.np_mode:
+            self.controls.setStyleSheet(main_style()); self._tint_later = True
+            return
+        self._tint_later = False
+        if self.controls.styleSheet():
+            self.controls.setStyleSheet("")
+        if on or getattr(self, "_tint_main", False):
+            self._tint_main = on
+            self._qss_main = (app_style() if on else "") + main_style()
+            self.setStyleSheet(self._qss_main)
+
+    def tint_window(self, w):
+        """Eigene Fenster und Dialoge, die nicht zum Hauptfenster gehören (die übrigen erben dessen Stile)."""
+        up = w.parentWidget()
+        while up is not None and up is not self:
+            up = up.parentWidget()
+        if w is self.mini_bar or (up is self and not getattr(self, "_tint_later", False) and not w.property("nnTint")):
+            return
+        want = T.accent.name() if T.accent.name() != getattr(self, "_qss_acc", "") else ""
+        if (w.property("nnTint") or "") == want:
+            return
+        base = w.property("nnTintBase")
+        if base is None:
+            base = w.styleSheet(); w.setProperty("nnTintBase", base)
+        w.setProperty("nnTint", want)
+        w.setStyleSheet(app_style() + base if want else base)
+
+    def _refresh_accent_parts(self):
+        """Alles, was die Akzentfarbe selbst zeichnet oder als Symbol trägt."""
+        for btn, name, size in self._icons:
+            btn.setIcon(make_icon(name, size))
+        self.btn_repeat.setIcon(make_icon("repeat1" if self.repeat == 2 else "repeat", 20))
+        self.btn_mute.setIcon(make_icon(self._vol_icon(), 20))
+        if hasattr(self, "video"):
+            self.video.refresh_icons(); self.video.update()
+        if getattr(self, "lyrics_panel", None):
+            self.lyrics_panel.refresh_colors()
+        if hasattr(self, "mini"):
+            self.mini_bar.refresh_style(); self.mini_card.update()
+        if hasattr(self, "nav"):
+            self.nav.itemDelegate()._icons.clear(); self.nav.viewport().update()
+
+    # ── Weiche Übergänge ──────────────────────────────────────────────────
+    _fader = None
+
+    def _stop_fader(self):
+        f, self._fader = self._fader, None
+        if f is not None:
+            try:
+                f.stop()
+            except RuntimeError:                      # schon fertig und gelöscht
+                pass
+
+    def _view_area(self):
+        c = self.center
+        return QRect(c.mapTo(self.central, QPoint(0, 0)), c.size())
 
     def apply_theme(self, d):
         # Nur die Befehlsleiste ein-/ausblenden? Dann nicht die ganze Darstellung neu aufbauen.
@@ -19915,7 +20536,7 @@ class MainWindow(QMainWindow):
             if diff and diff <= {"cmdbar", "opacity", "blur"}:
                 # Deckkraft und Weichzeichner stecken nur im Fensterhintergrund (paintEvent) bzw. beim
                 # Fenstermanager, nicht in den Stylesheets: neu zeichnen genügt, kein teurer Neuaufbau
-                self.theme_dict = dict(d); T.update(d)
+                self.theme_dict = dict(d); T.update(self._live_theme(d))
                 if "cmdbar" in diff:
                     self._apply_cmdbar()
                 if "blur" in diff:
@@ -19927,9 +20548,9 @@ class MainWindow(QMainWindow):
                     if w.isVisible():
                         w.update()
                 return
-        old_cover = T.cover
+        old_cover, old_acc = T.cover, QColor(T.accent)
         self.theme_dict = dict(d)
-        T.update(d)
+        T.update(self._live_theme(d))
         app = QApplication.instance()
         # Beim Neuaufbau der Stile bekommt jedes Widget Ereignisse – die app-weiten Filter (in Python) solange
         # abhängen, das spart bei offenem Einstellungsfenster spürbar Zeit
@@ -19946,23 +20567,12 @@ class MainWindow(QMainWindow):
         finally:
             for f in filters:
                 app.installEventFilter(f)
-        for btn, name, size in self._icons:
-            btn.setIcon(make_icon(name, size))
+        self._refresh_accent_parts()
         mark("  · Symbole")
-        self.btn_repeat.setIcon(make_icon("repeat1" if self.repeat == 2 else "repeat", 20))
-        self.btn_mute.setIcon(make_icon(self._vol_icon(), 20))
         self.search_act.setIcon(make_icon("search", 16, T.dim))
         clr = self.search.findChild(QAction, "_q_qlineeditclearaction")   # „×“ von Qt ist weiß – im hellen Design unsichtbar
         if clr is not None:
             clr.setIcon(make_icon("close", 16, T.dim))
-        if hasattr(self, "video"):
-            self.video.refresh_icons(); self.video.update()
-        if getattr(self, "lyrics_panel", None):
-            self.lyrics_panel.refresh_colors()
-        if hasattr(self, "mini"):
-            self.mini_bar.refresh_style(); self.mini_card.update()
-        if hasattr(self, "nav"):
-            self.nav.itemDelegate()._icons.clear(); self.nav.viewport().update()
         self._update_corners()
         if hasattr(self, "top_menu"):
             self._apply_cmdbar()
@@ -19971,7 +20581,7 @@ class MainWindow(QMainWindow):
         if hasattr(self, "split"):
             for i in range(self.split.count()):
                 self.split.handle(i).update()
-        if d.get("accent") != (cur or {}).get("accent") or T.cover != old_cover:
+        if T.accent != old_acc or T.cover != old_cover:
             self.covers.clear_placeholders()         # echte Cover bleiben, nur die Neon-Platzhalter neu
         if self.cur:
             self.np_cover.setPixmap(self.covers.get_dpr(self.cur["t"]["cover"], 42, self.np_cover.devicePixelRatioF()))
@@ -20060,6 +20670,7 @@ class MainWindow(QMainWindow):
         for w in widgets:
             w.hide()
         self.crumb.setText("")          # oben nur Zurück/Vor und die Fensterknöpfe
+        self._stop_fader(); self.hero.hide()
         self.stack.setCurrentWidget(self.video)
         if self._settings_page is not None:      # Einstellungsseite war offen: beim Zurückkommen neu aufbauen
             sp = self._settings_page
@@ -20091,6 +20702,8 @@ class MainWindow(QMainWindow):
         self._update_mode_btn()
         self._np_geometry(False)
         self._layout_controls()
+        if getattr(self, "_tint_later", False):
+            self._tint()
         if getattr(self, "_nav_fit_later", False):
             self._nav_fit_later = False
             QTimer.singleShot(0, self._nav_fit)
@@ -21280,9 +21893,15 @@ class MainWindow(QMainWindow):
                     files += sorted(os.path.join(root, n) for n in names if Path(n).suffix.lower() in MEDIA_EXT)
             elif os.path.isfile(p) and Path(p).suffix.lower() in MEDIA_EXT:
                 files.append(p)
+        mini = getattr(self, "mini", None)
+        mini = mini if mini is not None and mini.isVisible() else None
         if not files:
             self.flash(tr_("Keine abspielbaren Dateien gefunden."))
+            if mini is not None and mini is self.mini_card:
+                mini.note(tr_("Keine abspielbaren Dateien gefunden."))
             return
+        if mini is not None and Path(files[0]).suffix.lower() in VIDEO_EXT:
+            self.leave_mini()                          # Videos brauchen das große Fenster
         bypath = {t["path"]: t for t in self.local_lib.tracks}
         tracks, new, counts = [], [], {}
         for f in files:
@@ -22755,6 +23374,7 @@ class MainWindow(QMainWindow):
         self.grid.setDragEnabled(True); self.grid.can_drag = self.can_merge_artists
         self.grid.tracks_of = lambda: [t for i in sorted(self.grid.selectionModel().selectedIndexes(), key=lambda i: i.row())
                                        for t in self.tracks_for_item(i.data(ROLE_KIND), i.data(ROLE_KEY))]
+        self.grid.play_item.connect(lambda kind, key: self.play_tracks(self.tracks_for_item(kind, key), 0))
         self.grid.viewport().installEventFilter(self)
         self.grid.customContextMenuRequested.connect(self._grid_menu)
         self.stack.addWidget(self.grid)
@@ -22794,7 +23414,11 @@ class MainWindow(QMainWindow):
         self.video.double_clicked.connect(self.toggle_fullscreen)
         self.video.activity.connect(self._fs_activity)
         self.stack.addWidget(self.video)
-        split.addWidget(self.stack)
+        self.hero = HeroHeader(self)
+        self.center = QWidget(); cl = QVBoxLayout(self.center); cl.setContentsMargins(0, 0, 0, 0); cl.setSpacing(0)
+        cl.addWidget(self.hero); cl.addWidget(self.stack, 1)
+        split.addWidget(self.center)
+        self.tracks.verticalScrollBar().valueChanged.connect(lambda _v: self.hero.follow_scroll(self.tracks))
 
         qpanel = QFrame(); qpanel.setObjectName("queue"); self.qpanel = qpanel
         ql = QVBoxLayout(qpanel); ql.setContentsMargins(0, 0, 0, 0); ql.setSpacing(0)
@@ -23350,10 +23974,21 @@ class MainWindow(QMainWindow):
             if not self.history or self.history[-1] != state:
                 self.history.append(state)
             self.hpos = len(self.history) - 1
+        fade = (state != self.state and self.isVisible() and not self.isMinimized() and getattr(self, "center", None) is not None
+                and self.settings.value("ui/animations", True, type=bool))
+        self._stop_fader()
+        old = ViewFader.snap(self.central, self._view_area()) if fade else None
         self.state = state
         if self.search.text():
             self.search.blockSignals(True); self.search.clear(); self.search.blockSignals(False)
         self.render()
+        self._navigate_scroll(push, came_from)
+        if fade and not self.np_mode:
+            self.center.layout().activate()
+            area = self._view_area()
+            self._fader = ViewFader(self.central, area, old, ViewFader.snap(self.central, area), 150)
+
+    def _navigate_scroll(self, push, came_from):
         if not push and self._scroll_pos.get(self.hpos):
             self._restore_scroll(came_from)
         elif self.stack.currentWidget() is self.tracks:
@@ -23518,6 +24153,8 @@ class MainWindow(QMainWindow):
         if self.np_mode:                         # „Wird gespielt“ bleibt vorn, auch wenn z. B. der Ordner-Scan fertig wird;
             return                               # beim Verlassen wird die Ansicht ohnehin frisch aufgebaut
         st = self.state
+        if not (st[3:] if st.startswith("jf:") else st).startswith(("album:", "artist:")):
+            self._show_hero(None)
         # Jellyfin-Ansichten heißen „jf:…“ und zeigen die zweite Bibliothek mit denselben Ansichten
         self._src = "jf" if st.startswith("jf:") else "local"
         q = search_words(self.search.text())          # Liste der Suchwörter (leer = keine Suche)
@@ -23685,6 +24322,7 @@ class MainWindow(QMainWindow):
                 tl = [t for t in tl if track_matches(t, q)]
             if tl:
                 groups.append((a, tl))
+        self._show_hero(st if groups and not q else None, [a for a, _tl in groups])
         if q and not groups:
             self._no_hits()
             return
@@ -23693,11 +24331,49 @@ class MainWindow(QMainWindow):
         else:
             ci = next(i for i, c in enumerate(COLUMNS) if c[0] == "cover")
             self.track_model.block_h = album_block(self.tracks.header().sectionSize(ci))[2]
-            self.track_model.set_groups(groups)
+            self.track_model.set_groups(groups, plain=self._hero_album)
             self.tracks.apply_spans()
         self._update_sort_indicator()
         self.stack.setCurrentWidget(self.tracks)
         self._update_count()
+
+    _hero_album = False                    # Albumseite mit Kopfbereich: Liste ohne Cover-Spalte und Überschrift
+
+    def _show_hero(self, st, albums=()):
+        """Großer Kopfbereich für die Seite eines Albums oder Interpreten; st=None blendet ihn aus."""
+        on = bool(st and albums and st.startswith(("album:", "artist:")) and self.settings.value("ui/hero", True, type=bool))
+        album = on and st.startswith("album:")
+        if album != self._hero_album:
+            self._hero_album = album
+            hh = self.tracks.header(); hh.blockSignals(True)         # nicht als eigene Spaltenwahl merken
+            hh.setSectionHidden(0, album); hh.blockSignals(False)
+            self.tracks.updateGeometry(); self.tracks.doItemsLayout()
+        if not on:
+            self.hero.hide()
+            return
+        tracks = [t for a in albums for t in a["tracks"]]
+        dur = self._fmt_duration(sum(t.get("length") or 0 for t in tracks))
+        n = tr_("{0} Titel").format(len(tracks)); a = albums[0]; pre = "jf:" if self._src == "jf" else ""
+        if album:
+            meta = [a.get("year") or "", disp(a["genre"]) if a.get("genre") and a["genre"] not in UNKNOWN else "",
+                    a.get("edition") or "", n, dur]
+            info = {"kicker": tr_("Album@einzeln").upper(), "title": disp(a["title"]), "sub": disp(a["artist"]),
+                    "link": pre + "artist:" + a["artist"], "cover": a["key"], "image": ""}
+        else:
+            name = st[7:]
+            img = ""
+            if name != VARIOUS and name not in UNKNOWN:
+                img = str((cached_artist_info(main_artist(name), "de" if LANG == "de" else "en") or {}).get("image") or "")
+            years = sorted({x["year"] for x in albums if x.get("year")})
+            na = tr_("1 Album") if len(albums) == 1 else tr_("{0} Alben").format(len(albums))
+            genre = Counter(x["genre"] for x in albums if x.get("genre") and x["genre"] not in UNKNOWN).most_common(1)
+            info = {"kicker": tr_("Interpret@einzeln").upper(), "title": disp(name), "sub": genre[0][0] if genre else "", "link": "",
+                    "image": img if img and os.path.exists(img) else "",
+                    "cover": next((x["key"] for x in reversed(albums) if cover_path(x["key"]).exists()), a["key"])}
+            meta = [na, n, dur, (years[0] if len(years) == 1 else f"{years[0]}–{years[-1]}") if years else ""]
+        info.update(kind="album" if album else "artist", key=st.split(":", 1)[1], tracks=tracks, albums=list(albums),
+                    meta="   ·   ".join(x for x in meta if x))
+        self.hero.show_page(info)
 
     def _no_hits(self):
         self.empty.setText(tr_("Keine Treffer für „{0}“").format(self.search.text().strip()))
@@ -25485,6 +26161,7 @@ class MainWindow(QMainWindow):
             self.np_cover.setPixmap(self.covers.get_dpr("", 42, self.np_cover.devicePixelRatioF()))
             self.setWindowTitle(APP_TITLE)
         self.update_backdrop()
+        self._accent_later()
         self.ovl_title.setText(disp(t["title"]) if t else "")
         self._update_vis()
         self.load_lyrics(t)

@@ -1280,5 +1280,15 @@
  "Voreinstellung umbenennen": "Renombrar ajuste",
  "Voreinstellung „{0}“ löschen?": "¿Eliminar el ajuste «{0}»?",
  "„{0}“ gibt es schon. Ersetzen?": "«{0}» ya existe. ¿Reemplazar?",
- "„{0}“ ist eine eingebaute Voreinstellung. Bitte wähle einen anderen Namen.": "«{0}» es un ajuste incluido. Elige otro nombre."
+ "„{0}“ ist eine eingebaute Voreinstellung. Bitte wähle einen anderen Namen.": "«{0}» es un ajuste incluido. Elige otro nombre.",
+ "Album@einzeln": "Álbum",
+ "Interpret@einzeln": "Artista",
+ "1 Album": "1 álbum",
+ "{0} Alben": "{0} álbumes",
+ "Abspielen": "Reproducir",
+ "Zufällig abspielen": "Reproducir en orden aleatorio",
+ "Weitere Aktionen": "Más acciones",
+ "Akzentfarbe folgt dem Albumcover": "El color de acento sigue la carátula",
+ "Regler, Buttons und Auswahl nehmen die Farbe des laufenden Albums an. Ohne Cover oder bei Schwarz-Weiß-Covern gilt deine Akzentfarbe.": "Los controles, los botones y la selección toman el color del álbum en reproducción. Sin carátula o con carátulas en blanco y negro se usa tu color de acento.",
+ "Großer Kopfbereich bei Alben und Interpreten": "Encabezado grande en álbumes y artistas"
 }

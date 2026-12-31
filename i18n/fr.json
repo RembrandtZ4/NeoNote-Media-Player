@@ -1280,5 +1280,15 @@
  "Voreinstellung umbenennen": "Renommer le préréglage",
  "Voreinstellung „{0}“ löschen?": "Supprimer le préréglage « {0} » ?",
  "„{0}“ gibt es schon. Ersetzen?": "« {0} » existe déjà. Remplacer ?",
- "„{0}“ ist eine eingebaute Voreinstellung. Bitte wähle einen anderen Namen.": "« {0} » est un préréglage intégré. Choisis un autre nom."
+ "„{0}“ ist eine eingebaute Voreinstellung. Bitte wähle einen anderen Namen.": "« {0} » est un préréglage intégré. Choisis un autre nom.",
+ "Album@einzeln": "Album",
+ "Interpret@einzeln": "Artiste",
+ "1 Album": "1 album",
+ "{0} Alben": "{0} albums",
+ "Abspielen": "Lire",
+ "Zufällig abspielen": "Lire en aléatoire",
+ "Weitere Aktionen": "Plus d'actions",
+ "Akzentfarbe folgt dem Albumcover": "La couleur d'accent suit la pochette",
+ "Regler, Buttons und Auswahl nehmen die Farbe des laufenden Albums an. Ohne Cover oder bei Schwarz-Weiß-Covern gilt deine Akzentfarbe.": "Les curseurs, les boutons et la sélection prennent la couleur de l'album en cours. Sans pochette ou avec une pochette en noir et blanc, ta couleur d'accent est utilisée.",
+ "Großer Kopfbereich bei Alben und Interpreten": "Grand en-tête pour les albums et les artistes"
 }

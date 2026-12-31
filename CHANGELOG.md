@@ -10,6 +10,11 @@
 - **Better equalizer:** 10 or 31 bands, plus a curve showing the overall sound. You can save your own presets under a name. The sliders move in steps of 0.5 dB, and a double-click sets them to 0. Neighboring bands no longer boost each other, so the built-in presets sound a little more subtle.
 - **Collapsible navigation:** the button at the top left (or Ctrl+B) reduces the navigation to a narrow bar with icons, which grow smoothly. Names appear as tooltips; playlists, automatic lists and Jellyfin open as a small menu. The width is remembered, and the default stays wide.
 - **Mini player with three views:** besides the slim bar there is now a large cover with synced lyrics and a view with just the cover, both in the colors of the cover. The controls appear when the mouse is over it, and you resize it by dragging the edges. Switch with a right-click or under Settings ▸ Appearance. NeoNote remembers the view, size and position.
+- **Drop files onto the mini player:** music and folders start playing right away, and the mini player stays open. Only videos open the large window.
+- **Large header for albums and artists:** the cover or artist picture in front of a blurred version, with title, year, playing time and play buttons. It shrinks while scrolling. If you prefer the previous view, turn it off under Settings ▸ Appearance.
+- **Play button on covers:** it appears under the mouse and plays the album, artist or genre right away.
+- **Accent color follows the cover:** if you like, sliders, buttons and selection softly take on the color of the playing album (Settings ▸ Appearance, off by default).
+- **Smooth transitions** when switching between views. They can be turned off together with the other animations.
 - **Covers from Windows Media Player:** its `AlbumArt_{…}.jpg` pictures are matched by the album ID in the music files. Even in folders with many albums, every track gets the right cover. Covers mixed up by earlier versions are corrected once in the background.
 - **Rename after searching several albums:** the result window now offers to rename and organize the files right away, with a preview.
 - **New pattern for renaming:** folder “Artist - Album”, files “No. - Artist - Title”.
