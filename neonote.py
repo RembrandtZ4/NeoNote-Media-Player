@@ -246,7 +246,7 @@ from PySide6.QtCore import (QElapsedTimer, QVariantAnimation, QParallelAnimation
                             QItemSelectionModel, QModelIndex, QPoint, QPointF, QRect,
                             QRectF, QSettings, QSize, Qt, QThread, QTimer,
                             QUrl, Signal, qVersion)
-from PySide6.QtGui import (QVector3D, QCursor, QOpenGLContext, QOffscreenSurface, QSurfaceFormat, QRegion, QAction, QDrag, QHoverEvent, QActionGroup, QColor, QFont, QFontMetrics, QGuiApplication, QLinearGradient, QRadialGradient, QTransform,
+from PySide6.QtGui import (QVector3D, QCursor, QOpenGLContext, QOffscreenSurface, QSurfaceFormat, QRegion, QAction, QDrag, QHoverEvent, QActionGroup, QBrush, QColor, QFont, QFontMetrics, QGuiApplication, QLinearGradient, QRadialGradient, QTransform,
                            QIcon, QImage, QImageReader, QKeySequence, QPainter,
                            QPainterPath, QPalette, QPen, QPixmap, QPolygonF,
                            QShortcut, QStandardItem, QStandardItemModel, QDesktopServices, QFontDatabase)
@@ -12947,7 +12947,10 @@ class ViewFader(QWidget):
 
     def __init__(self, root, area, old, new, ms):
         super().__init__(root)
-        self.root, self.old, self.new, self.k = root, old, new, 0.0
+        self.root, self.k = root, 0.0
+        w = root.window()
+        self.solid = area != root.rect() and (not w.testAttribute(Qt.WA_TranslucentBackground) or w.backdrop_active())
+        self.old, self.new, self.at = old, new, self._origin(root, area)
         self.setAttribute(Qt.WA_TransparentForMouseEvents)
         self.setAttribute(Qt.WA_NoSystemBackground)
         self.setGeometry(area)
@@ -12955,33 +12958,48 @@ class ViewFader(QWidget):
         self.an.setStartValue(0.0); self.an.setEndValue(1.0)
         self.an.valueChanged.connect(lambda v: (setattr(self, "k", float(v)), self.update()))
         self.an.finished.connect(self.stop)
-        self.show(); self.raise_(); self.an.start()
+        self.show(); self.raise_()
+        self.setAttribute(Qt.WA_OpaquePaintEvent)              # füllt jeden Punkt selbst: Qt zeichnet darunter nichts mit.
+        self.an.start()                                        # Erst nach show(), denn das Stylesheet nimmt es sonst zurück
 
     def stop(self):
         self.an.stop(); self.hide(); self.deleteLater()
 
     @staticmethod
+    def _origin(root, area):
+        """Obere linke Ecke des Bildes, immer auf einem ganzen Bildschirmpunkt: Bei 125 % Skalierung läge es sonst zwischen
+        zwei Pixeln, und die Schrift würde beim Überblenden springen."""
+        d = root.devicePixelRatioF()
+        return QPointF(math.floor(area.x() * d) / d, math.floor(area.y() * d) / d)
+
+    @staticmethod
     def snap(root, area):
-        """Inhalt eines Bereichs ohne den Fensterhintergrund. Das Bild ist so groß wie das ganze Fenster: Bei 125 % Skalierung
-        läge ein ausgeschnittener Bereich sonst zwischen zwei Pixeln, und die Schrift würde beim Überblenden springen."""
-        dpr = root.devicePixelRatioF()
-        pm = QPixmap(max(1, math.ceil(root.width() * dpr)), max(1, math.ceil(root.height() * dpr)))
-        pm.setDevicePixelRatio(dpr); pm.fill(Qt.transparent)
+        """Fertiges Bild eines Bereichs samt Fensterhintergrund."""
+        d = root.devicePixelRatioF(); o = ViewFader._origin(root, area)
+        pm = QPixmap(max(1, math.ceil((area.right() + 1 - o.x()) * d)), max(1, math.ceil((area.bottom() + 1 - o.y()) * d)))
+        pm.setDevicePixelRatio(d); pm.fill(Qt.transparent)
+        p = QPainter(pm); p.translate(-o)
+        p.save(); root.paint_surface(p); p.restore()
         root.only_children = True
         try:
-            root.render(pm, area.topLeft(), QRegion(area), QWidget.DrawChildren)
+            root.render(p, area.topLeft(), QRegion(area), QWidget.DrawChildren)
         finally:
             root.only_children = False
+            p.end()
         return pm
 
     def paintEvent(self, e):
-        p = QPainter(self)
-        p.setCompositionMode(QPainter.CompositionMode_Clear); p.fillRect(e.rect(), Qt.black)
-        p.setCompositionMode(QPainter.CompositionMode_SourceOver)
-        p.translate(-self.x(), -self.y())
-        p.save(); self.root.paint_surface(p); p.restore()
-        p.setOpacity(1.0 - self.k); p.drawPixmap(0, 0, self.old)
-        p.setOpacity(self.k); p.drawPixmap(0, 0, self.new)
+        p = QPainter(self); p.setClipRect(e.rect()); p.translate(-self.x(), -self.y())
+        p.setCompositionMode(QPainter.CompositionMode_Source)
+        if self.solid:                                     # deckend: das alte Bild kopieren, das neue darüberlegen (schneller)
+            p.drawPixmap(self.at, self.old)
+            p.setCompositionMode(QPainter.CompositionMode_SourceOver)
+            p.setOpacity(self.k); p.drawPixmap(self.at, self.new)
+            return
+        p.fillRect(e.rect().translated(self.pos()), Qt.transparent)
+        p.setCompositionMode(QPainter.CompositionMode_Plus)            # alt·(1−k) + neu·k, auch bei Durchsicht genau
+        p.setOpacity(1.0 - self.k); p.drawPixmap(self.at, self.old)
+        p.setOpacity(self.k); p.drawPixmap(self.at, self.new)
 
 
 class HeroHeader(QWidget):
@@ -12995,7 +13013,8 @@ class HeroHeader(QWidget):
         self.info = None                       # Angaben zur gezeigten Seite, siehe show_page
         self.k = 1.0                           # 1 = groß, 0 = schmal
         self._hits, self._hot, self._down = {}, "", ""
-        self._bg = self._bg_key = None
+        self._bg = self._bg_key = self._bg_pm = None
+        self._soft = OrderedDict()             # weichgezeichnete Bilder der letzten Seiten
         self._pm = {}
         self.setMouseTracking(True)
         self.setAttribute(Qt.WA_AlwaysShowToolTips)
@@ -13012,12 +13031,17 @@ class HeroHeader(QWidget):
         self.setAccessibleName(info["title"])
         ident = (info["image"] or info["cover"], self.win.covers.gen)
         if ident != self._bg_key:
-            self._bg_key, self._pm = ident, {}
-            try:
-                img = QImage(info["image"]) if info["image"] else self.win.covers.get(info["cover"], 256).toImage()
-                self._bg = self.win._soft_image(img, 72)
-            except Exception:
-                self._bg = None
+            self._bg_key, self._bg_pm, self._pm = ident, None, {}
+            self._bg = self._soft.pop(ident, None)
+            if self._bg is None:
+                try:
+                    img = QImage(info["image"]) if info["image"] else self.win.covers.get(info["cover"], 256).toImage()
+                    self._bg = self.win._soft_image(img, 72)
+                except Exception:
+                    self._bg = None
+            self._soft[ident] = self._bg
+            while len(self._soft) > 12:
+                self._soft.popitem(last=False)
         if not same:
             self._an.stop(); self._set_k(0.0 if self._cramped() else 1.0)
         self.show(); self.update()
@@ -13053,7 +13077,26 @@ class HeroHeader(QWidget):
         self._an.setStartValue(float(self.k)); self._an.setEndValue(end); self._an.start()
 
     # ── Zeichnen ──────────────────────────────────────────────────────────
+    def _background(self, w):
+        """Verschwommener Hintergrund mit Abdunklung in voller Höhe; der schmale Kopf zeigt die Mitte davon."""
+        dpr = self.devicePixelRatioF(); h = self.FULL - 10
+        size = QSize(max(1, math.ceil(w * dpr)), math.ceil(h * dpr)); key = (size.width(), size.height(), T.accent.rgb())
+        if self._bg_pm is None or self._bg_pm[0] != key:
+            pm = QPixmap(size); pm.fill(mix(QColor("#12151b"), T.accent, 0.25))
+            p = QPainter(pm); r = QRectF(pm.rect())
+            p.setRenderHint(QPainter.SmoothPixmapTransform)
+            if self._bg is not None:
+                iw = self._bg.width(); ih = min(self._bg.height(), iw * r.height() / max(1.0, r.width()))
+                p.setOpacity(0.9); p.drawImage(r, self._bg, QRectF(0, (self._bg.height() - ih) / 2, iw, ih)); p.setOpacity(1.0)
+            g = QLinearGradient(0, 0, r.width(), 0)
+            g.setColorAt(0, QColor(8, 10, 16, 165)); g.setColorAt(0.55, QColor(8, 10, 16, 135)); g.setColorAt(1, QColor(8, 10, 16, 105))
+            p.fillRect(r, g); p.end()
+            pm.setDevicePixelRatio(dpr); self._bg_pm = (key, pm)
+        return self._bg_pm[1]
+
     def _picture(self, side):
+        if 0.0 < self.k < 1.0:                 # beim Schmalwerden das große Bild verkleinert zeichnen statt neu zu rechnen
+            side = self.FULL - 10 - 34
         dpr = self.devicePixelRatioF(); px = max(16, int(round(side * dpr)))
         pm = self._pm.get(px)
         if pm is None:
@@ -13123,14 +13166,9 @@ class HeroHeader(QWidget):
         p = QPainter(self); p.setRenderHints(QPainter.Antialiasing | QPainter.SmoothPixmapTransform)
         r = QRectF(self.rect()).adjusted(8, 4, -8, -6); k = self.k
         clip = QPainterPath(); clip.addRoundedRect(r, 9, 9)
-        p.save(); p.setClipPath(clip)
-        p.fillRect(r, mix(QColor("#12151b"), T.accent, 0.25))
-        if self._bg is not None:
-            iw = self._bg.width(); ih = min(self._bg.height(), iw * r.height() / max(1.0, r.width()))
-            p.setOpacity(0.9); p.drawImage(r, self._bg, QRectF(0, (self._bg.height() - ih) / 2, iw, ih)); p.setOpacity(1.0)
-        g = QLinearGradient(r.left(), 0, r.right(), 0)
-        g.setColorAt(0, QColor(8, 10, 16, 165)); g.setColorAt(0.55, QColor(8, 10, 16, 135)); g.setColorAt(1, QColor(8, 10, 16, 105))
-        p.fillRect(r, g); p.restore()
+        bg = self._background(r.width())
+        br = QBrush(bg); br.setTransform(QTransform.fromTranslate(r.x(), r.y() - (self.FULL - 10 - r.height()) / 2))
+        p.setPen(Qt.NoPen); p.setBrush(br); p.drawPath(clip)
         # Bild: Cover eckig, Interpretenfoto rund
         pad = 9 + 8 * k; side = r.height() - 2 * pad
         c = QRectF(r.x() + pad, r.y() + pad, side, side); rad = side / 2 if self.info["image"] else 3 + 3 * k
@@ -13138,7 +13176,7 @@ class HeroHeader(QWidget):
         for i in range(int(7 * k), 0, -1):
             p.setBrush(QColor(0, 0, 0, 14)); p.drawRoundedRect(c.adjusted(-i, -i + 3, i, i + 3), rad + i, rad + i)
         cp = QPainterPath(); cp.addRoundedRect(c, rad, rad)
-        p.save(); p.setClipPath(cp); p.drawPixmap(c, self._picture(side), QRectF(self._picture(side).rect())); p.restore()
+        p.save(); p.setClipPath(cp); pic = self._picture(side); p.drawPixmap(c, pic, QRectF(pic.rect())); p.restore()
         p.setPen(QPen(QColor(255, 255, 255, 40), 1)); p.setBrush(Qt.NoBrush); p.drawPath(cp)
         self._hits = {}
         x = c.right() + 14 + 10 * k; i = self.info
@@ -13229,6 +13267,8 @@ class MouseNavFilter(QObject):
         self.win = win
 
     def eventFilter(self, obj, ev):
+        if ev.type() == QEvent.Wheel:
+            self.win._last_wheel = time.monotonic()
         if ev.type() == QEvent.Show and self.win._cov_acc_used and isinstance(obj, QWidget) and obj.isWindow() \
                 and obj is not self.win:
             self.win.tint_window(obj)                       # Akzentfarbe des Covers auch in Dialogen und Menüs
@@ -16486,11 +16526,12 @@ class GridView(QListView):
 
     # ── Play-Button auf den Covern ────────────────────────────────────────
     play_item = Signal(str, str)                       # Art, Schlüssel
+    play_buttons = True                                # abschaltbar unter Einstellungen ▸ Darstellung
     btn_hot, btn_down = False, None                    # Maus über dem Button; gedrückt gehalten (Zeile)
 
     def button_rect(self, idx):
         """Play-Button der Kachel in Fensterkoordinaten der Liste, None bei Überschriften."""
-        if not idx.isValid() or idx.data(ROLE_KIND) == "sep":
+        if not self.play_buttons or not idx.isValid() or idx.data(ROLE_KIND) == "sep":
             return None
         return cover_button_rect(tile_cover_rect(self.visualRect(idx).adjusted(3, 3, -3, -3)))
 
@@ -16503,7 +16544,8 @@ class GridView(QListView):
         if on != self.btn_hot:
             self.btn_hot = on
             self.viewport().setCursor(Qt.PointingHandCursor) if on else self.viewport().unsetCursor()
-            self.viewport().update()
+            idx = self.indexAt(self.viewport().mapFromGlobal(QCursor.pos()))
+            self.viewport().update(self.visualRect(idx)) if idx.isValid() else self.viewport().update()
 
     def mouseMoveEvent(self, e):
         if self.btn_down is None:
@@ -16699,7 +16741,7 @@ class TileDelegate(QStyledItemDelegate):
         else:
             self._paint_content(p, r, opt, idx, kind, keys, dpr)
         view = self.parent()
-        if hov or getattr(view, "btn_down", None) == idx.row():
+        if getattr(view, "play_buttons", False) and (hov or view.btn_down == idx.row()):
             draw_cover_button(p, cover_button_rect(tile_cover_rect(r)), hov and getattr(view, "btn_hot", False),
                               getattr(view, "btn_down", None) == idx.row())
         p.restore()
@@ -17154,11 +17196,12 @@ class TrackView(QTreeView):
     # ── Play-Button auf den Covern ────────────────────────────────────────
     btn_group, btn_hot, btn_down = -1, False, None      # Album unter der Maus, Maus über dem Button, gedrückt gehalten
 
-    @staticmethod
-    def block_button(W):
-        """Play-Button innerhalb des Album-Blocks; None, wenn das Cover dafür zu klein ist."""
+    play_buttons = True                                # abschaltbar unter Einstellungen ▸ Darstellung
+
+    def block_button(self, W):
+        """Play-Button innerhalb des Album-Blocks; None, wenn abgeschaltet oder das Cover dafür zu klein ist."""
         S = album_block(W)[0]
-        return cover_button_rect(QRect(10, 6, S, S)) if S >= 64 else None
+        return cover_button_rect(QRect(10, 6, S, S)) if self.play_buttons and S >= 64 else None
 
     def _cover_hit(self, pos):
         """(Album-Nummer, Maus über dem Button?) an dieser Stelle."""
@@ -17175,7 +17218,7 @@ class TrackView(QTreeView):
             if hot != self.btn_hot:
                 self.viewport().setCursor(Qt.PointingHandCursor) if hot else self.viewport().unsetCursor()
             self.btn_group, self.btn_hot = group, hot
-            self.viewport().update()
+            self.viewport().update(QRect(self.columnViewportPosition(0), 0, self.columnWidth(0), self.viewport().height()))
 
     def mouseReleaseEvent(self, e):
         if self.btn_down is None:
@@ -17946,6 +17989,10 @@ class ThemePage(QWidget):
         self.hero_sw.setChecked(win.settings.value("ui/hero", True, type=bool))
         self.hero_sw.toggled.connect(lambda v: (win.settings.setValue("ui/hero", v), win.render()))
         form.addRow("", self.hero_sw)
+        self.playbtn_sw = SwitchBox(tr_("Play-Button auf den Covern"))
+        self.playbtn_sw.setChecked(win.settings.value("ui/cover_play", True, type=bool))
+        self.playbtn_sw.toggled.connect(win.set_cover_play)
+        form.addRow("", self.playbtn_sw)
         self.navsel = QComboBox(); self.navsel.addItems([tr_("Neutral (grau)"), tr_("Akzentfarbe")])
         self.navsel.setCurrentIndex(int(self.t.get("navsel", 0)))
         self.navsel.currentIndexChanged.connect(lambda i: self._set("navsel", i))
@@ -20430,6 +20477,11 @@ class MainWindow(QMainWindow):
     _cov_acc = None                        # Farbe des laufenden Albums, None = eigene Akzentfarbe
     _cov_acc_used = False                  # in dieser Sitzung schon einmal umgefärbt
 
+    def set_cover_play(self, on):
+        self.settings.setValue("ui/cover_play", bool(on))
+        self.grid.play_buttons = self.tracks.play_buttons = bool(on)
+        self.grid.viewport().update(); self.tracks.viewport().update()
+
     def accent_follows(self):
         return self.settings.value("ui/accent_cover", False, type=bool)
 
@@ -20448,7 +20500,12 @@ class MainWindow(QMainWindow):
             t.timeout.connect(self._update_cover_accent)
         t.start()
 
+    _last_wheel = 0.0
+
     def _update_cover_accent(self):
+        if time.monotonic() - self._last_wheel < 0.4 and self.accent_follows():      # nicht mitten ins Scrollen
+            self._accent_later()
+            return
         t = self.cur["t"] if self.cur else None
         c = cover_accent(self.covers, t.get("cover") if t else "") if self.accent_follows() else None
         name = c.name() if c is not None else None
@@ -23379,6 +23436,7 @@ class MainWindow(QMainWindow):
         self.grid.setDragEnabled(True); self.grid.can_drag = self.can_merge_artists
         self.grid.tracks_of = lambda: [t for i in sorted(self.grid.selectionModel().selectedIndexes(), key=lambda i: i.row())
                                        for t in self.tracks_for_item(i.data(ROLE_KIND), i.data(ROLE_KEY))]
+        self.grid.play_buttons = self.settings.value("ui/cover_play", True, type=bool)
         self.grid.play_item.connect(lambda kind, key: self.play_tracks(self.tracks_for_item(kind, key), 0))
         self.grid.viewport().installEventFilter(self)
         self.grid.customContextMenuRequested.connect(self._grid_menu)
@@ -23423,6 +23481,7 @@ class MainWindow(QMainWindow):
         self.center = QWidget(); cl = QVBoxLayout(self.center); cl.setContentsMargins(0, 0, 0, 0); cl.setSpacing(0)
         cl.addWidget(self.hero); cl.addWidget(self.stack, 1)
         split.addWidget(self.center)
+        self.tracks.play_buttons = self.settings.value("ui/cover_play", True, type=bool)
         self.tracks.verticalScrollBar().valueChanged.connect(lambda _v: self.hero.follow_scroll(self.tracks))
 
         qpanel = QFrame(); qpanel.setObjectName("queue"); self.qpanel = qpanel
@@ -23988,10 +24047,29 @@ class MainWindow(QMainWindow):
             self.search.blockSignals(True); self.search.clear(); self.search.blockSignals(False)
         self.render()
         self._navigate_scroll(push, came_from)
-        if fade and not self.np_mode:
+        if fade and not self.np_mode and self._covers_ready():
             self.center.layout().activate()
             area = self._view_area()
-            self._fader = ViewFader(self.central, area, old, ViewFader.snap(self.central, area), 150)
+            self._fader = ViewFader(self.central, area, old, ViewFader.snap(self.central, area), 130)
+
+    def _covers_ready(self):
+        """Sind die sichtbaren Cover schon geladen? Sonst würde die Überblendung kurz leere Kacheln festhalten."""
+        g = self.grid
+        if self.hero.isVisible() and self.hero.info["kind"] == "artist":
+            have = {k for k, _s in self.covers.cache}
+            return all(x["key"] in have or not cover_path(x["key"]).exists() for x in self.hero.info["albums"][:3])
+        if self.stack.currentWidget() is not g or g.model() is None:
+            return True
+        g.doItemsLayout()
+        a, have = g.indexAt(QPoint(60, 60)), {k for k, _s in self.covers.cache}
+        first = max(0, a.row()) if a.isValid() else 0
+        for row in range(first, min(first + 60, g.model().rowCount())):
+            idx = g.model().index(row, 0)
+            if not g.visualRect(idx).intersects(g.viewport().rect()):
+                break
+            if any(k and k not in have for k in (idx.data(ROLE_COVERS) or ())[:1]):
+                return False
+        return True
 
     def _navigate_scroll(self, push, came_from):
         if not push and self._scroll_pos.get(self.hpos):
@@ -24342,6 +24420,29 @@ class MainWindow(QMainWindow):
         self.stack.setCurrentWidget(self.tracks)
         self._update_count()
 
+    def _artist_cover(self, albums):
+        """Bild der Interpretenseite, wenn es kein Foto gibt: das laufende Album, sonst das neueste mit Cover."""
+        cur = self.cur["t"].get("cover") if self.cur else None
+        if cur and any(x["key"] == cur for x in albums) and cover_path(cur).exists():
+            return cur
+        return next((x["key"] for x in reversed(albums) if cover_path(x["key"]).exists()), albums[0]["key"])
+
+    def _follow_hero_cover(self):
+        """Titelwechsel auf der Interpretenseite: anderes Album, anderes Bild – weich überblendet."""
+        h = self.hero
+        if not h.isVisible() or h.info["kind"] != "artist" or h.info["image"]:
+            return
+        key = self._artist_cover(h.info["albums"])
+        if key == h.info["cover"]:
+            return
+        fade = self.settings.value("ui/animations", True, type=bool) and self.isVisible() and not self.isMinimized()
+        self._stop_fader()
+        area = QRect(h.mapTo(self.central, QPoint(0, 0)), h.size())
+        old = ViewFader.snap(self.central, area) if fade else None
+        h.show_page(dict(h.info, cover=key))
+        if fade:
+            self._fader = ViewFader(self.central, area, old, ViewFader.snap(self.central, area), 300)
+
     _hero_album = False                    # Albumseite mit Kopfbereich: Liste ohne Cover-Spalte und Überschrift
 
     def _show_hero(self, st, albums=()):
@@ -24374,7 +24475,7 @@ class MainWindow(QMainWindow):
             genre = Counter(x["genre"] for x in albums if x.get("genre") and x["genre"] not in UNKNOWN).most_common(1)
             info = {"kicker": tr_("Interpret@einzeln").upper(), "title": disp(name), "sub": genre[0][0] if genre else "", "link": "",
                     "image": img if img and os.path.exists(img) else "",
-                    "cover": next((x["key"] for x in reversed(albums) if cover_path(x["key"]).exists()), a["key"])}
+                    "cover": self._artist_cover(albums)}
             meta = [na, n, dur, (years[0] if len(years) == 1 else f"{years[0]}–{years[-1]}") if years else ""]
         info.update(kind="album" if album else "artist", key=st.split(":", 1)[1], tracks=tracks, albums=list(albums),
                     meta="   ·   ".join(x for x in meta if x))
@@ -26167,6 +26268,8 @@ class MainWindow(QMainWindow):
             self.setWindowTitle(APP_TITLE)
         self.update_backdrop()
         self._accent_later()
+        if getattr(self, "hero", None) is not None and not self.np_mode:
+            self._follow_hero_cover()
         self.ovl_title.setText(disp(t["title"]) if t else "")
         self._update_vis()
         self.load_lyrics(t)

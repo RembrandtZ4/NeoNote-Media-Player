@@ -12,7 +12,7 @@
 - **Mini-Player in drei Ansichten:** Neben der schmalen Leiste gibt es jetzt ein großes Cover mit mitlaufendem Songtext und eine Ansicht nur mit Cover, beide in den Farben des Covers. Die Steuerung erscheint, sobald die Maus darüber ist, die Größe ziehst du am Rand. Wechseln per Rechtsklick oder unter Einstellungen ▸ Darstellung. Ansicht, Größe und Platz merkt sich NeoNote.
 - **Dateien auf den Mini-Player ziehen:** Musik und Ordner spielen sofort los, der Mini-Player bleibt offen. Nur bei Videos öffnet sich das große Fenster.
 - **Großer Kopfbereich bei Alben und Interpreten:** Cover oder Interpretenbild vor einer weichgezeichneten Fassung, dazu Titel, Jahr, Spielzeit und Buttons zum Abspielen. Beim Scrollen wird er schmal. Wer die bisherige Ansicht lieber mag, schaltet ihn unter Einstellungen ▸ Darstellung aus.
-- **Play-Button auf den Covern:** Er erscheint unter der Maus und spielt das Album, den Interpreten oder das Genre direkt ab.
+- **Play-Button auf den Covern:** Er erscheint unter der Maus und spielt das Album, den Interpreten oder das Genre direkt ab. Abschaltbar unter Einstellungen ▸ Darstellung.
 - **Akzentfarbe folgt dem Cover:** Auf Wunsch nehmen Regler, Buttons und Auswahl weich die Farbe des laufenden Albums an (Einstellungen ▸ Darstellung, ab Werk aus).
 - **Weiche Übergänge** beim Wechsel zwischen den Ansichten. Sie lassen sich mit den übrigen Animationen abschalten.
 - **Cover vom Windows Media Player:** Dessen Bilder `AlbumArt_{…}.jpg` werden über die Albumkennung in den Musikdateien zugeordnet. Auch in Ordnern mit vielen Alben bekommt jeder Titel das richtige Cover. Von früheren Versionen vertauschte Cover werden einmal im Hintergrund gerichtet.

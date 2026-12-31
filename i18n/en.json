@@ -1290,5 +1290,6 @@
  "Weitere Aktionen": "More actions",
  "Akzentfarbe folgt dem Albumcover": "Accent color follows the album cover",
  "Regler, Buttons und Auswahl nehmen die Farbe des laufenden Albums an. Ohne Cover oder bei Schwarz-Weiß-Covern gilt deine Akzentfarbe.": "Sliders, buttons and selection take on the color of the playing album. Without a cover, or with black-and-white covers, your own accent color is used.",
- "Großer Kopfbereich bei Alben und Interpreten": "Large header for albums and artists"
+ "Großer Kopfbereich bei Alben und Interpreten": "Large header for albums and artists",
+ "Play-Button auf den Covern": "Play button on covers"
 }
