@@ -18006,8 +18006,16 @@ class ThemePage(QWidget):
         form.addRow(tr_("Covergröße in Titellisten"), self.cov)
         self.hero_sw = SwitchBox(tr_("Großer Kopfbereich bei Alben und Interpreten"))
         self.hero_sw.setChecked(win.settings.value("ui/hero", True, type=bool))
-        self.hero_sw.toggled.connect(lambda v: (win.settings.setValue("ui/hero", v), win.render()))
+        self.hero_sw.toggled.connect(lambda v: (win.settings.setValue("ui/hero", v), self.photo_sw.setEnabled(v), win.render()))
         form.addRow("", self.hero_sw)
+        self.photo_sw = SwitchBox(tr_("Bei Interpreten das Foto statt des Covers zeigen"))
+        self.photo_sw.setChecked(win.settings.value("ui/artist_photo", False, type=bool))
+        self.photo_sw.setEnabled(self.hero_sw.isChecked())
+        self.photo_sw.toggled.connect(lambda v: (win.settings.setValue("ui/artist_photo", v), win.render()))
+        form.addRow("", self.photo_sw)
+        ph = QLabel(tr_("Das Foto kommt von Wikipedia und ist da, sobald du die Infos zum Interpreten einmal geöffnet hast. "
+                        "Sonst erscheint das Cover des laufenden Albums."))
+        ph.setObjectName("hint"); ph.setWordWrap(True); form.addRow("", ph)
         self.playbtn_sw = SwitchBox(tr_("Play-Button auf den Covern"))
         self.playbtn_sw.setChecked(win.settings.value("ui/cover_play", True, type=bool))
         self.playbtn_sw.toggled.connect(win.set_cover_play)
@@ -24440,7 +24448,7 @@ class MainWindow(QMainWindow):
         self._update_count()
 
     def _artist_cover(self, albums):
-        """Bild der Interpretenseite, wenn es kein Foto gibt: das laufende Album, sonst das neueste mit Cover."""
+        """Bild der Interpretenseite, solange kein Foto gewünscht oder vorhanden ist: das laufende Album, sonst das neueste mit Cover."""
         cur = self.cur["t"].get("cover") if self.cur else None
         if cur and any(x["key"] == cur for x in albums) and cover_path(cur).exists():
             return cur
@@ -24487,7 +24495,7 @@ class MainWindow(QMainWindow):
         else:
             name = st[7:]
             img = ""
-            if name != VARIOUS and name not in UNKNOWN:
+            if name != VARIOUS and name not in UNKNOWN and self.settings.value("ui/artist_photo", False, type=bool):
                 img = str((cached_artist_info(main_artist(name), "de" if LANG == "de" else "en") or {}).get("image") or "")
             years = sorted({x["year"] for x in albums if x.get("year")})
             na = tr_("1 Album") if len(albums) == 1 else tr_("{0} Alben").format(len(albums))

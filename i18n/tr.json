@@ -1292,5 +1292,7 @@
  "Regler, Buttons und Auswahl nehmen die Farbe des laufenden Albums an. Ohne Cover oder bei Schwarz-Weiß-Covern gilt deine Akzentfarbe.": "Kaydırıcılar, düğmeler ve seçim çalan albümün rengini alır. Kapak yoksa veya kapak siyah beyazsa kendi vurgu rengin kullanılır.",
  "Großer Kopfbereich bei Alben und Interpreten": "Albümlerde ve sanatçılarda büyük başlık",
  "Play-Button auf den Covern": "Kapaklarda çal düğmesi",
- "Foto: Wikipedia": "Fotoğraf: Vikipedi"
+ "Foto: Wikipedia": "Fotoğraf: Vikipedi",
+ "Bei Interpreten das Foto statt des Covers zeigen": "Kapak yerine sanatçının fotoğrafını göster",
+ "Das Foto kommt von Wikipedia und ist da, sobald du die Infos zum Interpreten einmal geöffnet hast. Sonst erscheint das Cover des laufenden Albums.": "Fotoğraf Vikipedi'den gelir ve sanatçı bilgilerini bir kez açtıktan sonra kullanılabilir. Aksi halde çalan albümün kapağı gösterilir."
 }

@@ -1292,5 +1292,7 @@
  "Regler, Buttons und Auswahl nehmen die Farbe des laufenden Albums an. Ohne Cover oder bei Schwarz-Weiß-Covern gilt deine Akzentfarbe.": "Ползунки, кнопки и выделение принимают цвет играющего альбома. Без обложки или с чёрно-белой обложкой используется твой цвет акцента.",
  "Großer Kopfbereich bei Alben und Interpreten": "Большой заголовок у альбомов и исполнителей",
  "Play-Button auf den Covern": "Кнопка воспроизведения на обложках",
- "Foto: Wikipedia": "Фото: Википедия"
+ "Foto: Wikipedia": "Фото: Википедия",
+ "Bei Interpreten das Foto statt des Covers zeigen": "Показывать фото исполнителя вместо обложки",
+ "Das Foto kommt von Wikipedia und ist da, sobald du die Infos zum Interpreten einmal geöffnet hast. Sonst erscheint das Cover des laufenden Albums.": "Фото берётся из Википедии и доступно после того, как ты один раз откроешь информацию об исполнителе. Иначе показывается обложка играющего альбома."
 }

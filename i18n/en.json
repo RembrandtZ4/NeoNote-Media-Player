@@ -1292,5 +1292,7 @@
  "Regler, Buttons und Auswahl nehmen die Farbe des laufenden Albums an. Ohne Cover oder bei Schwarz-Weiß-Covern gilt deine Akzentfarbe.": "Sliders, buttons and selection take on the color of the playing album. Without a cover, or with black-and-white covers, your own accent color is used.",
  "Großer Kopfbereich bei Alben und Interpreten": "Large header for albums and artists",
  "Play-Button auf den Covern": "Play button on covers",
- "Foto: Wikipedia": "Photo: Wikipedia"
+ "Foto: Wikipedia": "Photo: Wikipedia",
+ "Bei Interpreten das Foto statt des Covers zeigen": "Show the artist photo instead of the cover",
+ "Das Foto kommt von Wikipedia und ist da, sobald du die Infos zum Interpreten einmal geöffnet hast. Sonst erscheint das Cover des laufenden Albums.": "The photo comes from Wikipedia and is available once you have opened the artist info. Otherwise the cover of the playing album is shown."
 }

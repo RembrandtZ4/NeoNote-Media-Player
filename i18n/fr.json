@@ -1292,5 +1292,7 @@
  "Regler, Buttons und Auswahl nehmen die Farbe des laufenden Albums an. Ohne Cover oder bei Schwarz-Weiß-Covern gilt deine Akzentfarbe.": "Les curseurs, les boutons et la sélection prennent la couleur de l'album en cours. Sans pochette ou avec une pochette en noir et blanc, ta couleur d'accent est utilisée.",
  "Großer Kopfbereich bei Alben und Interpreten": "Grand en-tête pour les albums et les artistes",
  "Play-Button auf den Covern": "Bouton de lecture sur les pochettes",
- "Foto: Wikipedia": "Photo : Wikipédia"
+ "Foto: Wikipedia": "Photo : Wikipédia",
+ "Bei Interpreten das Foto statt des Covers zeigen": "Afficher la photo de l'artiste à la place de la pochette",
+ "Das Foto kommt von Wikipedia und ist da, sobald du die Infos zum Interpreten einmal geöffnet hast. Sonst erscheint das Cover des laufenden Albums.": "La photo vient de Wikipédia et est disponible dès que tu as ouvert une fois les infos de l'artiste. Sinon, la pochette de l'album en cours s'affiche."
 }

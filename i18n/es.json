@@ -1292,5 +1292,7 @@
  "Regler, Buttons und Auswahl nehmen die Farbe des laufenden Albums an. Ohne Cover oder bei Schwarz-Weiß-Covern gilt deine Akzentfarbe.": "Los controles, los botones y la selección toman el color del álbum en reproducción. Sin carátula o con carátulas en blanco y negro se usa tu color de acento.",
  "Großer Kopfbereich bei Alben und Interpreten": "Encabezado grande en álbumes y artistas",
  "Play-Button auf den Covern": "Botón de reproducción en las carátulas",
- "Foto: Wikipedia": "Foto: Wikipedia"
+ "Foto: Wikipedia": "Foto: Wikipedia",
+ "Bei Interpreten das Foto statt des Covers zeigen": "Mostrar la foto del artista en lugar de la carátula",
+ "Das Foto kommt von Wikipedia und ist da, sobald du die Infos zum Interpreten einmal geöffnet hast. Sonst erscheint das Cover des laufenden Albums.": "La foto procede de Wikipedia y está disponible en cuanto hayas abierto una vez la información del artista. Si no, se muestra la carátula del álbum en reproducción."
 }

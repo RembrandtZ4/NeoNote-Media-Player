@@ -1292,5 +1292,7 @@
  "Regler, Buttons und Auswahl nehmen die Farbe des laufenden Albums an. Ohne Cover oder bei Schwarz-Weiß-Covern gilt deine Akzentfarbe.": "Suwaki, przyciski i zaznaczenie przyjmują kolor odtwarzanego albumu. Bez okładki lub przy czarno-białej okładce obowiązuje twój kolor akcentu.",
  "Großer Kopfbereich bei Alben und Interpreten": "Duży nagłówek albumów i wykonawców",
  "Play-Button auf den Covern": "Przycisk odtwarzania na okładkach",
- "Foto: Wikipedia": "Zdjęcie: Wikipedia"
+ "Foto: Wikipedia": "Zdjęcie: Wikipedia",
+ "Bei Interpreten das Foto statt des Covers zeigen": "Pokaż zdjęcie wykonawcy zamiast okładki",
+ "Das Foto kommt von Wikipedia und ist da, sobald du die Infos zum Interpreten einmal geöffnet hast. Sonst erscheint das Cover des laufenden Albums.": "Zdjęcie pochodzi z Wikipedii i jest dostępne po jednorazowym otwarciu informacji o wykonawcy. W przeciwnym razie widać okładkę odtwarzanego albumu."
 }
