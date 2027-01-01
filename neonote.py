@@ -13254,6 +13254,8 @@ class HeroHeader(QWidget):
     def event(self, e):
         if e.type() == QEvent.ToolTip:
             t = {"shuffle": tr_("Zufällig abspielen"), "more": tr_("Weitere Aktionen")}.get(self._hit(e.pos()), "")
+            if not t and self.info and self.info["image"] and e.pos().x() < self.height() + 8:
+                t = tr_("Foto: Wikipedia")
             QToolTip.showText(e.globalPos(), t, self) if t else QToolTip.hideText()
             return True
         return super().event(e)
@@ -16555,6 +16557,11 @@ class GridView(QListView):
     def leaveEvent(self, e):
         self._set_hot(False); super().leaveEvent(e)
 
+    def viewportEvent(self, e):
+        if e.type() == QEvent.Leave:                   # die Maus ist auf dem Scrollbalken: leaveEvent kommt dann nicht
+            self._set_hot(False)
+        return super().viewportEvent(e)
+
     def mousePressEvent(self, e):
         idx = self._over_button(e.position().toPoint()) if e.button() == Qt.LeftButton and not e.modifiers() else None
         if idx is not None:                            # nur abspielen: Auswahl bleibt, die Kachel öffnet sich nicht
@@ -17396,7 +17403,15 @@ class TrackView(QTreeView):
                 self.columnAt(int(e.position().x())) == COL.get("cover", 0):
             fake = QHoverEvent(e.type(), QPointF(-10, -10), e.globalPosition(), e.oldPosF(), e.modifiers())
             return super().viewportEvent(fake)
+        if e.type() == QEvent.Leave:                   # auf Spaltenkopf oder Scrollbalken: leaveEvent kommt dann nicht
+            self._set_button(-1, False)
         return super().viewportEvent(e)
+
+    def scrollContentsBy(self, dx, dy):
+        super().scrollContentsBy(dx, dy)
+        if self.btn_group >= 0:                        # beim Scrollen wandert ein anderes Album unter die Maus
+            pos = self.viewport().mapFromGlobal(QCursor.pos())
+            self._set_button(*(self._cover_hit(pos) if self.viewport().rect().contains(pos) else (-1, False)))
 
     def mouseMoveEvent(self, e):
         pos = e.position().toPoint()
