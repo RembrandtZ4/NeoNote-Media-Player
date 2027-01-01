@@ -13020,6 +13020,7 @@ class HeroHeader(QWidget):
         self.setAttribute(Qt.WA_AlwaysShowToolTips)
         self._an = QVariantAnimation(self); self._an.setDuration(210); self._an.setEasingCurve(QEasingCurve.InOutCubic)
         self._an.valueChanged.connect(lambda v: self._set_k(float(v)))
+        self._an.finished.connect(lambda: win.tracks.recheck_button())      # die Liste ist unter der Maus verrutscht
         self.setFixedHeight(self.FULL)
         self.hide()
 
@@ -17409,6 +17410,9 @@ class TrackView(QTreeView):
 
     def scrollContentsBy(self, dx, dy):
         super().scrollContentsBy(dx, dy)
+        self.recheck_button()
+
+    def recheck_button(self):
         if self.btn_group >= 0:                        # beim Scrollen wandert ein anderes Album unter die Maus
             pos = self.viewport().mapFromGlobal(QCursor.pos())
             self._set_button(*(self._cover_hit(pos) if self.viewport().rect().contains(pos) else (-1, False)))
